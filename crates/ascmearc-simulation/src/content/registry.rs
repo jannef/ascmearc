@@ -141,8 +141,6 @@ content! {
         pub(super) drops: Vec<TagDrops>,
         /// The campaigns' encounter tables (`campaigns/<id>/data/encounters/`), by campaign and id.
         pub(super) encounter_tables: Vec<EncounterTable>,
-        /// What a wall a miner digs through gives (`data/mining.toml`).
-        pub(super) mining: Loaded<MiningRules>,
         pub(super) factions: Factions,
         /// The light slots (`data/lights.toml` `slots`).
         pub(super) light_slots: usize,
@@ -482,7 +480,6 @@ content! {
             content.check_armour_skills()?;
             // Stock after objects and skills: its rows name material groups and skills.
         }
-        rules stock: Stock => stock;
         do {
             // The doors' pieces after the materials and the piece object.
             content.resolve_pieces(pieces)?;
@@ -500,8 +497,7 @@ content! {
             // A status's form is a creature type that may take it.
             content.check_forms()?;
             content.load_gems(files)?;
-            // Recipes after stock, terrain, and gems: a stock part's materials must be the
-            // profession's, and an ornament needs the result's ornament part.
+            // Recipes after the objects they take and make, and the skills they belong to.
             let settings = (recipe::SETTINGS, files.get(recipe::SETTINGS)?);
             content.recipes = recipe::parse(settings, files.table("recipes"), &content)?;
             // Unique items before everything that may place one (gear, shops, levels, kits, quests).
@@ -527,7 +523,6 @@ content! {
             }
             scroll::check_spells(&content)?;
             talent::check_heirlooms(&content)?;
-            talent::check_trades(&content)?;
             talent::check_slots(&content)?;
             // The species tables after the creatures and the talents their kin names.
             content.load_species(files.get("data/rules/polymorph.toml")?)?;
@@ -559,13 +554,10 @@ content! {
         rules decipher: DecipherRules => decipher;
         rules encounters: EncounterRules => encounters;
         rules search: SearchRules => search;
-        rules temper: TemperRules => temper;
         rules gear_condition: GearConditions => gear_condition;
         rules steal: StealRules => steal;
         rules surprise: SurpriseRules => surprise;
         rules fletch: FletchRules => fletch;
-        rules salvage: SalvageRules => salvage;
-        rules mend: MendRules => mend;
         rules rigs: RigRules => rigs;
         rules forage: ForageRules => forage;
         rules lands: Lands => lands;
@@ -578,7 +570,6 @@ content! {
         rules scorch: CharRules => scorch;
         rules stipend: StipendRules => stipend;
         rules invest: InvestRules => invest;
-        rules patron: PatronRules => patron;
         rules magic_worth: MagicWorth => magic_worth;
         rules restock: RestockRules => restock;
         rules intimidate: IntimidateRules => intimidate;
@@ -700,9 +691,6 @@ content! {
         rules companions: CompanionRules => companions;
         // The familiar's names creatures, races, and a hex spell.
         rules familiars: FamiliarRules => familiars;
-        // The crystals name objects, creature tags, and affix categories.
-        rules crystals: Crystals => crystals;
-        rules enchanting: EnchantingRules => enchanting;
         do {
             for (path, id, text) in files.in_dir_by_id("scenarios") {
                 let mut scenario = ScenarioDef::parse(path, id, text)?;
@@ -746,9 +734,6 @@ content! {
                 content.vaults.push(path, vault)?;
             }
             content.load_dungeons(dungeons)?;
-            // After the branches: their `ores` are checked against the table.
-            content.mining =
-                files.one("data/mining.toml", |path, text| MiningRules::parse(path, text, &mut content))?.into();
             content.fill_generic();
             for v in &content.vaults {
                 (v.check_dungeons(&content).and_then(|()| v.check_doors(&content))).map_err(|m| ContentError::new(&v.file(), m))?;

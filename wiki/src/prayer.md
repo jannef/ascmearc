@@ -1,7 +1,7 @@
 # Prayer
 
 Everyone with a [faith](character.md#your-faith) can pray. You start with none: take one up
-at a god's altar (see [Taking up a faith](altars-forges-springs.md#taking-up-a-faith)). Until
+at a god's altar (see [Taking up a faith](altars-springs.md#taking-up-a-faith)). Until
 then, Pray away from an altar is refused ("You cannot: you have no god yet.") and costs
 nothing. **[Pray](abilities.md#ability-pray)**
 is in the [abilities menu](abilities.md#the-abilities-menu) once you have a faith, or while an altar is beside you. It costs no
@@ -23,10 +23,10 @@ still brewing in you does not count yet, so a prayer tells you nothing of one.
 
 The menu names the prayer by your standing: Bede, Orison, Prayer, Litany, and Miracle, as the
 [table below](#what-it-mends) gives them, and says what it can mend now. On or beside an
-[altar](altars-forges-springs.md#praying-at-an-altar) you pray
+[altar](altars-springs.md#praying-at-an-altar) you pray
 there instead: at an altar of your own faith, it is the same prayer at half the
 [price](#the-price); at one of the other side it is
-[heresy](altars-forges-springs.md#heresy-the-other-sides-altar); at any other faith's altar
+[heresy](altars-springs.md#heresy-the-other-sides-altar); at any other faith's altar
 nothing happens; at an old altar it is just Pray, the old altar's gamble.
 
 ## What it answers
@@ -114,8 +114,8 @@ wear it. Neither ever takes the strain below nothing.
 When a god is angered, it rolls one table, and nothing else punishes in a god's name. Three
 things anger a god today: a prayer that asked too much (see [Strain](#strain)), every prayer
 at the other side's altar (see
-[Heresy](altars-forges-springs.md#heresy-the-other-sides-altar)), and an offering that
-insults your god (see [Offences](altars-forges-springs.md#offences)). The god's words come
+[Heresy](altars-springs.md#heresy-the-other-sides-altar)), and an offering that
+insults your god (see [Offences](altars-springs.md#offences)). The god's words come
 first ("You have asked too much.", "Your god sees where you kneel."), then one outcome falls on
 you where you stand.
 
@@ -142,7 +142,7 @@ goblins' Big Ones listen only at their own crude altars ("nothing big is listeni
 goblin prays to them at the full [price](#the-price), never half. Neither the holy nor the dark
 powers answer there, but something else: the stones hum, and the prayer is answered without a
 word and with no [twist](#the-dark-powers-answers) (see
-[Altars](altars-forges-springs.md#an-altar-of-your-own-faith)). The Big Ones count
+[Altars](altars-springs.md#an-altar-of-your-own-faith)). The Big Ones count
 no deeds, so a goblin has the one prayer they start with, and then only
 [worship](piety.md#worship) at an altar wins them back.
 
@@ -178,7 +178,7 @@ Besides the prayer, the priest's table has two rites of holy and unholy ground: 
 [Consecrate](magic.md#spell-consecrate), cast only by a priest whose
 [alignment](alignment.md#what-it-changes) is good, and [Defile](magic.md#spell-defile), only by
 one whose alignment is evil. Neither needs a god (see
-[The rite at an altar](altars-forges-springs.md#the-rite-at-an-altar)).
+[The rite at an altar](altars-springs.md#the-rite-at-an-altar)).
 
 {{#include generated/prayer-rites.md}}
 

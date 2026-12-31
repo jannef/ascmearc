@@ -129,7 +129,6 @@ impl Dressing {
 #[serde(deny_unknown_fields)]
 struct OffersSpec {
     pray: Option<String>,
-    temper: Option<bool>,
     drink: Option<String>,
 }
 
@@ -139,8 +138,6 @@ struct OffersSpec {
 pub enum Offer {
     /// Pray at an old altar.
     Pray,
-    /// Work a carried metal weapon or armour at a forge's anvil.
-    Temper,
     /// Drink at a healing spring.
     Drink,
 }
@@ -150,7 +147,6 @@ impl Offer {
     pub const fn id(self) -> &'static str {
         match self {
             Offer::Pray => "pray",
-            Offer::Temper => "temper",
             Offer::Drink => "drink",
         }
     }
@@ -330,9 +326,8 @@ pub struct RoomEffectDef {
     /// the light its feature gives for each (`None`: the feature terrain's own).
     pub sides: Option<[Option<LightId>; 3]>,
     /// What it offers beside its feature, and the outcome table that draws it (an id in
-    /// `data/outcomes/`, checked once those are loaded; none for Temper, which has its own rules,
-    /// `data/rules/temper.toml`).
-    pub offers: Option<(Offer, Option<String>)>,
+    /// `data/outcomes/`, checked once those are loaded).
+    pub offers: Option<(Offer, String)>,
     /// The dead killed inside rise this long after (a cursed room's; `world/fixtures/curse.rs`).
     pub rise: Option<Duration>,
     /// Terrain generators stand along its walls (an armoury's racks).
@@ -500,7 +495,7 @@ impl RoomEffects {
     /// they `offer` (in `outcomes`).
     pub(super) fn resolve_places(&self, outcomes: &OutcomeTables) -> Result<(), ContentError> {
         for def in self.defs.iter() {
-            if let Some((offer, Some(table))) = &def.offers
+            if let Some((offer, table)) = &def.offers
                 && outcomes.get(table).is_none()
             {
                 let offer = offer.id();
@@ -595,15 +590,10 @@ impl RoomEffects {
                 (dressing.check()).map_err(|m| bad(format!("dressing: {m}")))?;
             }
             let offers = match &spec.offers {
-                Some(OffersSpec {
-                    pray,
-                    temper,
-                    drink,
-                }) => {
+                Some(OffersSpec { pray, drink }) => {
                     let tables = [(Offer::Pray, pray), (Offer::Drink, drink)];
-                    let named: Vec<(Offer, Option<String>)> = (tables.into_iter())
-                        .filter_map(|(offer, table)| Some((offer, Some(table.clone()?))))
-                        .chain((*temper == Some(true)).then_some((Offer::Temper, None)))
+                    let named: Vec<(Offer, String)> = (tables.into_iter())
+                        .filter_map(|(offer, table)| Some((offer, table.clone()?)))
                         .collect();
                     match <[_; 1]>::try_from(named) {
                         Ok([one]) => Some(one),

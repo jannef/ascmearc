@@ -163,7 +163,7 @@ mana = 9
 alignment = 50
 size = "medium"
 skills = { listen = "1d6+4", spot = "1d6+4" }
-affinity = { bows = 2, spot = 2, listen = 2, long_blades = 1, schools = 1, stealth = 1, decipher_script = 1, axes = -1, maces = -1, heavy_armour = -1, metalcraft = -1, mining = -2 }
+affinity = { bows = 2, spot = 2, listen = 2, long_blades = 1, schools = 1, stealth = 1, decipher_script = 1, axes = -1, maces = -1, heavy_armour = -1, mining = -2 }
 # Keen eyes: elves notice every hidden thing in passing, and find it more easily.
 passive_search = "all"
 search = 2
@@ -261,8 +261,8 @@ potential = { strength = 2, dexterity = -2, toughness = 4, willpower = 1, presen
 hp = 7
 mana = 2
 size = "medium"
-skills = { metalcraft = "1d6+4", mining = "1d6+4", search = "1d6+4" }
-affinity = { metalcraft = 3, mining = 3, axes = 2, armour = 1, maces = 1, crossbows = 1, search = 1, bows = -1, stealth = -1, schools = -1, swim = -2 }
+skills = { mining = "2d6+8", search = "1d6+4" }
+affinity = { mining = 3, axes = 2, armour = 1, maces = 1, crossbows = 1, search = 1, bows = -1, stealth = -1, schools = -1, swim = -2 }
 optional_skills = { jewelcraft = { chance = 20, dice = "2d4" } }
 weapon_skills = { axes = 10, crossbows = 10 }
 # Dwarves carry loads all their lives: being Burdened costs them nothing.
@@ -546,8 +546,8 @@ hp = 7
 mana = 3
 alignment = -450
 size = "medium"
-skills = { metalcraft = "1d6+4", mining = "1d6+4", stealth = "1d4+2" }
-affinity = { metalcraft = 2, mining = 2, crossbows = 1, maces = 1, stealth = 1, heavy_armour = 1, negotiation = -1, music = -2, swim = -2 }
+skills = { mining = "2d6+8", stealth = "1d4+2" }
+affinity = { mining = 2, crossbows = 1, maces = 1, stealth = 1, heavy_armour = 1, negotiation = -1, music = -2, swim = -2 }
 weapon_skills = { crossbows = 10, maces = 10 }
 # They fade from sight as the duergar monsters do (talents/duergar_invisibility.toml).
 talents = ["duergar_invisibility"]

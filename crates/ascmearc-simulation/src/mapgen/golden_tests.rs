@@ -101,7 +101,7 @@ fn a_floor_s_terrain_is_unchanged() {
 fn a_voronoi_floor_s_terrain_is_unchanged() {
     check(
         "the voronoi floor",
-        [1560470407954904095, 6329705704367486338, 675074325497703888],
+        [1560470407954904095, 7745401368700173815, 675074325497703888],
         |seed| {
             let at = ("showcase", seed);
             terrain(&CONTENT, at, "pushed_rooms:3", None, Shape::default())
@@ -115,9 +115,9 @@ fn a_floor_of_worn_caves_is_unchanged() {
     check(
         "the worn caves",
         [
-            10439994342948201337,
+            1445599414237399609,
             7224086488476616544,
-            14860616688074696302,
+            13565361512633956879,
         ],
         |seed| {
             let at = ("ascmearc", seed);
@@ -126,15 +126,15 @@ fn a_floor_of_worn_caves_is_unchanged() {
     );
 }
 
-/// A rock chunk at surface level: the mountain square (4, 12) of the Ascmearc, with veins for
-/// seed 2 (docs/design/continuous-world.md §9.2, §10.1; `fill.rs`).
+/// A rock chunk at surface level: the mountain square (4, 12) of the Ascmearc (seed 2;
+/// docs/design/continuous-world.md §9.2, §10.1; `fill.rs`).
 #[test]
 fn a_rock_chunk_s_terrain_is_unchanged() {
     check(
         "the rock chunk",
         [
             8530572715220496549,
-            18312553933748691293,
+            8530572715220496549,
             8530572715220496549,
         ],
         |seed| square("ascmearc", seed, "rock:4,12,0"),
@@ -147,7 +147,7 @@ fn a_deep_rock_chunk_s_terrain_is_unchanged() {
     check(
         "the deep rock",
         [
-            14298346189068324947,
+            7913565930618459156,
             3622260883306815056,
             7932358602696177956,
         ],
@@ -193,8 +193,8 @@ fn the_pass_s_terrain_is_unchanged() {
     check(
         "the pass",
         [
-            4386095369813583601,
-            13418711815952304889,
+            5220803730335174643,
+            4510977880697551069,
             13275020761531010981,
         ],
         |seed| square("ascmearc", seed, "local:12,28"),

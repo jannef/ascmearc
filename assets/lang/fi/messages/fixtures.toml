@@ -12,16 +12,25 @@ altar_spent = { text = "Mikä täällä kuunteli, on lakannut.", of = "3570a9" }
 altar_take_up = { text = "Rukoilla tässä on ottaa tämän jumalan usko omaksesi.", of = "cd4b72" }
 bargain_struck = { text = "Sopimus on tehty: {talent:bare}.", of = "bfea06" }
 bear_the_mark = { text = "Kannat merkkiä {talent:bare}.", of = "f0e96a" }
+cannot_dig_here = { text = "Et voi kaivaa tässä.", of = "c748a6" }
+cannot_dig_in_deep_water = { text = "Et voi kaivaa syvässä vedessä.", of = "f0682d" }
+# `wall`: the terrain.
+cannot_dig_through = { text = "Et pysty kaivamaan {wall:gen} läpi.", of = "046364" }
+cannot_rig_here = { text = "Et voi virittää ansaa tähän.", of = "041847" }
+cannot_rig_in_deep_water = { text = "Et voi virittää ansaa syvään veteen.", of = "cb352f" }
 chest_blown_apart = { text = "{chest:Nom} räjähtää kappaleiksi!", of = "167ce3" }
 chest_bursts_apart = { text = "{chest:Nom} hajoaa kappaleiksi!", of = "5c7f4d" }
 chest_empty = { text = "Se on tyhjä.", of = "852f59" }
 chest_kick_holds = { text = "Potkaiset {chest:par}. Se kestää.", of = "e2b354" }
 chest_locked = { text = "{chest:Nom} on lukossa.", of = "28df86" }
 chest_open = { text = "Avaat {chest:acc}.", of = "af8476" }
+chest_stands_there = { text = "Siinä seisoo arkku.", of = "4a2f27" }
 chest_trapped = { text = "Huomaat, että {chest:nom} on ansoitettu: {trap:counted_nom}.", of = "fa924b" }
 chest_unlock = { text = "Aukaiset {chest:gen} lukon {what:ade} ja avaat sen.", of = "1168c7" }
 corpse_rises = { text = "{dead:Gen} ruumis nousee {risen:counted_ess}!", of = "5b1bc4" }
 corpse_twitches = { text = "{dead:Gen} ruumis nytkähtää.", of = "25fa65" }
+# `wall`: the terrain.
+dig_into = { text = "Kaivaudut {wall:ill}.", of = "956a35" }
 doors_slam = { text = "Ovet paiskautuvat kiinni!", of = "fbe0a5" }
 drink = { text = "Kauhot vettä kämmeniisi ja juot lähteestä.", of = "416421" }
 drink_broken_by = { text = "{came:bare}; lopetat juomisen.", of = "8279a7" }
@@ -33,17 +42,41 @@ feature_here = { text = "Täällä on {what:counted_nom}.", of = "3a3888" }
 feature_mass_here = { text = "Täällä on {what:par}.", of = "398b04" }
 feature_plural_here = { text = "Täällä on {what:pl_par}.", of = "dea2ac" }
 find_inside = { text = "Sisällä on {what:counted_nom}.", of = "56cee8" }
+# `trap`: the trap found.
+find_trap_there = { text = "Siellä on jo valmiina {trap:counted_nom}.", of = "2b0664" }
+# `wall`: the terrain.
+go_on_digging = { text = "Kaivat {wall:par} yhä.", of = "135a45" }
 grave_name = { text = "{name:bare}, {race:bare}, {class:bare}", of = "8192e3" }
 grave_name_class = { text = "{name:bare}, {class:bare}", of = "c13908" }
 grave_name_race = { text = "{name:bare}, {race:bare}", of = "b67d58" }
+in_the_way_unfinished = { text = "Jokin on tiellä; jätät ansan kesken.", of = "a96b5e" }
+lacking_dig_tool = { text = "ei kaivuvälinettä valmiina", of = "3db369" }
+lacking_rig_inputs = { text = "ei mitään, millä sen virittäisi", of = "10de5f" }
+leave_trap_unfinished = { text = "jätät ansan kesken", of = "d07f43" }
 level_again = { text = "Olet taas tasolla {level:bare}.", of = "7dd10c" }
 lock_springs = { text = "Lukko napsahtaa auki.", of = "37f711" }
+no_digging_tool = { text = "Sinulla ei ole kaivuvälinettä valmiina.", of = "f82524" }
 no_lock_to_spring = { text = "Siellä ei ole avattavaa lukkoa.", of = "aa5d60" }
+no_room_for_trap = { text = "Siellä ei ole tilaa virittää ansaa.", of = "a20e9f" }
 no_spring = { text = "Täällä ei ole lähdettä, josta juoda.", of = "01576c" }
+# `name`: the rig as the action named it.
+no_such_rig = { text = "Ansaa `{name}` ei ole.", of = "15c307" }
+no_wall_near = { text = "Lähellä ei ole seinää, johon sen voisi kiinnittää.", of = "68b90d" }
+nothing_left_to_rig_with = { text = "Sinulla ei ole enää mitään, millä sen virittäisi.", of = "048a9c" }
+nothing_to_dig = { text = "Siellä ei ole mitään kaivettavaa.", of = "a16748" }
+nothing_to_rig_with = { text = "Sinulla ei ole mitään, millä sen virittäisi.", of = "1f7c13" }
 pray = { text = "Polvistut alttarin eteen ja rukoilet.", of = "4fd715" }
 prayer_broken = { text = "Rukouksesi keskeytyy.", of = "ccd966" }
 prayer_broken_by = { text = "{came:bare}; rukouksesi keskeytyy.", of = "8e00b9" }
 prayer_unheard = { text = "Rukouksesi jää kuulematta.", of = "fb6e47" }
+# What a rig takes, as the rig list and the wiki say it (`rig.rs::takes_words`): `what` an
+# object, `n` the most it takes; `takes` what it takes besides the knife (one
+# of these again).
+rig_takes_dig_tool = { text = "kaivuväline valmiina", of = "40a7e1" }
+rig_takes_one = { text = "{what:counted_nom}", of = "fe9db7" }
+rig_takes_up_to = { text = "enintään {n:bare} {what:par}", of = "d60461" }
+rig_takes_with_knife = { text = "{takes:bare} ja veitsi", of = "4c331a" }
+rig_will_not_hold = { text = "Viritys ei pysy koossa.", of = "f0a30b" }
 rise_indebted = { text = "Kuolet, ja jokin maksaa sinut takaisin jaloillesi. Sinua on nyt vähemmän.", of = "2b0fc6" }
 seal_gate_holds = { text = "Portti ei liikahda. Siinä on {mark:gen} merkki.", of = "1590ce" }
 seal_gate_holds_bare = { text = "Portti ei liikahda.", of = "b3231e" }
@@ -52,12 +85,26 @@ seal_sign = { text = "Siinä on {mark:gen} merkki.", of = "df91f4" }
 seal_stone_spent = { text = "Kiveä on jo lyöty; mikään ei enää liiku.", of = "79563d" }
 seal_stone_far = { text = "Lyöt kiveä, jossa on {mark:gen} merkki. Jossain kaukana kivi narskuu kiveä vasten.", of = "9772b6" }
 seal_stone_struck = { text = "Lyöt kiveä, jossa on {mark:gen} merkki. Kivi narskuu kiveä vasten.", of = "578471" }
+# `rig`: the rig's name.
+set_to_work_on_rig = { text = "Ryhdyt virittämään {rig:counted_par}.", of = "7b88b9" }
+shopkeeper_would_never = { text = "Kauppias ei ikinä sallisi sitä.", of = "a0fa3e" }
+someone_in_the_way = { text = "Joku on tiellä.", of = "f1a233" }
 step_lightly_off = { text = "Astut kevyesti pois {trap:counted_gen} päältä.", of = "afdb13" }
+# `time`: how long it went on.
+stop_digging = { text = "Lopetat kaivamisen. Kaivoit {time:gen}.", of = "35bbf7" }
+# `came`: what came; `time`: how long it went on.
+stop_digging_came = { text = "{came:bare}; lopetat kaivamisen. Kaivoit {time:gen}.", of = "cc28d1" }
 stop_drinking = { text = "Lopetat juomisen.", of = "9abb38" }
 teleport_fails = { text = "Jokin tämän paikan ilmassa pitää sinut paikallasi.", of = "743719" }
 teleport_fails_who = { text = "{who:Nom} värähtää mutta pysyy paikallaan.", of = "ee49f9" }
+trap_not_in_water = { text = "Ansaa ei voi virittää veteen eikä jäälle.", of = "9f6a47" }
+trap_not_in_way_through = { text = "Ansaa ei voi virittää kulkuväylään.", of = "bbe83e" }
+trap_there_already = { text = "Siellä on jo ansa.", of = "a2fb24" }
 # A grave's `death` when the graveyard does not tell it.
 untold_death = { text = "lähti ennen aikaansa", of = "f8e759" }
+untrained_mining = { text = "Et osaa louhia: siihen tarvitaan louhinnan taitoa.", of = "3efe4c" }
+# `time`: how long it went on; `wall`: the terrain.
+wall_crumbles = { text = "Kaivat {time:gen}, ja {wall:nom} murenee.", of = "1e4b57" }
 
 # The subject first; a count of several is a numeral, whose verb is singular ("kolme nuolta
 # tuhoutuu").

@@ -1,7 +1,7 @@
 //! Harm to gear (the dread design §5.8): a creature type's
 //! `corrodes = { chance, what, kind }` damages the player's gear in melee by item damage of
-//! `kind` (acid, rust, or fire; `item_damage.rs`, the one damaged state the smith mends at an
-//! anvil, `world/crafting/temper.rs`).
+//! `kind` (acid, rust, or fire; `item_damage.rs`, the one damaged state a scroll of
+//! tempering mends).
 //!
 //! - **`armour`** (the hezrou's filth): a melee hit of its that lands on the player rolls the
 //!   chance; made, one piece the player wears (armour or a shield) is drawn: "The acid eats at
@@ -55,7 +55,7 @@ pub(super) struct Lines {
     pub(super) once: &'static str,
 }
 
-/// The lines of harm `kind` (never [`ItemHarm::Work`], refused at load for a creature).
+/// The lines of harm `kind` (never [`ItemHarm::Wear`], refused at load for a creature).
 pub(super) const fn lines(kind: ItemHarm) -> Lines {
     match kind {
         ItemHarm::Rust => Lines {
@@ -72,7 +72,7 @@ pub(super) const fn lines(kind: ItemHarm) -> Lines {
             withstood: msg::combat::HEAT_LEAVES_UNMARKED,
             once: "heat_leaves_unmarked",
         },
-        ItemHarm::Acid | ItemHarm::Work | ItemHarm::Enchant => Lines {
+        ItemHarm::Acid | ItemHarm::Wear => Lines {
             worn: msg::combat::ACID_EATS_AT,
             struck: msg::combat::COMES_AWAY_PITTED,
             gone: msg::combat::ACID_EATS_AWAY,

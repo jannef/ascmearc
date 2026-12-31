@@ -50,6 +50,5 @@ the [Grit](talents-body.md#grit) pick [Herb lore](talents-body.md#talent-herb-lo
 [alchemy](skills.md#skill-alchemy) at 20 and level 12 open the [Vigour](talents-body.md#vigour)
 pick [Poison lore](talents-body.md#talent-poison-lore). Anyone who meets the needs may take them.
 
-**The witch's soulglass** ([Soulglass](magic.md#spell-soulglass), from level 16) is a ray of
-necromancy. A creature it kills leaves no corpse but [magic crystals](crystals.md#soulglass) of
-its nature, for an enchanter to bind or for her to [consume](crystals.md#consuming-a-crystal).
+**Her grave spear.** From level 16 she knows [Grave spear](magic.md#spell-grave-spear), a ray of
+necromancy.

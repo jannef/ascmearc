@@ -69,15 +69,8 @@ never below level 5 or above 20. All animated armours count as one kind among th
 do all panoplies.
 
 **When one is destroyed**, half the time what it was made of falls **whole**, as the object it
-was (a silver candlestick you can [sell](shops.md#selling)). Otherwise it **breaks into the parts
-it was made of**:
-
-- a [gem](gems.md) set in it falls loose;
-- every other part falls as [pieces](materials.md#pieces) of its material (a silver candlestick
-  as pieces of silver, still worth something);
-- paper and wax are lost.
-
-Whatever magic it had is gone with it. They leave no [corpse](food.md#corpses) and never
+was (a silver candlestick you can [sell](shops.md#selling)). Otherwise it **breaks**,
+and only a [gem](gems.md) set in it is left, fallen loose. Whatever magic it had is gone with it. They leave no [corpse](food.md#corpses) and never
 [bleed](status-effects.md#bleeding).
 
 ## What they are
@@ -215,7 +208,7 @@ Animated armour's gauntlets strike with the dice of its level, and its
 
 For each family: what a creature of it is made of on average (a household thing is its one body),
 what of it falls whole under the drop rule, and the chances that each piece is at least
-[magic](magic-items.md) and that it is rare. The rest falls as its parts.
+[magic](magic-items.md) and that it is rare. The rest breaks.
 
 {{#include generated/animated-loot.md}}
 
@@ -231,14 +224,6 @@ silver candlestick of a brass kind) changes its colour and worth, never its numb
 ### By material
 
 {{#include generated/animated-groups.md}}
-
-### What they break into
-
-What each household thing falls to when it breaks, by the material it is made of. The pieces weigh
-half as much as the part, counted in pieces of that material (see [pieces](materials.md#pieces)),
-one at least.
-
-{{#include generated/animated-parts.md}}
 
 See also: [Creatures](creatures.md), [Animated things and mimics](creature-numbers-animated.md), and
 [Mimics](mimics.md).

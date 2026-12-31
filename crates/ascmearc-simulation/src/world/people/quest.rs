@@ -392,7 +392,7 @@ pub(crate) fn progress(
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct QuestView {
     pub id: String,
-    /// Its name: a quest's line of data (`QuestDef::name_arg`), a commission's message.
+    /// Its name: a quest's line of data (`QuestDef::name_arg`).
     pub name: Arg,
     pub kind: QuestKind,
     /// Taken up and not yet done; else done, or failed.
@@ -401,7 +401,7 @@ pub struct QuestView {
     pub failed: bool,
     /// How many times the player has completed it.
     pub completed: u32,
-    /// Who gave it, said `the`: "the old hermit" (a phrase; a commission's, its text); none
+    /// Who gave it, said `the`: "the old hermit" (a phrase); none
     /// for the errand, which nobody gave.
     pub giver: Option<Arg>,
     /// What the giver asked, in their words.
@@ -465,11 +465,9 @@ impl PerceptionView<'_> {
                 shown.then(|| view(def, record))
             })
         };
-        // A patron's open commission among the active ones, last (`patron.rs`).
         (self.errand().into_iter())
             .chain(self.doom())
             .chain(of(true))
-            .chain(self.commission())
             .chain(of(false))
             .collect()
     }

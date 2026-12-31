@@ -16,7 +16,7 @@ use crate::world::*;
 #[test]
 fn a_plural_noun_takes_a_plural_verb() {
     let flames = Words::test("flames", "burns");
-    let glass = Words::test("soulglass", "cuts");
+    let glass = Words::test("broken glass", "cuts");
     let say = |a: End, t: End, words: &Words, strike| {
         let guard = Guard::default();
         text(attack_message(
@@ -53,8 +53,8 @@ fn a_plural_noun_takes_a_plural_verb() {
             "The flames miss the stone haunt.",
         ),
         (
-            say(trap("soulglass"), haunt(), &glass, hit),
-            "The soulglass cuts the stone haunt.",
+            say(trap("broken glass"), haunt(), &glass, hit),
+            "The broken glass cuts the stone haunt.",
         ),
         (
             say(you(), haunt(), &flames, hit),

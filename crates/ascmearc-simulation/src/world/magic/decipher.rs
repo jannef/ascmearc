@@ -36,7 +36,7 @@ use crate::rng::draw;
 use crate::scroll_label::Lore;
 use crate::skills::{Effect, Use};
 use crate::stats::Stat;
-use crate::world::crafting::work::{Job, Task, Work};
+use crate::world::turn::work::{Job, Task, Work};
 use crate::world::{Actor, ActorId, Spent, World};
 
 impl World {
@@ -109,8 +109,9 @@ impl Job for Deciphering {
         Some(Stat::Intelligence)
     }
 
-    fn done(&self, w: &mut World, _: &mut Vec<Event>) {
+    fn done(&self, w: &mut World, _: &mut Vec<Event>) -> bool {
         w.deciphered(self.item);
+        false
     }
 }
 
@@ -133,7 +134,6 @@ impl World {
             return self.refuse(msg::magic::NOTHING_TO_MAKE_OUT);
         }
         self.say(msg::magic::PORE_OVER_WRITING);
-        // No Quick hands: making out is no craft.
         Work::spent(Task::Decipher(Deciphering { item }), rules.seconds)
     }
 

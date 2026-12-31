@@ -9,8 +9,8 @@ slowly, and [see across](sight.md#line-of-sight).
 
 1. **Learn to mine.** Only someone trained in the [Mining](skills.md#skill-mining) skill can dig.
    Every [dwarf](races.md#race-dwarf), [duergar](races.md#race-duergar), and
-   [kobold](races.md#race-kobold) knows it, and some craftspeople and commoners do. Anyone else
-   can learn it from [Alberich](npcs.md#alberich) in Fyrdelf, for gold.
+   [kobold](races.md#race-kobold) knows it, and so do some commoners and a miner's
+   child. Anyone else can learn it from [Alberich](npcs.md#alberich) in Fyrdelf, for gold.
 2. **Get a digging tool.** A pick-axe or a mattock goes in the Tool slot of your
    [equipment](equipment.md): press `i`, then `m` ([Tool](equipment.md#what-fits-where)), then the
    tool's letter. Ælfric's General Store in Cēaptūn sells a pick-axe.
@@ -26,8 +26,7 @@ you do ([Burden](burden.md)). The [Tunneler](talents-exploring.md#talent-tunnele
 much work a turn (see [Talents](talents.md)). [Magic](magic-items.md) that digs faster, on a
 pick-axe, gloves, or body armour, adds its percent of work a turn on top (see
 [Magic items](magic-items.md)). So does the [Mining](skills.md#skill-mining) skill: 25 % more at 100, 40 % more at
-200. Every wall you dig through trains it. Trained in Mining, a wall you dig through in a dungeon
-may give you ore, stone, or a gem (see [Mining](mining.md)).
+200. Every wall you dig through trains it. The rock holds nothing to take: you dig to get through.
 
 A pick-axe can itself be magic. Magic ones turn up rarely in the [loot](magic-items.md#finding-them)
 of the more dangerous places (from [item level](affixes.md#base-items) 3) and in [shops](shops.md). Its
@@ -121,9 +120,8 @@ in the rock, each joined to the one before by a gap one cell wide.
 **Finding one.** One wall of every hidden cave is thin: it lies between the cave and a passage you
 can reach, one cell thick. [Search](searching.md#how-to-search) beside it (as for a
 [secret door](doors.md#secret-doors), at the same difficulty) and *the wall here sounds hollow*.
-A [vein](mining.md#veins) of ore always runs along the cavern wall next to that thin wall, so
-whoever follows the ore ends there. The cave's own walls hold one or two more veins, of richer ore:
-drawn as if the floor were 6 [danger levels](dungeons.md#who-lives-there-and-how-many) deeper.
+The wall you can reach beside that thin one is always [cracked](terrain.md#terrain-cracked-wall) for
+a few cells, and you see the cracks from afar: follow them, and you end at the thin wall.
 Each time you arrive on its level until you have been inside, *a cold draught from the rock tells
 of a sealed cave somewhere on this level*. Dig through the thin wall, blast it, or dig in
 anywhere else if you guess well.
@@ -146,4 +144,4 @@ six-sided dice times five gold coins (15 to 90 a heap), and with 40% one or two 
 cave has no chest. About 15% of a cave's floor is glowing fungus, and up to two light crystals
 stand at the ends of its passages.
 
-See also: [Terrain](terrain.md), [Mining](mining.md), and [Searching](searching.md).
+See also: [Terrain](terrain.md) and [Searching](searching.md).

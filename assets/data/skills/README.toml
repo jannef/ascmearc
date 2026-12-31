@@ -70,9 +70,8 @@
 #                 prices in shops, together with Presence at most half; shops.toml), "identify"
 #                 (percent chance, each game hour, of telling one unidentified thing you carry or
 #                 wear for what it is; trained only), "identify_potion" (the same, of a potion or
-#                 flask whose kind you do not know; trained only), "identify_magic" (the same, of
-#                 a magic thing whose magic you do not know: arms, armour, rings and amulets,
-#                 wands, rods; trained only), "dig" (percent more work a turn of digging does,
+#                 flask whose kind you do not know; trained only), "dig" (percent
+#                 more work a turn of digging does,
 #                 added to talents' and items'), "herbs" (percent chance, on a forage that found
 #                 something, of one more find from the ground's `herbs`: forage.toml; trained
 #                 only), "freshness" (percent chance, each game

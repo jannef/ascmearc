@@ -7,8 +7,7 @@ Food (`%`) keeps [hunger](hunger.md#how-hungry-you-are) away. Press `e` (the Eat
 consume something. A list titled "Consume what?" shows what you can eat: first what lies where
 you stand ("lying here"), then the food you carry (see [Lists of
 objects](objects.md#lists-of-objects)). Press a letter, or `Enter` on the marked row, to eat it.
-Your potions are in the same list and are drunk the same way (see [Potions](potions.md)), and so
-are your [magic crystals](crystals.md#consuming-a-crystal).
+Your potions are in the same list and are drunk the same way (see [Potions](potions.md)).
 
 ## Eating
 
@@ -72,8 +71,7 @@ Eating a rotten one is as bad an idea as eating any rotten food: "Ugh! The kobol
 rotten."
 
 The corpses of the [keepers of Grundlēas](dungeon-guide.md#the-keepers-of-the-layers) never rot.
-Each keeper always leaves its corpse where it fell: [Soulglass](magic.md#spell-soulglass) does not
-turn it to glass, and turned to stone it still leaves its corpse, not a statue. Most are far too
+Each keeper always leaves its corpse where it fell: turned to stone it still leaves its corpse, not a statue. Most are far too
 heavy to carry, but the corpse waits in the lair for as long as you stay on that floor. Eating one
 is the biggest gamble in the game: see [Profane gifts](profane-gifts.md).
 

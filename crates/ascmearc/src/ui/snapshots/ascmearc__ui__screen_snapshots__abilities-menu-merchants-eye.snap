@@ -8,6 +8,7 @@ expression: shown
 
 
 
+
                     ┌─ Abilities ──────────────────────────────────────────────┐
                     │                                                          │
                     │ Hinder a foe                                             │
@@ -16,13 +17,11 @@ expression: shown
                     │   b  Merchant's eye     on something you carry           │
                     │ Make and mend                                            │
                     │   c  Jewelcraft…                                         │
-                    │   d  Salvage            on something you carry           │
                     │                                                          │
                     │ The basilisk's stare: a foe nearby that sees you slows   │
                     │ to a crawl a moment; your eyes then rest two hours.      │
                     │                                                          │
                     │                                                          │
                     │                                                          │
-                    │                                                          │
-                    │ a-d or Enter use   Esc close                             │
+                    │ a-c or Enter use   Esc close                             │
                     └──────────────────────────────────────────────────────────┘

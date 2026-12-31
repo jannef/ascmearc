@@ -36,9 +36,9 @@ fn the_errand_is_borne_while_its_unique_is_carried_or_worn() {
     let mut w = world("quarry");
     run(&mut w, "move:W pickup");
     assert_eq!(first(&w).1, BEARING, "in the pack");
-    run(&mut w, "equip:main_hand:d");
+    run(&mut w, "equip:main_hand:a");
     assert_eq!(first(&w).1, BEARING, "worn");
-    run(&mut w, "remove:main_hand drop:d");
+    run(&mut w, "remove:main_hand drop:a");
     assert_eq!(first(&w).1, SEEKING, "dropped");
 }
 
@@ -57,7 +57,7 @@ fn the_errand_stays_first_before_the_quests_and_after_them() {
 fn no_tally_counts_the_errand() {
     let mut w = world("quarry");
     let before = w.perception().own_experience();
-    run(&mut w, "move:W pickup equip:main_hand:d");
+    run(&mut w, "move:W pickup equip:main_hand:a");
     assert_eq!(first(&w).1, BEARING);
     assert_eq!(
         w.quests().records().count(),

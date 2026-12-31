@@ -1,6 +1,6 @@
 # Items
 
-Objects, equipment, materials, magic items and uniques, enchanting, crafting, shops, chests, and
+Objects, equipment, materials, magic items and uniques, crafting, shops, chests, and
 purses. The rules are `spec/06-content.md`, `spec/11-magic.md`, and `spec/12-character.md`
 "Professions and crafting"; the exact numbers are in `assets/data/` and the wiki's tables.
 
@@ -20,8 +20,8 @@ purses. The rules are `spec/06-content.md`, `spec/11-magic.md`, and `spec/12-cha
 ## Stacks and identity
 
 - A stack is an object, a count, and the rarely used fields boxed beside them. Stackable objects
-  join; a stack joins another only as the same goods (`Stack::same_goods`: object, own parts, an
-  anvil's work) and the same magic, known or not, so arrows of different affixes never merge.
+  join; a stack joins another only as the same goods (`Stack::same_goods`: object, own parts, the
+  make) and the same magic, known or not, so arrows of different affixes never merge.
 - **Actions name stacks by position, never by letter** (#188): letters change with a screen's
   page. `position_text` is the one way a position is written; no message names a letter.
   Storage order never changes, so positions, equipment, and replays stay stable; item lists
@@ -50,7 +50,7 @@ purses. The rules are `spec/06-content.md`, `spec/11-magic.md`, and `spec/12-cha
   creature's hurl: the spell's effect at its rung with nobody's stats, where it broke.
 - **Every scroll is a real spell** (#592) but the scroll of restoration and the six that work on
   an item (`world/magic/rework.rs`; which items a work fits and what it rolls is
-  `magic/rework.rs`'s, for enchanting too); a scroll teaches nothing (its grimoire does). A read
+  `magic/rework.rs`'s); a scroll teaches nothing (its grimoire does). A read
   refused takes no time and keeps the scroll.
 - `World::read_scroll` reads for whoever reads, once nothing refuses it: the check (Decipher)
   stands there. A grimoire is never labelled.
@@ -91,7 +91,7 @@ Presentation and shops read parts and value through the stack (`Stack::parts`, `
   combinations (tin blades, wool rings); a worse-but-dearer material is capped very rare.
 - A faction's favoured materials take their share first and never add a material to the list.
 - Adamantium's three fields (`dice`, `defence`, `proof`) are read in one place each; its `proof`
-  spares it all item damage, but it is not protected: salvage and Set still take it.
+  spares it all item damage, but it is not protected: Set still takes it.
 
 ### Gems
 
@@ -101,7 +101,7 @@ gem. A gem is never a material drop: gems come by the purses.
 
 ### Item damage and protection
 
-- `World::withstand` is the one chance every source asks (acid, rust, fire, a failed work);
+- `World::withstand` is the one chance every source asks (acid, rust, fire);
   `World::harm_item` damages an item once, destroys it the second time. Ruin is not item damage
   but honours the same protection.
 - **Protected** (`World::item_protected`): a unique, an item of Proof (it works unidentified),
@@ -109,17 +109,11 @@ gem. A gem is never a material drop: gems come by the purses.
   in: there is no reward flag. Only the run's campaign's quests count, so a build with more
   campaigns plays the same.
 
-### Stock
+### Herbs, essences, and billets
 
-- **The piece is the one stock object**, by weight; a group's `unit` and form words are
-  `data/stock.toml`'s. `World::profession_of` is the one read of who works a material: nothing in
-  code names a group or a skill.
-- **Herbs, essences, and magic crystals are objects, not materials**: a material group of herbs
-  would let `made_of = ["any"]` jewellery admit a moonwort ring, and a recipe's fixed input is
-  plainly an object.
-- Breaking an item up (`object::break_up`) and salvage (`piece::salvage`) share the falls; no
-  magic survives. Salvage never gives more pieces than the grams hold whole, the rest as scrap,
-  so **what is saved never outweighs what was taken apart**.
+They are objects, not materials: a material group of herbs would let `made_of = ["any"]`
+jewellery admit a moonwort ring, and a recipe's input is plainly an object. Nothing in the world
+gives raw metal, hide, or bone, and nothing is taken apart (the owner, #4625).
 
 ### Material drops
 
@@ -127,7 +121,7 @@ gem. A gem is never a material drop: gems come by the purses.
 load (chances per mille). `World::drops_of` rolls them as a creature dies, on its own stream
 `materials/<actor id>`, so loot, gems, and every generated map stand. The loader refuses a tag
 no creature carries (a typo would drop nothing) and a gem. Summoned and risen allies leave
-nothing; an animated thing breaks into its own pieces.
+nothing; an animated thing that breaks leaves only the gems set in it.
 
 ## Magic items
 
@@ -142,7 +136,7 @@ nothing; an animated thing breaks into its own pieces.
   magic item, `[rare]`'s counts and most of a kind on a rare. Never a term for material, make,
   gem, mark, or kind of item.
 - The tier roll is flat among every tier the item level reaches, up to `[tiers] rolled` (the
-  owner, #4635: the high tiers are earned, not found); loot, shops, gear, and enchanting all roll
+  owner, #4635: the high tiers are earned, not found); loot, shops, gear, and the scrolls all roll
   through loot's pick, so `loot::tiers_rolled` is the one place that holds it. `Magic::check`
   allows every tier an affix has.
 - **A new effect** is a variant of `Effect` (inserted by its group, never at the end), its
@@ -179,7 +173,7 @@ nothing; an animated thing breaks into its own pieces.
 - A cursed affix is of an effect `Effect::may_be_cursed` names, in its good twin's category;
   `Mods` add it negated, so no reader of its own.
 - **Only what is found is cursed**: floor and vault loot, drops, creature gear. Never goods,
-  kits, gifts, the crafting trade, heirlooms, or enchanting; shops never stock one.
+  kits, gifts, heirlooms, or a scroll's work; shops never stock one.
 - `Stack::known_cursed` is what presentation reads; `World::bound` keeps a worn curse on, and
   every way off (remove, drop, sell, swap, a thrown weapon) asks it. A temple's Decurse frees it.
 
@@ -198,14 +192,14 @@ never moves one.
   every other item, every random affix comes from `loot::pick`, and a unique's own fields and
   powers enter no pool. Never widen a rollable affix's `bases` for a unique.
 - **Never harmed** (`magic::worked::protected`, chests, a missile never breaks) and **never
-  crafted**: Temper, Whittle, Set, Salvage, and Enchanting refuse one first with no time, their
-  lists leave it out, and no recipe spends one.
+  worked on**: Set and the scrolls refuse one first with no time, their lists leave it out, and no
+  recipe spends one.
 - **Placement**: `unique:ID`, once in all content (the data author's promise, not counted at
   load). A test that needs a placement defines its own unique.
 - **A quest unique** (`quest = true`) is a quest object always: every such rule covers it.
 - **On clothing**: a unique names the kind its affixes work as (`kind = "boots"`);
   `Content::item_kind` is what `Mods`, the check, and the description read. Everything else keeps
-  the base's own: plain clothing stays unenchantable.
+  the base's own: plain clothing is never magic.
 - **Rules beside the power** (`immune`, `douse`, `silence`, ...) are fields of the unique's
   table read where the rule is, never affixes, so no pool can roll them.
 - `content/unique_values_tests.rs` writes down every unique's item level and values: a change
@@ -227,34 +221,11 @@ a rule only a unique carries, read in one place (`content/unique.rs` `Power`). *
   by `WorldState::note_dropped`, for what a level holds as it is made, and a creature's
   drop. A level the pool changes depends on what the run found before.
 
-## Enchanting
-
-### Crystals
-
-- `data/crystals.toml`: colours, the affix families each holds, the rare materials. **Every
-  affix category must be in some colour** (refused otherwise): add the category to a colour
-  when adding an affix. Morwenna's lines in Gimmwīc are hand-written from the families: change
-  them with the colours.
-- A crystal is consumed as a potion is drunk, through `Action::Eat`.
-- Salvage catches an item's magic **identified or not** (the owner, 2026-11-13: it is gone at
-  once): one check per affix, `World::catch_magic`, before the material checks.
-- Soulglass's kill leaves crystals in place of the corpse (`World::crystals_left`).
-
-### Enchanting recipes
-
-- Enchanting is a profession: one file per work under `data/recipes/enchanting/`, its numbers in
-  `data/rules/enchanting.toml`. `world/crafting/enchant.rs` is the rules, one task of the work
-  driver.
-- Every refusal takes no time; a unique is refused first. Enchanting never rolls a curse.
-- The reach (`EnchantLevel`) is the highest item level an enchanter rolls at: it bounds the
-  tiers, not the tier.
-- A pipe is enchanted as armour; anything with no `kind` takes no magic.
-- Seals and the rare materials leave no state on the item, and are spent whatever comes of it.
-
 ## Crafting
 
+What is made: potions, ammunition, cut and set gems, and rigged traps. Gear is found or bought and
+changed by scrolls alone (the owner, #4625): no recipe makes a weapon, armour, or jewellery.
 **Every recipe is its skill's** (the owner, #1387): the untrained see none and make none.
-Walking into an anvil opens Metalcraft's screen for one who has the row.
 
 ### One check
 
@@ -264,51 +235,26 @@ Walking into an anvil opens Metalcraft's screen for one who has the row.
   skill's craft.
 - Every check's stat is data. Every craft reads its outcome through `check::band` with floors
   from data; checks have no sure ends.
-- **Who works what is data, never code**: `data/stock.toml` rows name the skill, stat, and verb
-  per material group. No code stands in for data (#2593): the loader requires the files.
 
 ### Making a recipe
 
 A recipe is `assets/data/recipes/<skill>/<id>.toml`, one `[[recipe]]` a file: the directory is
 the profession, the file name the id (unique across professions; actions name recipes by id).
-`data/recipes.toml` holds what professions share: each row's line, stat and verb overrides, and
-the grade bands. The fields and the loader's refusals are `content/recipe.rs`'s.
-
-**Adding a recipe** is one file: a generic `result` with its `[recipe.parts]` (`"stock"`, a
-table of sources, or a gem), `inputs`, `difficulty`, `seconds`, and `from`; a `station` or
-`knife` where the work needs one. No code, unless it needs a step no recipe has.
-
-- **The stock is priced by the result's weight** (`piece::count_for`), never written in the
-  file; where the design's table disagrees, the weight wins.
-- A recipe narrows, never widens: a part's list stays within its `made_of`.
-- **The recipe's profession is its directory's**: the check's stat, the verb, the `craft`
-  points, and the mark; a row's `stat` or `verb` overrides the stock's.
-- A stock input (sinew, any metal's ingot) is spent, never a part of what is made.
-- A made item is identified; an item with no aspect (a ring, a potion) is plain at any margin.
-
-### Routes
-
-- A base with two routes keeps the smith's at its own id (`station = "anvil"`) and the hand
-  route at `<base>_by_hand` (`knife = true`, no station); both rows are named by the result.
-- Hand-made hide gear, armour, and clothing are Woodcraft's, priced by weight like any stock
-  (a hide is several pieces' worth). Hide parts on metal items (a sword's grip) stay free.
-- Bows, crossbows, slings, the lute, and the pipe are Woodcraft's: nothing that shoots is a
-  smith's. A recipe's `race` keeps it to that race (the halfling's pipe); `finer` adds to a
-  made item's grade, never to whether it is made.
-- Never made, so no file: what no profession works (cloth, wax, glass).
+`data/recipes.toml` holds what professions share: each row's line, stat, and verb, and the grade
+bands. The fields and the loader's refusals are `content/recipe.rs`'s. **Adding a recipe** is one
+file, and no code unless it needs a step no recipe has.
 
 ### Counted recipes
 
 A `count` above 1, or `"fletch"`, makes a batch: no grade but for ammunition, whose whole
-batch takes the grade with no draw; no maker's mark. Arrows and bolts are these recipes, with
-no action of their own: an arrowhead or a stone or bone head, or none (the `brittle` object);
-wood is free where `free_wood` lists the ground.
+batch takes the grade with no draw. Arrows and bolts are these recipes, with no action of their
+own, and are of wood alone (the owner, #4625); wood is free where `free_wood` lists the ground.
 
 ### Gems at the bench
 
 Cut and Set are Jewelcraft's built-in recipes (`world/crafting/cut.rs`, `world/crafting/set.rs`),
-run by `Action::Craft`. A cut that improves a gem keeps its size; never Fine or Masterwork of a
-gem. A unique or a protected item is never set. Jewellery with a gem part needs a cut gem.
+run by `Action::Craft`. A cut that improves a gem keeps its size. A unique or a protected item is
+never set.
 
 ### Brewing
 
@@ -318,35 +264,17 @@ identified and its type learned (#1357: the recipe names it, so making it teache
 
 ### The work driver
 
-Every long craft and Decipher goes through `World::work` (`world/crafting/work.rs`): a `Task`
-variant and its `Job`. **A rule for every craft goes in `work.rs` once.** A new craft starts with
-`World::craft_work` and its data's seconds. The stacks are found again at the end
-(`World::worked_on`), never trusted by position. A craft draws its check as the work ends, so
-tests rig the natural roll at that second, never a seed searched for the outcome.
-
-### Salvage
-
-- `world/crafting/salvage.rs`, numbers `data/rules/salvage.toml`. Refused, no time: a unique,
-  a protected item, stock, a spirit weapon, and the currency (**gold coins are never melted
-  down**).
-- One check per material, all drawn before anything changes; a failed gem chips or shatters.
-- An item's description reads its make to one trained in its main material's profession
-  (`PerceptionView::describe_item`): what salvage would give in words, never the number;
-  protected only once that shows (a unique or Proof once identified), so nothing hidden leaks.
-
-### The craftsperson
-
-- Maker's mark: one read in `craft_make.rs`'s `make_out`, no draw; read elsewhere only through
-  the item's worth.
-- Make do and mend never destroys anything; Master's hand eases the grade of a made check and
-  never changes whether it is made; Quick hands' share is taken by `World::craft_work`.
-- Field forge never walls anyone in: a cell whose anvil would cut the level's ways is refused.
+Every long craft and Decipher goes through `World::work` (`world/turn/work.rs`): a `Task`
+variant and its `Job`. **A rule for every craft goes in `work.rs` once.** The stacks are found
+again at the end (`World::worked_on`), never trusted by position. A recipe that used nothing up
+marks no skill or stat and is no deed, whatever it makes (`Job::done`). A craft draws its check as the
+work ends, so tests rig the natural roll at that second, never a seed searched for the outcome.
 
 ## Shops
 
 - **`Shops::price` and `Shops::offer` are the one place prices are made**, from `Stack::worth`:
   the value as made, then `MagicWorth::add` of the magic **as the player knows it** (the rarity
-  always, the affixes once identified, nothing for a known curse), then a maker's mark. A price
+  always, the affixes once identified, nothing for a known curse). A price
   leaks nothing; prices are true otherwise (a shop's price may hint at a label, as in ADOM).
 - A stack for sale carries a mark (`Stack::is_for_sale`), set as a shop is stocked and by a deal, and
   taken off by a deal: what the player drops in a shop has none and stays theirs.
@@ -389,6 +317,5 @@ names no town or quest.
 - **Weapons roll banes** (the owner: "weapons definitely should be able to roll banes").
 - Focus and its affix, of Steadiness, are cut (#3131, the owner's choice).
 - The loader checks well-formedness only (the owner, #1205), not that a unique is placed once.
-- Crystal colours keep the owner's order (black, blue, white, red, green, gold).
 - A pilfer takes gold first (the owner's rule).
 - Chest-wise holds a chest's tricks (mimics, glue), Lockbreaker its softer kick (#775).

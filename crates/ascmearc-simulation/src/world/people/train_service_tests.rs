@@ -63,12 +63,12 @@ fn untrained_the_player_cannot_dig_and_is_told_why_for_no_time() {
     assert_eq!(mining(&w), None);
     assert_eq!(
         w.perception().dig_refusal(),
-        Some(crate::world::crafting::dig::UNTRAINED),
+        Some(crate::world::fixtures::dig::UNTRAINED),
         "perception reads the rules' refusal"
     );
     let time = w.time();
     run(&mut w, "dig:N");
-    let untrained = crate::world::crafting::dig::UNTRAINED.into();
+    let untrained = crate::world::fixtures::dig::UNTRAINED.into();
     let untrained = crate::test_support::english_of(w.content(), &untrained);
     assert_eq!(last_message(&w), untrained);
     assert_eq!(w.time(), time);

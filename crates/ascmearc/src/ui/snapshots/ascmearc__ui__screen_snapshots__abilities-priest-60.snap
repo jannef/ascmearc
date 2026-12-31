@@ -18,14 +18,14 @@ expression: shown
               │ Ready yourself                                                      │
               │   h  Blessing V         4 mana                                      │
               │ Make and mend                                                       │
-              │   i  Salvage            on something you carry                      │
-              │   j  Scribe             a scroll of a spell you know                │
+              │   i  Scribe             a scroll of a spell you know                │
               │ Deal with others                                                    │
-              │ > k  Bede                                                           │
+              │   j  Bede                                                           │
+              │ > k  Consecrate V       15 mana                                     │
               │                                                                     │
-              │ Pray to your god (a cast's time, no mana): your wounds close. Each  │
-              │ answer costs some of your god's regard, and a god asked too often   │
-              │ answers with its wrath as well.                                     │
+              │ A minute's prayer, for the good: cursed ground is cleansed for      │
+              │ good, or the whole place if the curse lies over all of it. Beside   │
+              │ an altar, it leaves the altar old, no god's.                        │
               │                                                                     │
               │                                                                     │
               │                                                                     │

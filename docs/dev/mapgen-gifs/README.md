@@ -13,7 +13,7 @@ generator alone.
 - Minster, `fennmynster:6`: [pipeline](pipeline-minster.gif), [generator](minster.gif),
   [ruin](ruin.gif).
 - Mines, `fyrdelf:10`: [pipeline](pipeline-mines.gif), [generator](mines.gif); `fyrdelf:1`:
-  [hidden-caves](hidden-caves.gif), [veins](veins.gif).
+  [hidden-caves](hidden-caves.gif).
 - Tower, `drytorr_tower:2`: [pipeline](pipeline-tower.gif), [generator](tower.gif).
 - Castle, `heretogaburg:3`: [pipeline](pipeline-castle.gif), [generator](castle.gif); its roof,
   `heretogaburg:8`: [pipeline](pipeline-castle-roof.gif), [generator](castle-roof.gif).

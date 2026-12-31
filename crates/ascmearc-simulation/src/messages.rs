@@ -109,7 +109,7 @@ pub fn speech_in(content: &Content, code: &str, speech: &Speech) -> String {
 }
 
 /// What a creature said ([`Speech`]) in English, its lines in turn, keys left written: a
-/// commission's offer in the quest log ([`speech_in`] in another language). A line English cannot
+/// quest's offer in the quest log ([`speech_in`] in another language). A line English cannot
 /// render reads as the reason in brackets.
 pub fn english_speech(content: &Content, speech: &Speech) -> String {
     let lines = Arg::List(speech.0.clone());

@@ -1,7 +1,7 @@
 //! Everlasting corpses: every keeper of Grundlēas
 //! leaves a corpse that never rots (fresh at any age, never dropped from a pile or a pack, judged
-//! fresh by a trained eye), and leaves it even when stoned. The Soulglass case is in
-//! `soulglass_tests.rs`; the loader's refusals in `layer_boss_tests.rs`.
+//! fresh by a trained eye), and leaves it even when stoned. The
+//! loader's refusals are in `layer_boss_tests.rs`.
 
 use crate::content::Trait;
 use crate::object::Stack;

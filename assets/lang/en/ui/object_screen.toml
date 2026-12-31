@@ -1,5 +1,5 @@
 # The object screens (`crates/ascmearc/src/ui/object_screen.rs`): the inventory and its drop
-# mode, the pile, and the lists that choose a stack (throw, consume, read, identify, temper, ...).
+# mode, the pile, and the lists that choose a stack (throw, consume, read, identify, give, ...).
 # Ids alphabetical.
 #
 # The keys named in the hint lines are fixed (`a-c`, `D`, `Enter`, `Esc`): translate the words
@@ -68,9 +68,6 @@ text = "You carry nothing unidentified."
 [empty_inventory]
 text = "You are not carrying anything."
 
-[empty_make_do]
-text = "You carry nothing damaged to mend."
-
 [empty_pick_up]
 text = "There is nothing here."
 
@@ -80,17 +77,8 @@ text = "You have nothing to read."
 [empty_rework]
 text = "You carry nothing this scroll would change."
 
-[empty_salvage]
-text = "You carry nothing worth taking apart."
-
-[empty_temper]
-text = "You carry no metal arms or armour to work."
-
 [empty_throw]
 text = "You have nothing to throw."
-
-[empty_whittle]
-text = "You carry no wooden weapon to whittle."
 
 # A row's marks, in brackets after its name: `name`, `mark`.
 [name_marked]
@@ -133,23 +121,11 @@ text = "give"
 [verb_identify]
 text = "identify"
 
-[verb_mend]
-text = "mend"
-
 [verb_pick_up]
 text = "pick up"
 
 [verb_read]
 text = "read"
-
-[verb_salvage]
-text = "salvage"
-
-[verb_temper]
-text = "temper"
-
-[verb_whittle]
-text = "whittle"
 
 # The weights line: `total`, with the pack; `base`, the player's own.
 [your_weight]
@@ -177,9 +153,6 @@ text = "Identify"
 [title_inventory]
 text = "Inventory"
 
-[title_make_do]
-text = "Make do and mend"
-
 [title_pick_up]
 text = "Pick up"
 
@@ -189,14 +162,5 @@ text = "Read"
 [title_rework]
 text = "Read it on what?"
 
-[title_salvage]
-text = "Salvage"
-
-[title_temper]
-text = "Temper"
-
 [title_throw]
 text = "Throw"
-
-[title_whittle]
-text = "Whittle"

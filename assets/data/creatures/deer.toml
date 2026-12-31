@@ -24,9 +24,3 @@ attack = { damage = "1d4", damage_type = "bludgeoning", name = "hoof", verb = "k
 skills = { listen = 30 }
 # Very nourishing.
 on_eat = { message = "Venison! It does you good.", satiation = 1000, heal = "1d6" }
-
-# Tusks and antlers: horn, besides its tags' rows (material drops, data/drops/README.toml).
-[[creature.drops]]
-material = "horn"
-count = "1"
-chance = 50

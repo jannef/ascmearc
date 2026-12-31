@@ -1,4 +1,4 @@
-# A plain working knife: for whittling and for meat, and only then for a fight. Any weapon of the
+# A plain working knife: for fletching and for meat, and only then for a fight. Any weapon of the
 # "Daggers and knives" skill will fletch (fletch.toml); this is the one that is for it.
 [[object]]
 id = "knife"

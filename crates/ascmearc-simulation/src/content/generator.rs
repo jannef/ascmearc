@@ -618,8 +618,8 @@ params! {
         openness: ParamRamp,
         /// How much lava, 0 to 100: none at 0; pools, then channels, more and wider, up to 100.
         lava: ParamRamp,
-        /// How much of each lode is worked into stopes, percent of its length: the rest stays in
-        /// the rock as veins.
+        /// How much of each lode is worked into stopes, percent of its length: the rest stays
+        /// rock.
         worked: ParamRamp,
         /// The branch's lodes, `[fewest, most]`, and a lode's width in cells (odd).
         lodes: (i32, i32),

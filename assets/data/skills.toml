@@ -45,8 +45,7 @@ marks = [0, 5, 12, 25, 50, 100, 150, 200, 255]
 #                     race's, and birth sign's: classes/README.toml) adds to `halving`: 1,
 #                     so every 31 points halve the marks at the best (6) and every 21 at the
 #                     worst (-4)
-#           trade, taught  the affinity a craftsperson's trade gives with its skill, and the one a
-#                     skill a template trains gives (talents/README.toml `trade`, `trains`)
+#           taught    the affinity a skill a template trains gives (talents/README.toml `trains`)
 [rolls]
 base = 2
 intelligence_from = 14
@@ -54,7 +53,6 @@ intelligence_every = 4
 spend = 50
 halving = 25
 affinity = 1
-trade = 2
 taught = 1
 
 # Whoever rises and chooses nothing (a creature) spends its rolls on what its calling practises,
@@ -114,4 +112,4 @@ skills = ["handle_animal", "heal", "herbalism", "survival"]
 [[group]]
 id = "crafts"
 name = "Crafts"
-skills = ["alchemy", "enchanting", "jewelcraft", "metalcraft", "mining", "woodcraft"]
+skills = ["alchemy", "jewelcraft", "mining", "woodcraft"]

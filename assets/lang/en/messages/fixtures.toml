@@ -1,17 +1,17 @@
 # The fixtures of a level (`world/fixtures/`, but for its doors, `doors.toml`): the features of
 # the ground the player arrives at (`feature.rs`), chests, altars and springs, the old
 # altar's boons, special rooms (a hoard),
-# traps, risen corpses, and Knock. Ids alphabetical (`docs/dev/localization.md` "Literal lines").
-# The lines the data writes (an outcome's `message`, `messages`, and `otherwise`; a room
-# effect's `enter`, `near`, `pervade`, and `arrive`)
-# are lines of data, said by their keys (`content/data_line.rs`).
+# traps, digging, rigging a trap, risen corpses, and Knock. Ids alphabetical
+# (`docs/dev/localization.md` "Literal lines"). The lines the data writes (an outcome's `message`,
+# `messages`, and `otherwise`; a room effect's `enter`, `near`, `pervade`, and `arrive`) are lines
+# of data, said by their keys (`content/data_line.rs`).
 #
-# Roles: `chest` is a chest by its band ("coffer") or its terrain; `what` a thing, or a
-# feature's terrain; `who` a creature a line is about, as the player calls it; `trap` a trap by
-# its name ("arrow trap"); `came` the clause that says what stopped a long action ("A kobold
-# comes into view"). `talent` is a talent by its name (`talent:<id>`, with what was chosen for it
-# `character.talent_chosen`); `verb` a damage type's verb ("burns"), text until those words are
-# converted. `level` is a number.
+# Roles: `wall` is a terrain; `rig` a rig's name; `chest` is a chest by its band ("coffer") or its
+# terrain; `what` a thing, or a feature's terrain; `who` a creature a line is about, as the player
+# calls it; `trap` a trap by its name ("arrow trap"); `came` the clause that says what stopped a
+# long action ("A kobold comes into view"). `talent` is a talent by its name (`talent:<id>`, with
+# what was chosen for it `character.talent_chosen`); `verb` a damage type's verb ("burns"), text
+# until those words are converted. `level` is a number.
 
 # Pray at a living altar by a faithless player whose race its faith will not take
 # (`world/faith/convert.rs`): refused, no time; also Pray's description beside one.
@@ -36,12 +36,19 @@ altar_take_up = "To pray here is to take up this god's faith."
 bargain_struck = "The bargain is struck: {talent:bare}."
 # `talent`: the flaw a god's wrath gave.
 bear_the_mark = "You bear the mark: {talent:bare}."
+cannot_dig_here = "You cannot dig here."
+cannot_dig_in_deep_water = "You cannot dig in deep water."
+# `wall`: the terrain.
+cannot_dig_through = "You cannot dig through {wall:the}."
+cannot_rig_here = "You cannot rig a trap here."
+cannot_rig_in_deep_water = "You cannot rig a trap in deep water."
 chest_blown_apart = "{chest:The} is blown apart!"
 chest_bursts_apart = "{chest:The} bursts apart!"
 chest_empty = "It is empty."
 chest_kick_holds = "You kick {chest:the}. It holds."
 chest_locked = "{chest:The} is locked."
 chest_open = "You open {chest:the}."
+chest_stands_there = "A chest stands there."
 # Chest-wise: a shut chest's hidden trap seen.
 chest_trapped = "You notice that {chest:the} is trapped: {trap:a}."
 # `what`: the key that fits, the player's ("your iron key").
@@ -50,6 +57,8 @@ chest_unlock = "You unlock {chest:the} with {what:the} and open it."
 corpse_rises = "{dead:Poss} corpse rises as {risen:a}!"
 # `dead`: the creature whose corpse will rise, by its type ("'s" written, as the string was).
 corpse_twitches = "{dead:Poss} corpse twitches."
+# `wall`: the terrain.
+dig_into = "You dig into {wall:the}."
 doors_slam = "The doors slam shut!"
 drink = "You cup your hands and drink from the spring."
 drink_broken_by = "{came:bare}; you stop drinking."
@@ -67,20 +76,44 @@ feature_mass_here = "There is {what:bare} here."
 feature_plural_here = "There are {what:bare} here."
 # `what`: what the chest held, as it lies (a stack, a list of two or three, or a count).
 find_inside = "Inside you find {what:a}."
+# `trap`: the trap found.
+find_trap_there = "You find {trap:a} there already."
+# `wall`: the terrain.
+go_on_digging = "You go on digging at {wall:the}."
 # A grave's `name` (`Fallen::grave_name`): `name`, as typed; `race` and `class`, a `race:` and a
 # `class:` phrase (said in lower case, "dwarf", "warrior"), or an id this content lacks.
 grave_name = "{name:bare} the {race:bare} {class:bare}"
 grave_name_class = "{name:bare} the {class:bare}"
 grave_name_race = "{name:bare} the {race:bare}"
+in_the_way_unfinished = "Something is in the way; you leave the trap unfinished."
+lacking_dig_tool = "no digging tool ready"
+lacking_rig_inputs = "nothing to rig it with"
+leave_trap_unfinished = "you leave the trap unfinished"
 # `level`: the level the player is at once more.
 level_again = "You are level {level:bare} again."
 lock_springs = "The lock springs open with a click."
+no_digging_tool = "You have no digging tool ready."
 no_lock_to_spring = "There is no lock there to spring."
+no_room_for_trap = "There is no room to rig a trap there."
 no_spring = "There is no spring here to drink from."
+# `name`: the rig as the action named it.
+no_such_rig = "There is no rig `{name}`."
+no_wall_near = "There is no wall near enough to fix it to."
+nothing_left_to_rig_with = "You have nothing left to rig it with."
+nothing_to_dig = "There is nothing to dig there."
+nothing_to_rig_with = "You have nothing to rig it with."
 pray = "You kneel before the altar and pray."
 prayer_broken = "Your prayer is broken."
 prayer_broken_by = "{came:bare}; your prayer is broken."
 prayer_unheard = "Your prayer goes unheard."
+# What a rig takes, as the rig list and the wiki say it (`rig.rs::takes_words`): `what` an
+# object, `n` the most it takes; `takes` what it takes besides the knife (one of
+# these again).
+rig_takes_dig_tool = "a digging tool ready"
+rig_takes_one = "{what:a}"
+rig_takes_up_to = "up to {n:bare} {what:plural}"
+rig_takes_with_knife = "{takes:bare} and a knife"
+rig_will_not_hold = "The rig will not hold."
 # Death's debtor (`boons.rs`): the player died, and rises.
 rise_indebted = "You die, and something pays for you to rise. There is less of you now."
 # A seal gate walked into from the front (`seal.rs`): `mark`, its sign's name ("hand").
@@ -98,15 +131,29 @@ seal_stone_spent = "The stone has been struck; nothing more stirs."
 seal_stone_far = "You strike the stone with the sign of {mark:the}. Far off, stone grinds on stone."
 # A seal-stone struck: `mark`, its sign's name. Its gates open, near or far.
 seal_stone_struck = "You strike the stone with the sign of {mark:the}. Stone grinds on stone."
+# `rig`: the rig's name.
+set_to_work_on_rig = "You set to work on {rig:a}."
+shopkeeper_would_never = "The shopkeeper would never stand for it."
+someone_in_the_way = "Someone is in the way."
 # `trap`: the trap stepped off.
 step_lightly_off = "You step lightly off {trap:a}."
+# `time`: how long it went on.
+stop_digging = "You stop digging after {time:bare}."
+# `came`: what came; `time`: how long it went on.
+stop_digging_came = "{came:bare}; you stop digging after {time:bare}."
 stop_drinking = "You stop drinking."
 # A teleport of the player on a level where teleports fail.
 teleport_fails = "Something in the air here holds you where you are."
 # `who`: a creature the player sees whose teleport failed.
 teleport_fails_who = "{who:The} flickers, and stays put."
+trap_not_in_water = "A trap cannot be rigged in water or on ice."
+trap_not_in_way_through = "A trap cannot be rigged in a way through."
+trap_there_already = "There is a trap there already."
 # A grave's `death` for one of the dead whose death the graveyard does not tell (`graves.rs`).
 untold_death = "taken before their time"
+untrained_mining = "You do not know how to mine: that takes the Mining skill."
+# `time`: how long it went on; `wall`: the terrain.
+wall_crumbles = "After {time:bare}, {wall:the} crumbles."
 
 # `what`: what a broken chest held that was destroyed (a stack, a list of two or three, or a
 # count).

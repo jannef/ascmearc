@@ -1,0 +1,14 @@
+# A wall that hints at a hidden cave behind it (`mapgen/hidden_cave.rs`): dug as any stone wall.
+[[terrain]]
+id = "cracked_wall"
+form = "wall"
+name = "cracked wall"
+description = "Cracks run through the stone, and a breath of cold air comes out of them."
+stone = true
+glyph = "╬"
+fg = "#8fa6bc"
+bg = "#15181c"
+walkable = false
+transparent = false
+hardness = 600
+becomes = "rubble"

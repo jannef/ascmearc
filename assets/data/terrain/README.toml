@@ -21,8 +21,7 @@
 # sturdiness (closed doors: a kick breaks the door with a chance of the kicker's Strength
 # score in it, and the broken door is gone: its cell is the ground it stood on, docs/dev/world.md),
 # pieces (a closed door with a sturdiness: what it leaves on its cell when it breaks,
-# `{ material, count }`, `count` dice of pieces of the material's stock, objects/piece.toml: a
-# material with a group; none when it rolls 0), chest ("shut", "open", or "smashed": a chest's terrain, one terrain
+# `{ object, count }`, `count` dice of the object; none when it rolls 0), chest ("shut", "open", or "smashed": a chest's terrain, one terrain
 # each; a shut one is not walkable, open and smashed ones are; its band, chests.toml, names and
 # colours it), statue (true: the statue a stoned creature leaves, at
 # most one terrain, with a `sturdiness` a kick breaks it against, as a door's, and no
@@ -56,9 +55,7 @@
 # and fire hold none), stone (gameplay: stone, worked or not; dwarves notice
 # what is hidden on it in passing, a secret door in a stone wall or a trap in a stone floor;
 # default false), plants (gameplay: things grow on it, so Bramble catches whoever
-# stands on it; default false), works_as (gameplay: a terrain id it serves as a station of, one
-# that works as nothing itself: a makeshift anvil works as the anvil, for every recipe made there
-# and for Temper, and walking into it is walking into the anvil; default none),
+# stands on it; default false),
 # noise (presentation-only: a profile of ../ground_noise.toml by
 # id, how the map varies its colours over the land; default none), petals (presentation-only:
 # its glyph keeps its hue under the noise, only lightening and darkening, as a flower's do;

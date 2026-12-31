@@ -54,21 +54,19 @@ The chance an item of each material withstands acid, rust, and fire (see
 
 {{#include generated/material-wear.md}}
 
-### Working it
+### What is made of it
 
-The **work** each material adds to the difficulty of [crafting](crafting.md) with it, its
-**binding**, and the objects made of it, in part or whole.
+The objects made of each material, in part or whole.
 
-{{#include generated/material-work.md}}
+{{#include generated/material-objects.md}}
 
 ## Item damage
 
 An item can be **damaged** in several ways, and it is always the same state. A damaged item loses
-its improvements and is a point worse until it is mended, at an
-[anvil](altars-forges-springs.md#forges) or, for wood, with a knife
-([Whittle](skill-uses.md#whittling)), or anywhere by one trained in its craft
-([Make do and mend](crafting.md#mending-in-the-field)). That is the state a failed attempt at an anvil leaves it
-in. An item damaged again, by anything, is **destroyed**. Only its name tells what did it: *a
+its [improvements](equipment.md#improvements) and is a point worse: it loses a point of
+[Protection](combat.md#protection) if it gives some, else of [Defence](combat.md#defence), else of
+[damage](combat.md#damage). A [scroll of tempering](scrolls.md#scrolls-that-change-an-item) mends
+it. An item damaged again, by anything, is **destroyed**. Only its name tells what did it: *a
 corroded*, *a rusted*, *a scorched*, or *a damaged long sword*.
 
 Some [creatures](creatures.md) harm your gear in melee:
@@ -96,13 +94,11 @@ What is reached then **withstands** it by its main material's chance, in the **W
 Gold, silver, mithril, dragonscale, and the gems nearly always withstand everything.
 Adamantium is never damaged at all (see [Protected items](#protected-items)).
 Iron and steel rust and corrode easily but stand heat. Copper and its alloys corrode but hardly
-rust. The soft metals melt. Wood and cloth burn. Nothing but metal rusts. A failed attempt at an
-anvil is never withstood, except by adamantium. Fighting bare-handed or with a spell risks nothing.
+rust. The soft metals melt. Wood and cloth burn. Nothing but metal rusts. Fighting bare-handed or with a spell risks nothing.
 
 ### Protected items
 
-Some items no harm reaches at all: not acid, rust, or fire, not a failed attempt at an
-[anvil](altars-forges-springs.md#forges) or with the knife, and not a spell's
+Some items no harm reaches at all: not acid, rust, or fire, not a spell's
 [ruin](spell-types.md#what-lies-in-its-way) of what lies on the floor, and not a
 [chest](chests.md) breaking around them. They are:
 
@@ -111,9 +107,9 @@ Some items no harm reaches at all: not acid, rust, or fire, not a failed attempt
 - anything a [quest](quests.md) asks you to bring or deliver, until that quest is done for good.
   What a quest gives you as its reward is an ordinary item, unless another quest asks for it.
 
-**Adamantium** is never harmed either: no acid, rust, or fire damages it, a failed attempt at
-an anvil only fails to improve it, a spell's ruin and a breaking chest leave it be, and a creature's adamantium gear
-is never found damaged. Unlike the items above, you can still take it apart or set a gem in it.
+**Adamantium** is never harmed either: no acid, rust, or fire damages it, a
+spell's ruin and a breaking chest leave it be, and a creature's adamantium gear is never found
+damaged. Unlike the items above, you can still set a gem in it.
 
 ## Items of other materials
 
@@ -222,8 +218,7 @@ At item level 40, about one long sword in 23 is mithril, and one in 57 is adaman
   twice its Defence, but they weigh and hinder half as much again. It is never damaged by
   anything (see [Protected items](#protected-items)).
 
-Neither is a precious metal, and acid runs off both. An [anvil](altars-forges-springs.md#forges)
-works them as it does steel. Items placed by hand in the world's made places are always what
+Neither is a precious metal, and acid runs off both. Items placed by hand in the world's made places are always what
 they were placed as.
 
 A long sword and a chain mail shirt in each metal:
@@ -234,52 +229,10 @@ The common weapons, armour, helmets, and shields as usually made and in adamanti
 
 {{#include generated/fighting-metals.md}}
 
-## Pieces
+## Herbs and essences
 
-Raw material comes in **pieces**: what a broken thing falls to (an animated thing that does not
-fall whole, for example; see [Animated objects](animated.md)), and the stock smiths and other
-crafters work with, and what many creatures' bodies leave when they die (see
-[What creatures leave](creature-drops.md)). A piece is one material, shown as `,` in its material's colour, and named by
-its group: *a steel ingot*, *3 hardwood billets*, *a leather hide*, *a fur pelt*, *a bone
-shard*, *a length of sinew*, *a block of jade*, *a lump of amber*, *a bolt of wool*, *a lump of
-glass*.
-
-- A piece weighs what 500 g of steel would weigh in that material: a wood billet 200 g, a gold
-  ingot 1230 g. Hides and bolts of cloth are bigger: a hide is worth 8 pieces (a leather hide
-  weighs 1400 g) and a bolt 4. The **Unit** column below gives this.
-- It is worth what a steel ingot (1 gold) would be worth in that material, rounded, times its
-  unit. A tin ingot is worth nothing, and a gold one 20 [gold](shops.md#money).
-- Pieces of one material stack. They are listed under **Materials**. A smithy and a general
-  store sell them, and a smithy, a weaponsmith, an armourer, a fletcher, and a general store buy
-  them (see [Shops](shops.md#selling)), unless they are worth nothing, like a wood billet. In
-  Cēaptūn the smithy has steel and iron ingots.
-
-How many pieces a thing holds goes by weight: its weight in a material divided by one piece of
-it, rounded, and at least one. A dagger's steel is one ingot, a long sword's blade three, a great
-sword seven, and a quarterstaff ten wood billets.
-
-A broken thing falls apart into the parts it was made of. A [gem](gems.md) set in it falls
-loose, keeping its [size and cut](gems.md#size-and-cut). Each other part becomes pieces of its
-material: half the part's weight in pieces, at least one, with parts of the same material counted
-together. Paper, wax, and the like leave nothing. Any [magic](magic-items.md) is lost. A tin
-dagger with a ruby pommel breaks into a tin ingot and the ruby. A steel long sword breaks into
-2 steel ingots and a leather hide.
-
-Each group is worked by one skill: metal by [Metalcraft](skills.md#skill-metalcraft), with
-Strength; wood, bone, hide, and sinew by [Woodcraft](skills.md#skill-woodcraft), with Dexterity;
-jade, amber, and [gems](gems.md) by [Jewelcraft](skills.md#skill-jewelcraft), with Dexterity.
-Stone, flint, and obsidian are knapped by hand, so Woodcraft works them, not Jewelcraft. Cloth
-and glass have no crafting skill yet. Some materials are harder to work than
-others: the **work** column of the materials table is added to the difficulty of working them
-(steel 0, tin −3, adamantium +8).
-[Salvage](salvage.md) uses both: it takes an item apart into these pieces.
-
-{{#include generated/pieces.md}}
-
-### Herbs and essences
-
-Herbs and elemental essences are listed under **Materials** too, but they are things of their
-own, not pieces: nothing is made *of* moonwort. Each stacks, and none lies about as loot, but
+Herbs and elemental essences are listed under **Materials** in your pack, and so are billets of
+wood, which [arrows](skill-uses.md#fletching) are made of. Each stacks, and none lies about as loot, but
 hags carry henbane and elementals leave their essence when they die
 ([What creatures leave](creature-drops.md)).
 
@@ -289,9 +242,8 @@ hags carry henbane and elementals leave their essence when they die
 - **Essences** (`*` in their element's colour, 50 g, 30 gold each): essence of fire, ice,
   lightning, air, water, and earth.
 
-An alchemist buys herbs, essences, and pieces (see [Shops](shops.md#selling)). Where herbs are
+An alchemist buys herbs, essences, and billets (see [Shops](shops.md#selling)). Where herbs are
 found is on [Herbs](herbs.md). An alchemist [brews](recipes-alchemy.md) with both: herbs for
 most potions, an essence for the battle flasks and a few potions (frost, earthing, sea legs).
 
-See also: [Objects and your pack](objects.md), [Crafting](crafting.md), and
-[Forging at the anvil](forging.md).
+See also: [Objects and your pack](objects.md) and [Crafting](crafting.md).

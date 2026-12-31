@@ -1,6 +1,6 @@
 # Fletching (docs/dev/items.md "Counted recipes"): what the arrows and
 # bolts recipes (recipes/woodcraft/arrows.toml, bolts.toml, `count = "fletch"`) read beyond the
-# recipe itself. Their time, difficulty, and stock are the recipes'; the margin's bands are
+# recipe itself. Their time and difficulty are the recipes'; the margin's bands are
 # data/recipes.toml's.
 #
 # A batch makes `count` plus one for each full `value_per_count` of Woodcraft, scaled by the

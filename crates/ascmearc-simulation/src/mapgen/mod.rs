@@ -74,7 +74,6 @@ pub(crate) mod stairs;
 mod tower;
 mod treasury;
 mod vault;
-mod vein;
 mod voronoi;
 
 use crate::chest::Chest;
@@ -107,7 +106,7 @@ pub(crate) use population::route_from;
 /// build with another (`save::SaveError::GeneratorMismatch`), since a stored chunk is kept as its
 /// differences from regenerated terrain (docs/design/continuous-world.md §3.3); the golden chunk
 /// hashes (`golden_tests.rs`) fail until it is bumped.
-pub const MAPGEN_VERSION: u32 = 62;
+pub const MAPGEN_VERSION: u32 = 63;
 
 /// A level's attempts with its own generator (each with its own derived stream), before the
 /// last, which cannot fail.
@@ -292,9 +291,6 @@ pub(crate) struct Canvas<'a> {
     /// A layer boss's lair's hidden way down, stamped as floor: its cell and the stairs' terrain
     /// ([`Vault::down`], `world/levels/layer_boss.rs`).
     pub lair: Option<(Pos, TerrainId)>,
-    /// A mines floor's lodes where they are left in the rock (`mines.rs`): its veins lie there
-    /// (`vein.rs`). Empty on other floors.
-    pub lodes: Vec<Pos>,
     /// Its seal gates and stones (`seals.rs`).
     pub seals: Seals,
     /// Its room graph, as a kind that keeps one made it (`graph.rs`; `ascmearc-cli gen` prints
@@ -339,7 +335,6 @@ impl<'a> Canvas<'a> {
             up: None,
             down: None,
             lair: None,
-            lodes: Vec::new(),
             seals: Seals::default(),
             plan: None,
         }
@@ -924,15 +919,15 @@ fn terrain_counting(
             treasury::seal(&mut template, content, pal);
             hide_traps(&mut template, content, seed, plan);
             hide_secrets(&mut template, content, seed, plan, &canvas.stamped);
-            // From its own stream: only walls change (`vein.rs`), which no content reads.
-            let danger = content.floor_danger(id, shape.player_level);
-            vein::lay(
-                &mut template,
-                content,
-                (seed, pal),
-                (plan, danger),
-                (&canvas.stamped, &canvas.lodes, hollows.as_ref()),
-            );
+            if let Some(hollows) = &hollows {
+                hidden_cave::crack(
+                    &mut template,
+                    content,
+                    (seed, pal),
+                    hollows,
+                    &canvas.stamped,
+                );
+            }
             // Its first floor stands on the land, entered by a gate.
             if def.climbs && depth == 1 {
                 let side = castle::site::gate_side(content, def);
@@ -1207,8 +1202,7 @@ pub(crate) fn place_loot(
 
 /// The template as text: terrain glyphs, the top object of each pile over them, traps (hidden
 /// ones too) over those, creatures on top, `*` for a light placed on floor, `&` for a locked
-/// door, `S` for a secret door, and `V` for a vein of ore (`vein.rs`). Trailing spaces are
-/// trimmed. Used by snapshot tests.
+/// door, and `S` for a secret door. Trailing spaces are trimmed. Used by snapshot tests.
 pub fn ascii(template: &LevelTemplate, content: &Content) -> String {
     draw(template, content, false)
 }
@@ -1221,7 +1215,6 @@ pub fn ascii_with_rooms(template: &LevelTemplate, content: &Content) -> String {
 
 fn draw(template: &LevelTemplate, content: &Content, rooms: bool) -> String {
     let floor = content.terrain_id("floor");
-    let veins = content.mining();
     let mut out = String::new();
     for y in 0..template.terrain.height() {
         let row: String = (0..template.terrain.width())
@@ -1245,8 +1238,6 @@ fn draw(template: &LevelTemplate, content: &Content, rooms: bool) -> String {
                     '&'
                 } else if template.secrets.contains_key(&p) {
                     'S'
-                } else if veins.vein_of(t).is_some() {
-                    'V'
                 } else if let Some(room) = room {
                     content.room_effect(room.effect).mark
                 } else {
@@ -1337,5 +1328,3 @@ mod vault_monsters_tests;
 mod vault_stamp_tests;
 #[cfg(test)]
 mod vault_turn_tests;
-#[cfg(test)]
-mod vein_tests;

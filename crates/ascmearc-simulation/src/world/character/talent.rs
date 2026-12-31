@@ -10,13 +10,10 @@
 //! so a level never waits for the impossible. The dev action `levelup:auto` spends every choice
 //! with the first the player may take.
 //!
-//! A class's `creation_bonus` (the craftsperson's two trades) brings level 1 **bonus picks**
-//! besides ([`Due::bonus`]), of talents from the class's trees; a talent from those trees spends
-//! a bonus pick before an ordinary one. No later level brings one. A level a talent's `free_pick`
-//! names
-//! brings a **free pick** ([`Due::free`]: the dwarves' Old grudges, a Sworn foe), of that talent
-//! alone, for a choice the player makes; it is spent before a bonus or an ordinary pick. The
-//! class abilities of a level are given as it comes (`world/classes/class.rs`).
+//! A level a talent's `free_pick` names brings a **free pick** ([`Due::free`]: the dwarves' Old
+//! grudges, a Sworn foe), of that talent alone, for a choice the player makes; it is spent before
+//! an ordinary pick. The class abilities of a level are given as it comes
+//! (`world/classes/class.rs`).
 //!
 //! What a talent does is read through `Actor::talent_mods` where each rule lives; the hand-outs
 //! are hit points by level (Hardy): a share at the pick, and each later level's growth as
@@ -24,7 +21,7 @@
 //! gifts, once, at the pick (`world/classes/class.rs`'s `hand_out`).
 
 use crate::action::Action;
-use crate::content::{TalentId, TreeId};
+use crate::content::TalentId;
 use crate::lang::{Arg, Msg};
 use crate::msg;
 use crate::talent::{self, Candidate};
@@ -40,8 +37,6 @@ pub struct Due {
     pub talents: u8,
     /// Skill rolls left (`world/character/skill_roll.rs`).
     pub rolls: u8,
-    /// Bonus talent picks left, from the class's trees.
-    pub bonus: u8,
     /// Free picks left, of the talents a `free_pick` names for the level (a dwarf's Sworn foe).
     pub free: u8,
 }
@@ -50,19 +45,18 @@ pub struct Due {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Pick {
     Free,
-    Bonus,
     Talent,
 }
 
 impl Due {
     /// Whether nothing is left to choose.
     pub fn is_spent(&self) -> bool {
-        self.talents == 0 && self.rolls == 0 && self.bonus == 0 && self.free == 0
+        self.talents == 0 && self.rolls == 0 && self.free == 0
     }
 
     /// Whether a talent pick of any kind is left.
     pub fn picks_left(&self) -> bool {
-        self.talents > 0 || self.bonus > 0 || self.free > 0
+        self.talents > 0 || self.free > 0
     }
 }
 
@@ -133,7 +127,6 @@ impl World {
                     level,
                     talents,
                     rolls,
-                    bonus: 0,
                     free,
                 });
             }
@@ -148,40 +141,6 @@ impl World {
         self.grow_companion();
         self.pace_keepers();
         self.settle_due();
-    }
-
-    /// Whether talent `id` may fill a bonus pick: it is of the class's bonus trees (`trees`;
-    /// `None`: any).
-    fn fits_bonus(&self, trees: &Option<Vec<TreeId>>, id: TalentId) -> bool {
-        let tree = self.content.talents().get(id).tree;
-        trees.as_ref().is_none_or(|t| t.contains(&tree))
-    }
-
-    /// The trees of every bonus pick still due, by the level that brought it (the class of
-    /// that level's trees), the lowest level's first.
-    fn bonus_trees_due(&self) -> Vec<(u8, Option<Vec<TreeId>>)> {
-        (self.state.progress.due.iter())
-            .filter(|d| d.bonus > 0)
-            .map(|d| (d.level, self.bonus_trees_at(d.level)))
-            .collect()
-    }
-
-    /// The talents the player may take now for a bonus pick of total level `level`, with their
-    /// choices.
-    pub(super) fn bonus_offers_at(&self, level: u8) -> Vec<(TalentId, Vec<Option<String>>)> {
-        let trees = self.bonus_trees_at(level);
-        (talent::offers(&self.content, &self.candidate()).into_iter())
-            .filter(|(id, _)| self.fits_bonus(&trees, *id))
-            .collect()
-    }
-
-    /// The talents the player may take now for the first bonus pick due that any fits, with
-    /// their choices; none without a bonus pick due.
-    fn bonus_offers(&self) -> Vec<(TalentId, Vec<Option<String>>)> {
-        (self.bonus_trees_due().into_iter())
-            .map(|(level, _)| self.bonus_offers_at(level))
-            .find(|offers| !offers.is_empty())
-            .unwrap_or_default()
     }
 
     /// The talents a free pick of total level `level` may be spent on: those the player's
@@ -214,9 +173,8 @@ impl World {
 
     /// Drops the choices nothing can be spent on: talent picks when no talent may be taken now
     /// (a run without talents, or every talent they qualify for held) and no skill roll is left
-    /// that might open one, bonus picks likewise when no talent of the class's trees may be
-    /// taken, and skill rolls when no skill is trained. Asked again after each pick, so a pick
-    /// that another pick unlocks is kept.
+    /// that might open one, and skill rolls when no skill is trained. Asked again after each pick,
+    /// so a pick that another pick unlocks is kept.
     pub(super) fn settle_due(&mut self) {
         let due = &self.state.progress.due;
         if due.is_empty() {
@@ -227,20 +185,13 @@ impl World {
         let no_talents = due.iter().any(|d| d.talents > 0)
             && !rolls_left
             && talent::offers(&self.content, &self.candidate()).is_empty();
-        // A bonus pick nothing of its level's trees fits is dropped on its own: the trees are
-        // the class of the level's.
-        let no_bonus: Vec<u8> = (self.bonus_trees_due().into_iter())
-            .filter(|_| !rolls_left)
-            .map(|(level, _)| level)
-            .filter(|&level| self.bonus_offers_at(level).is_empty())
-            .collect();
-        // A free pick its talent cannot fill (every choice of it held) likewise.
+        // A free pick its talent cannot fill (every choice of it held) is dropped on its own.
         let no_free: Vec<u8> = (due.iter())
             .filter(|d| d.free > 0 && !rolls_left)
             .map(|d| d.level)
             .filter(|&level| self.free_offers_at(level).is_empty())
             .collect();
-        if !no_rolls && !no_talents && no_bonus.is_empty() && no_free.is_empty() {
+        if !no_rolls && !no_talents && no_free.is_empty() {
             return;
         }
         for due in &mut self.state.progress.due {
@@ -249,9 +200,6 @@ impl World {
             }
             if no_talents {
                 due.talents = 0;
-            }
-            if no_bonus.contains(&due.level) {
-                due.bonus = 0;
             }
             if no_free.contains(&due.level) {
                 due.free = 0;
@@ -278,8 +226,7 @@ impl World {
     }
 
     /// `talent:ID[:CHOICE]` ([`Action::Talent`]): the player takes talent `id` for `choice`,
-    /// one of the picks due (a free pick first, if it is the level's free talent, then a bonus
-    /// pick, if it is of the class's bonus trees), if its
+    /// one of the picks due (a free pick first, if it is the level's free talent), if its
     /// prerequisites hold; else why not, and nothing changes. Takes no time.
     pub(in crate::world) fn take_talent(&mut self, id: &str, choice: Option<&str>) -> Spent {
         let craved = self.craves();
@@ -307,8 +254,7 @@ impl World {
         let Some(talent) = content.talents().id(id) else {
             return Err(Msg::new(msg::character::NO_TALENT).role("id", Arg::id(id)));
         };
-        // A free pick first, of the level whose free talent it is; then a bonus pick, of the
-        // level whose class's trees the talent is of.
+        // A free pick first, of the level whose free talent it is.
         let Some((at, pick)) =
             (self.state.progress.due.iter())
                 .enumerate()
@@ -316,31 +262,16 @@ impl World {
                     () if d.free > 0 && self.free_talents_at(d.level).contains(&talent) => {
                         Some((i, Pick::Free))
                     }
-                    () if d.bonus > 0 && self.fits_bonus(&self.bonus_trees_at(d.level), talent) => {
-                        Some((i, Pick::Bonus))
-                    }
                     () if d.talents > 0 => Some((i, Pick::Talent)),
                     () => None,
                 })
         else {
             // Only free picks left: they name their talents.
-            if let Some(d) = (self.state.progress.due.iter()).find(|d| d.free > 0)
-                && !(self.state.progress.due.iter()).any(|d| d.bonus > 0)
-            {
-                let names: Vec<Arg> = (self.free_talents_at(d.level).into_iter())
-                    .map(|t| content.talent_phrase(t).into())
-                    .collect();
-                let names = Arg::List(names);
-                return Err(Msg::new(msg::character::CHOOSE_YOUR_FREE_FIRST).role("talents", names));
-            }
-            let trees = (self.bonus_trees_due().into_iter())
-                .next()
-                .and_then(|(_, t)| t);
-            let names: Vec<Arg> = (trees.iter().flatten())
-                .map(|&t| content.tree_phrase(t).into())
-                .collect();
-            let names = Arg::List(names);
-            return Err(Msg::new(msg::character::CHOOSE_TALENT_OF).role("trees", names));
+            let level = (self.state.progress.due.iter()).find(|d| d.free > 0);
+            let names = level.map_or(Vec::new(), |d| self.free_talents_at(d.level));
+            let names = names.into_iter().map(|t| content.talent_phrase(t).into());
+            let names = Arg::List(names.collect());
+            return Err(Msg::new(msg::character::CHOOSE_YOUR_FREE_FIRST).role("talents", names));
         };
         let def = content.talents().get(talent);
         if let Err(why) = talent::may_take(&content, &self.candidate(), def, choice) {
@@ -358,7 +289,6 @@ impl World {
         let due = &mut self.state.progress.due[at];
         match pick {
             Pick::Free => due.free -= 1,
-            Pick::Bonus => due.bonus -= 1,
             Pick::Talent => due.talents -= 1,
         }
         if due.is_spent() {
@@ -378,12 +308,11 @@ impl World {
         }
         self.advance_auto();
         let content = self.content.clone();
-        // Free picks first, then bonus picks, from the class's trees, then the ordinary ones.
+        // Free picks first, then the ordinary ones.
         while self.state.progress.due.iter().any(Due::picks_left) {
             let due = &self.state.progress.due;
             let offers = match () {
                 () if due.iter().any(|d| d.free > 0) => self.free_offers(),
-                () if due.iter().any(|d| d.bonus > 0) => self.bonus_offers(),
                 () => talent::offers(&content, &self.candidate()),
             };
             let Some((id, ways)) = offers.into_iter().next() else {

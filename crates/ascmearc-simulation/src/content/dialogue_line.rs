@@ -12,8 +12,8 @@
 //! `economy.better.<n>`, `topic.<id>`, `topic_name.<id>` (what the player picks), `service.<id>.reply`,
 //! `service.<id>.nothing`, `service_name.<id>`,
 //! `offer.reply`, `offer.sold`, `offer_name`, `mutter.<n>`, `mutter_verb`, `stipend.handover`,
-//! `partner.<field>`,
-//! `patron.<field>`, and `address`, the dialogue's `address` word. A translation's `dialogue/` file keys by the same path.
+//! `partner.<field>`, and `address`, the dialogue's `address` word. A translation's `dialogue/`
+//! file keys by the same path.
 
 use super::dialogue::Dialogue;
 use crate::lang::template::Template;
@@ -141,13 +141,6 @@ pub(super) fn key_lines(d: &mut Dialogue, scope: &str) -> Result<Vec<(String, Te
             &mut p.withdrawn,
         )?;
     }
-    if let Some(p) = &mut d.patron {
-        add("patron.offer".into(), &["work"], &mut p.offer)?;
-        add("patron.waiting".into(), &["work"], &mut p.waiting)?;
-        add("patron.plain".into(), &["work"], &mut p.plain)?;
-        add("patron.delivered".into(), &["gold"], &mut p.delivered)?;
-        add("patron.idle".into(), &[], &mut p.idle)?;
-    }
     if let Some(word) = &d.address {
         let template = Template::Line(Line::parse(word));
         keyed.push((format!("{KIND}:{scope}.address"), template));
@@ -250,7 +243,6 @@ mod tests {
             "dialogue:ascmearc.servant.address",
             "dialogue:ascmearc.servant.lines.0",
             "dialogue:ascmearc.servant.stipend.handover",
-            "dialogue:ascmearc.patron.patron.offer",
             "dialogue:data.shopkeeper.greet_evil.1",
             "miscast:blank.seen",
             "creature:banshee.touch",

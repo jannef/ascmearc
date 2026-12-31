@@ -2,9 +2,8 @@
 # may name.
 #
 # The master jeweller of Gimmwīc's cutting floor (docs/dev/creatures.md): Old Tregear (his npc
-# dialogue, campaigns/ascmearc/data/dialogue/gimmwic.toml), who teaches Jewelcraft for gold, as
-# Cēaptūn's smith teaches Metalcraft. Only the town's legend places him. Peaceful; he keeps to his
-# wheel.
+# dialogue, campaigns/ascmearc/data/dialogue/gimmwic.toml), who teaches Jewelcraft for gold.
+# Only the town's legend places him. Peaceful; he keeps to his wheel.
 [[creature]]
 id = "deep_gnome_jeweller"
 name = "deep-gnome jeweller"
@@ -21,4 +20,4 @@ footsteps = 30
 ears = 1
 weight = 37000
 stats = { strength = 10, dexterity = 18, toughness = 12, intelligence = 15, willpower = 14, presence = 11 }
-skills = { jewelcraft = 180, metalcraft = 90, appraise = 120 }
+skills = { jewelcraft = 180, appraise = 120 }

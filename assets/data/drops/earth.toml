@@ -1,12 +1,7 @@
-# Material drops of the `earth` tag (README.toml). Earth elementals: an essence of earth, and stone.
+# Material drops of the `earth` tag (README.toml). Earth elementals: an essence of earth.
 bodiless = true
 
 [[drop]]
 object = "essence_of_earth"
 count = "1"
 chance = 60
-
-[[drop]]
-material = "stone"
-count = "1d2"
-chance = 50

@@ -144,8 +144,8 @@ damage, or effect on items.
   lies only on a closed door; nothing locks a door again. A secret door is never locked nor
   trapped.
 - **A broken door is gone** (#2205): every break (a kick, a creature at a wedge, a force blast)
-  is `World::break_door`: the cell becomes the ground the door stood on and its pieces lie
-  there. There is no broken-door terrain. A burnt door leaves no pieces.
+  is `World::break_door`: the cell becomes the ground the door stood on and its wood lies
+  there. There is no broken-door terrain. A burnt door leaves none.
 - Digging and blasts break only terrain with a `hardness`, never a door; a force spell's blast
   breaks closed doors.
 - The AI paths through a locked door only with its key. `connect::validate` keeps the stairs and
@@ -179,12 +179,6 @@ extra cost and kicks it; opening it pulls the wedge.
 - Creatures never dig, and no one digs up or down: the only way between levels is the stairs.
 - A mountain on the surface is a rock chunk: a cell dug from the field opens straight into the
   tunnel, with no stair, under the rock chunk's record.
-
-### Mining
-
-`World::mine` is one line in `dig.rs`, after the wall falls. Its draws are on the keyed stream
-`mine/player`, in a fixed order. Vein terrains are made at load and appended after `terrain/`'s,
-so no hand-made level names one.
 
 Decision: digging in anywhere, a hidden cave included, is fine: sequence breaks are allowed (the
 owner).
@@ -306,8 +300,7 @@ keys, and creatures are never inside it. A teleport may land inside.
 
 The owner: "stacks of ammunition also spawn with quality, and they get a quality depending on the
 crafting roll, but they can't be tempered". A stack of ammunition carries its make whatever its
-count, two stacks of one grade join, and tempering and whittling refuse it first, taking no time.
-The anvil is never spent.
+count, two stacks of one grade join, and the scroll of tempering does not take it.
 
 Decision: no outcome grants a wish.
 

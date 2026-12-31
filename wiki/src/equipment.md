@@ -167,6 +167,24 @@ Every thing you put on or take off takes its slot's time from the table:
 - Taking something off takes as long as putting it on.
 - Something that does not fit, or an empty slot to take off from, takes no time at all.
 
+## Improvements
+
+A weapon, a missile weapon, a shield, or a piece of armour can be better made than plain. It has
+one, two, or three **improvements**, and its name says how many, whatever you know of its magic:
+
+{{#include generated/improvement-grades.md}}
+
+Each improvement goes to one of the item's numbers, drawn evenly at random, and the same one may
+come twice. Rings, amulets, and tools have none to improve. [Ammunition](ammunition.md#fine-marvellous-and-masterwork-ammunition)
+has grades of its own.
+
+You find better-made things from [item level](magic-items.md#better-made-finds) 3 on, and
+[creatures](creature-gear.md) carry them. A
+[scroll of tempering](scrolls.md#scrolls-that-change-an-item) adds one improvement. [Item
+damage](materials.md#item-damage) takes all of them away.
+
+An [anvil](terrain.md#terrain-anvil) is only scenery: nothing is worked at it.
+
 ## Your pack
 
 What you wear and wield stays in your pack, and the [inventory](objects.md#your-pack) marks it:

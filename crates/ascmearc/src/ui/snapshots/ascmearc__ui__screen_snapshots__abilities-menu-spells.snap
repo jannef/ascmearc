@@ -3,7 +3,8 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  You feel blessed.
- You have only 75 ma┌─ Abilities ──────────────────────────────────────────────┐
+ You have only 75 mana (dev).
+                    ┌─ Abilities ──────────────────────────────────────────────┐
                     │                                                          │
                     │ Hinder a foe                                             │
                     │ > a  Silence S          20 mana, aimed                   │
@@ -15,11 +16,10 @@ expression: shown
                     │ Ready yourself                                           │
                     │   f  Blessing V         4 mana                           │
                     │ Make and mend                                            │
-                    │   g  Salvage            on something you carry           │
-                    │   h  Scribe             a scroll of a spell you know     │
+                    │   g  Scribe             a scroll of a spell you know     │
                     │ Deal with others                                         │
-                    │   i  Consecrate V       15 mana                          │
-                    │   j  Defile VS          15 mana                          │
+                    │   h  Consecrate V       15 mana                          │
+                    │   i  Defile VS          15 mana                          │
                     │                                                          │
                     │ Silence falls where you aim it: everyone it reaches can  │
                     │ neither cast a spoken spell nor read nor sing for a      │
@@ -28,5 +28,5 @@ expression: shown
                     │                                                          │
                     │                                                          │
                     │                                                          │
-                    │ a-j or Enter use   Esc close                             │
+                    │ a-i or Enter use   Esc close                             │
                     └──────────────────────────────────────────────────────────┘

@@ -31,7 +31,7 @@ mutter_verb = { text = "mutisoo", of = "4e7347" }
 [ascmearc.alberich.topic]
 gold = { text = "Mun. Kaikki. Kaivoon ne ylähä näillä käsillä, ja toisten käsillä ennenku ne karkas. Sää haluat vähä? Opi kaivamaan omas, kläppi. Mää opetan, hinnasta.", of = "594849" }
 ring = { text = "Mää tein sen joen kullasta. Likat vahti sitä ja nauroo, niin mää otin sen. Sitte yksisilmäänen ukko ja sen tulinen kaveri huijas mut konnaksi ja kaappas sen. Kirous niille. Kirous kenelle tahansa, joka sitä pitää. Mää sanoon sen ja mää tarkootin sen.", of = "160fcc" }
-mining = { text = "Kallio on ku kukkaro, kläppi. Lyä oikeesta kohtaa niin se aukiaa. Malmia, kiveä, vähä jalokiveä jos oot onnekas. Tarttet hakun, ja vähä voimaa käsivarteen, ja opetusta. Viissataa kultaa, suunnilleen.", of = "3f08d1" }
+mining = { text = "Kallio on ku kukkaro, kläppi. Lyä oikeesta kohtaa niin se aukiaa, ja siitä pääsee läpi, missä oli pelkkää seinää. Tarttet hakun, ja vähä voimaa käsivarteen, ja opetusta. Viissataa kultaa, suunnilleen.", of = "7b1e3c" }
 
 [ascmearc.alberich.service.train_mining]
 reply = { text = "No niin. Pirä hakkua näin. Ei, NÄIN. Lyä siihen, missä kivi on väsyny. Kuuletko? Se puhuu sulle. Nyt mee kaivaan, äläkä kaiva mun kullan lähellä.", of = "c21c85" }

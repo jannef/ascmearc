@@ -20,9 +20,9 @@ pub(super) fn ability_rows(view: &PerceptionView<'_>) -> Vec<String> {
         .collect()
 }
 
-/// Every profession's recipes as its screen lists them for the player: a `Metalcraft:` line,
-/// then one a line, `Temper: a metal weapon or armour, an anvil, about 10 minutes (no anvil
-/// beside you)`; `none` under a profession with no recipe they see.
+/// Every profession's recipes as its screen lists them for the player: a `Woodcraft:` line,
+/// then one a line, `Arrows: a wood billet, a knife, a bow ready, about 10 minutes (no knife)`;
+/// `none` under a profession with no recipe they see.
 pub(super) fn recipe_rows(view: &PerceptionView<'_>) -> Vec<String> {
     let content = view.content();
     let mut rows = Vec::new();

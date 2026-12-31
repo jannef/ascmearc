@@ -7,10 +7,8 @@
 //! place first. Marking one may open another (Fast healer once Healthy is marked); unmarking one
 //! drops the picks that needed it. With every pick marked the step moves on to the name. The
 //! **Random** row takes the character's Random picks, the ones a run started without picks gets
-//! (`World::random_creation`), and moves on. Esc steps back to the class. A class with creation
-//! bonus picks (the craftsperson's two trades) lists its own trees alone until those are marked,
-//! under the title "Choose a trade" (`World::creation_bonus_left`), then every tree for the rest. A
-//! race with a free pick at creation (a dwarf's Sworn foe) lists that talent alone before
+//! (`World::random_creation`), and moves on. Esc steps back to the class. A race
+//! with a free pick at creation (a dwarf's Sworn foe) lists that talent alone before
 //! anything else, under the title "Choose your free Sworn foe" (`World::creation_free_left`).
 //!
 //! A plain state machine like every screen, testable without a window.
@@ -62,9 +60,6 @@ pub struct ChargenTalentsScreen {
     count: u8,
     /// The picks marked, in the order marked.
     picks: Vec<String>,
-    /// The class's creation bonus picks still to mark (the craftsperson's trades), which the
-    /// list offers first; kept by `rebuild`.
-    trades: u8,
     /// The race's free picks still to mark (a dwarf's Sworn foe), with their talents, which the
     /// list offers first; kept by `rebuild`.
     free: (u8, Vec<TalentId>),
@@ -91,7 +86,6 @@ impl ChargenTalentsScreen {
             content: content.clone(),
             count,
             picks: Vec::new(),
-            trades: 0,
             free: (0, Vec::new()),
             entries: PagedList::empty(),
             choosing: None,
@@ -137,7 +131,6 @@ impl ChargenTalentsScreen {
                 }
             }
         };
-        self.trades = (self.draft.as_ref()).map_or(0, |w| w.creation_bonus_left(&self.picks));
         self.free =
             (self.draft.as_ref()).map_or((0, Vec::new()), |w| w.creation_free_left(&self.picks));
         if let Some(world) = &self.draft {
@@ -325,16 +318,15 @@ impl ChargenTalentsScreen {
         let list = self.list();
         let count = list.tallest().max(1) as i32;
         let left = |n: i64| ("left", n.into());
-        let title = match (&self.free, self.trades) {
-            ((n @ 1.., talents), _) => {
+        let title = match &self.free {
+            (n @ 1.., talents) => {
                 let names = (talents.iter())
                     .map(|&t| self.content.talent_phrase(t).into())
                     .collect();
                 let names = Arg::List(names);
                 ui_with(T::TITLE_FREE, &[("names", names), left(i64::from(*n))])
             }
-            (_, 0) => ui_with(T::TITLE_TALENTS, &[left(self.left() as i64)]),
-            (_, n) => ui_with(T::TITLE_TRADE, &[left(i64::from(n))]),
+            _ => ui_with(T::TITLE_TALENTS, &[left(self.left() as i64)]),
         };
         let panel = Panel::new(console, &title, WIDTH, count + EXTRA);
         panel.glaze(console);
@@ -453,27 +445,6 @@ mod tests {
         // Unmarking Healthy now drops Fast healer, which needed it.
         screen.choose(at(&screen, "healthy"));
         assert_eq!(screen.picks(), [foe.as_str()], "{:?}", screen.picks());
-    }
-
-    #[test]
-    fn a_craftsperson_marks_two_trades_first() {
-        let content = CONTENT.clone();
-        let mut screen =
-            ChargenTalentsScreen::new(&content, &draft(&content, "human,craftsperson"));
-        assert_eq!((screen.count, screen.trades), (5, 2));
-        let crafts = content.talents().tree_id("crafts").expect("crafts");
-        let trees = |s: &ChargenTalentsScreen| -> Vec<TreeId> {
-            (s.entries.iter())
-                .filter_map(|e| e.talent)
-                .map(|t| content.talents().get(t).tree)
-                .collect()
-        };
-        assert!(trees(&screen).iter().all(|&t| t == crafts));
-        screen.choose(at(&screen, "smith"));
-        assert_eq!(screen.trades, 1);
-        screen.choose(at(&screen, "wright"));
-        assert_eq!(screen.trades, 0);
-        assert!(trees(&screen).iter().any(|&t| t != crafts));
     }
 
     #[test]

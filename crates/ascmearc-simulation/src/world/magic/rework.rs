@@ -19,7 +19,7 @@
 use crate::action::{Event, ReadTarget};
 use crate::item_list::ItemList;
 use crate::lang::Msg;
-use crate::magic::rework::{self, MagicWork, Rework, Within, heightened, level_of};
+use crate::magic::rework::{self, MagicWork, Rework, heightened, level_of};
 use crate::magic::worked::aspects;
 use crate::magic::{Rolled, Worked, describe};
 use crate::msg;
@@ -136,12 +136,12 @@ impl World {
     fn results(&mut self, work: MagicWork, on: usize) -> Vec<Stack> {
         let content = self.content.clone();
         let stack = self.state.player().inventory[on].clone();
-        let within = Within::level(level_of(&stack, self.state.here().item_level));
+        let level = level_of(&stack, self.state.here().item_level);
         let mut rng = draw!(self, "read/rework");
         let mut made: Vec<Stack> = Vec::new();
         for _ in 0..content.tuning().read.reworks_shown {
             let other = (0..TRIES)
-                .map(|_| rework::rolled(&mut rng, &content, work, stack.clone(), within))
+                .map(|_| rework::rolled(&mut rng, &content, work, stack.clone(), level))
                 .find(|s| !made.contains(s));
             made.extend(other);
         }
@@ -192,7 +192,7 @@ impl World {
             Identified::Now(_) | Identified::NoSuchItem => {}
             Identified::Known => {
                 let name = self.lore().phrase(&self.state.player().inventory[at]);
-                self.say(Msg::new(msg::crafting::MADE_MARVELLOUS).role("what", name));
+                self.say(Msg::new(msg::magic::MADE_MARVELLOUS).role("what", name));
             }
         }
     }

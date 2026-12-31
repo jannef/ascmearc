@@ -258,12 +258,8 @@ pub enum Action {
     /// fungus that way.
     Gather(Dir),
     /// Make a profession's recipe (`world/crafting/craft.rs`): `recipe` its id
-    /// (`data/recipes/<skill>/<id>.toml`), `picks` the
-    /// inventory positions chosen for its steps in order, `None` a skipped optional one
-    /// (`craft:long_sword:c,f`, `craft:dagger:a,-`). A built-in recipe's row runs its own action
-    /// (`temper:`, `whittle:`), so this is refused for it; a generic one is made by
-    /// `world/crafting/craft_make.rs` (the forge, the arrows: `craft:arrows:b,c`). Refused, it takes no
-    /// time.
+    /// (`data/recipes/<skill>/<id>.toml`), `picks` the inventory positions chosen for its steps
+    /// in order (`craft:arrows`, `craft:set:a,k`). Refused, it takes no time.
     Craft {
         recipe: String,
         picks: Vec<Option<usize>>,
@@ -276,45 +272,12 @@ pub enum Action {
     Decipher {
         item: usize,
     },
-    /// Temper the carried stack at this position at the anvil next to the player (the Temper
-    /// ability, in the abilities menu): ten minutes of turns of the `temper` action, then
-    /// a Strength check plus Metalcraft, harder for every attempt ever made on the item: an
-    /// improvement or damage, or on a damaged item its repair or its end
-    /// (`world/crafting/temper.rs`). Interrupted, it gives nothing and counts for nothing. Refused
-    /// (no time) with no anvil next to the player, a stack with all its improvements, or one that
-    /// is not a metal weapon or armour.
-    Temper {
-        item: usize,
-    },
-    /// Whittle the carried stack at this position with a knife, anywhere (the Whittle ability,
-    /// Woodcraft's second use): `rules/temper.toml`'s rules for a weapon of wood, ten minutes of
-    /// turns of the `whittle` action, then a Dexterity check plus Woodcraft (`world/crafting/temper.rs`).
-    /// Refused (no time) without a knife carried, a stack with all its improvements, or one that
-    /// is not a wooden weapon.
-    Whittle {
-        item: usize,
-    },
-    /// Salvage the carried stack at this position (one of it), anywhere (the Salvage ability,
-    /// the Skills group; `world/crafting/salvage.rs`): ten minutes of turns of the `salvage` action, then
-    /// a check per material a profession works, each made one giving its stock; the item is
-    /// destroyed either way. Interrupted, nothing happens. Refused (no time) with a stack worn or
-    /// wielded, protected, a spirit weapon, or with nothing a profession works.
-    Salvage {
-        item: usize,
-    },
     /// Merchant's eye, Appraise's use, on the carried stack at this position
     /// (`world/classes/merchants_eye.rs`, `use:merchants_eye:c`). Refused (no time) without the
     /// ability, without a stack, or for one the player knows.
     MerchantsEye(Option<usize>),
-    /// Make do and mend the damaged carried stack at this position (`world/crafting/make_do.rs`,
-    /// `use:make_do_and_mend:c`). Refused (no time) without the ability or a stack it may mend.
-    MakeDo(Option<usize>),
-    /// Field forge: a makeshift anvil this way of the player (`world/crafting/field_forge.rs`,
-    /// `use:field_forge:E`). Refused (no time) without the ability, a direction, an ingot, or
-    /// open ground there.
-    FieldForge(Option<Dir>),
     /// Rig a trap of rig `rig` (an id in `data/rigs.toml`) on the cell `dir` of the player (the
-    /// Rig a trap, Disable device's, `world/crafting/rig.rs`):
+    /// Rig a trap, Disable device's, `world/fixtures/rig.rs`):
     /// `rig:tripwire:E`. Turn after turn of the `craft` action for the rig's time, then a
     /// Dexterity check: made, the trap is placed, known, and the inputs spent. Refused (no time)
     /// without the ability, a direction (`rig:tripwire`), a cell that may hold it, or what it
@@ -449,7 +412,7 @@ pub enum Action {
     /// game time; recorded in replays.
     Identify(Positions),
     /// Dev command: `count` of item `item` put in the player's pack, as a level file places one
-    /// (`dagger`, `dagger:bronze`, `piece:iron` (an ingot), `gem:ruby`, `unique:widowmaker`), or
+    /// (`dagger`, `dagger:bronze`, `gem:ruby`, `unique:widowmaker`), or
     /// `corpse:CREATURE`, the corpse a creature of that type leaves, dying now
     /// (`world/items/wish_dev.rs`; `wish:arrow:40`). For setting up a test without a scratch mod.
     /// No game time; refused for what cannot be placed. Recorded in replays.

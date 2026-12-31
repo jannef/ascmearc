@@ -1,6 +1,5 @@
 //! Working on an item already made, the rules every such work shares: which items take it, and
-//! what it rolls. Pure: the scrolls (`world/magic/rework.rs`) and enchanting
-//! (`world/crafting/enchant.rs`) apply them.
+//! what it rolls. Pure: the scrolls (`world/magic/rework.rs`) apply them.
 //!
 //! - **Temper**: one improvement, or the damage mended ([`super::worked::improvable`]).
 //! - **Kindle**: a plain item made magic with one affix, a prefix or a suffix by `[magic]`'s
@@ -17,10 +16,9 @@
 //! All but Temper ask for a base item, its magic known, and never a unique. None rolls a curse,
 //! and its magic is known after; the item takes the level it was rolled at ([`rolled`]).
 
-use super::loot::{pick_weighted, rare_count, rare_name, roll_affix_within, rolls_within};
+use super::loot::{may_roll_affix, pick_weighted, rare_count, rare_name, roll_affix};
 use super::{Affix, Magic, worked};
 use crate::content::{AffixKind, Content, Rarity};
-use crate::ident::Ident;
 use crate::lang::MessageId;
 use crate::msg;
 use crate::object::Stack;
@@ -43,66 +41,41 @@ pub enum Rework {
     Heighten,
 }
 
-/// What a roll is held to.
-#[derive(Clone, Copy, Debug)]
-pub(crate) struct Within<'a> {
-    /// The item level it rolls at.
-    pub level: u8,
-    /// The affix categories it draws among (a crystal's colour); `None`: every one.
-    pub families: Option<&'a [String]>,
-    /// The affix Recast leaves as it is, by its index on the item.
-    pub kept: Option<usize>,
-}
-
-impl Within<'_> {
-    /// At item level `level`, and nothing else.
-    pub(crate) const fn level(level: u8) -> Self {
-        Within {
-            level,
-            families: None,
-            kept: None,
-        }
-    }
-}
-
-/// The refusal of an item with no room for one more affix.
-pub(crate) const FULL: MessageId = msg::crafting::HOLDS_ALL_IT_CAN;
-
 /// The affixes of `stack`, none for a plain one.
 pub(crate) fn affixes(stack: &Stack) -> &[Affix] {
     stack.magic().map_or(&[], |m| &m.affixes)
 }
 
 /// Why no magic is worked on `stack` whatever the work, if none is.
-pub(crate) fn closed(content: &Content, stack: &Stack) -> Option<MessageId> {
+fn closed(content: &Content, stack: &Stack) -> Option<MessageId> {
     if content.object(stack.object).kind.is_none() {
-        return Some(msg::crafting::NO_MAGIC_BOUND);
+        return Some(msg::magic::NO_MAGIC_BOUND);
     }
     if !stack.is_identified() {
-        return Some(msg::crafting::MUST_KNOW_FIRST);
+        return Some(msg::magic::MUST_KNOW_FIRST);
     }
-    (stack.is_unique()).then_some(msg::crafting::WILL_NOT_TAKE_YOUR_WILL)
+    (stack.is_unique()).then_some(msg::magic::WILL_NOT_TAKE_YOUR_WILL)
 }
 
 /// Why `stack` cannot take `work`, if it cannot.
-pub(crate) fn refusal(content: &Content, stack: &Stack, work: MagicWork) -> Option<MessageId> {
+fn refusal(content: &Content, stack: &Stack, work: MagicWork) -> Option<MessageId> {
     if let Some(why) = closed(content, stack) {
         return Some(why);
     }
     let Some(magic) = stack.magic() else {
-        return (work != MagicWork::Kindle).then_some(msg::crafting::NO_MAGIC_IN_IT);
+        return (work != MagicWork::Kindle).then_some(msg::magic::NO_MAGIC_IN_IT);
     };
     let rare = magic.rarity == Rarity::Rare;
     match work {
-        MagicWork::Kindle => Some(msg::crafting::MAGIC_IN_IT_ALREADY),
-        MagicWork::Recast => rare.then_some(msg::crafting::RARE_UNBIND_FIRST),
-        MagicWork::Ennoble => rare.then_some(msg::crafting::RARE_ALREADY),
+        MagicWork::Kindle => Some(msg::magic::MAGIC_IN_IT_ALREADY),
+        MagicWork::Recast => rare.then_some(msg::magic::RARE_NOT_RECAST),
+        MagicWork::Ennoble => rare.then_some(msg::magic::RARE_ALREADY),
         MagicWork::Quicken => {
             let full = match rare {
                 true => with_room(content, &magic.affixes).is_empty(),
                 false => lacking(content, &magic.affixes).is_none(),
             };
-            full.then_some(FULL)
+            full.then_some(msg::magic::HOLDS_ALL_IT_CAN)
         }
     }
 }
@@ -113,7 +86,7 @@ pub(crate) fn takes(content: &Content, stack: &Stack, work: Rework, level: u8) -
         Rework::Temper => worked::improvable(content, stack),
         Rework::Magic(work) => {
             refusal(content, stack, work).is_none()
-                && !kinds(content, stack, work, Within::level(level)).is_empty()
+                && !kinds(content, stack, work, level).is_empty()
         }
         Rework::Heighten => !heightenable(content, stack).is_empty(),
     }
@@ -121,17 +94,10 @@ pub(crate) fn takes(content: &Content, stack: &Stack, work: Rework, level: u8) -
 
 /// The kinds of affix `work` may roll on `stack`: Recast's are those it does roll, in order.
 /// Empty when it has nothing to draw.
-pub(crate) fn kinds(
-    content: &Content,
-    stack: &Stack,
-    work: MagicWork,
-    within: Within<'_>,
-) -> Vec<AffixKind> {
+fn kinds(content: &Content, stack: &Stack, work: MagicWork, level: u8) -> Vec<AffixKind> {
     let def = content.object(stack.object);
     let held = affixes(stack);
-    let can = |k: &AffixKind, beside: &[Affix]| {
-        rolls_within(content, def, within.level, *k, beside, within.families)
-    };
+    let can = |k: &AffixKind, beside: &[Affix]| may_roll_affix(content, def, level, *k, beside);
     let rare = stack.rarity() == Rarity::Rare;
     let mut among = match work {
         MagicWork::Kindle => vec![AffixKind::Prefix, AffixKind::Suffix],
@@ -140,9 +106,8 @@ pub(crate) fn kinds(
         // A magic item holds one affix of each kind, so no two of them can crowd each other's
         // category out.
         MagicWork::Recast => {
-            let (kept, others) = parted(held, within.kept);
-            let kinds = kinds_of(content, &others);
-            let all = kinds.iter().all(|k| can(k, &kept));
+            let kinds = kinds_of(content, held);
+            let all = kinds.iter().all(|k| can(k, &[]));
             return if all { kinds } else { Vec::new() };
         }
     };
@@ -158,16 +123,15 @@ pub(crate) fn rolled(
     content: &Content,
     work: MagicWork,
     mut stack: Stack,
-    within: Within<'_>,
+    level: u8,
 ) -> Stack {
     let def = content.object(stack.object);
     let count = (work == MagicWork::Ennoble).then(|| rare_count(content, rng));
-    let kinds = kinds(content, &stack, work, within);
+    let kinds = kinds(content, &stack, work, level);
     let roll = |rng: &mut Rng, k: AffixKind, beside: &[Affix]| {
-        roll_affix_within(content, rng, def, within.level, k, beside, within.families)
+        roll_affix(content, rng, def, (level, false), k, beside)
     };
-    let mut magic = (stack.magic().cloned())
-        .unwrap_or_else(|| fresh(Rarity::Magic, within.level, Vec::new(), None));
+    let mut magic = (stack.magic().cloned()).unwrap_or_else(|| fresh(level));
     let drawn = match work {
         MagicWork::Kindle => {
             let [prefix, suffix, _] = content.affixes().magic_affixes;
@@ -183,7 +147,7 @@ pub(crate) fn rolled(
         MagicWork::Quicken => rng.pick(&kinds).copied().into_iter().collect(),
         MagicWork::Ennoble => Vec::new(),
         MagicWork::Recast => {
-            magic.affixes = parted(&magic.affixes, within.kept).0;
+            magic.affixes.clear();
             kinds
         }
     };
@@ -196,7 +160,7 @@ pub(crate) fn rolled(
     while count.is_some_and(|n| magic.affixes.len() < n) {
         let mut open = with_room(content, &magic.affixes);
         let beside = &magic.affixes;
-        open.retain(|&k| rolls_within(content, def, within.level, k, beside, within.families));
+        open.retain(|&k| may_roll_affix(content, def, level, k, beside));
         let Some(&k) = rng.pick(&open) else { break };
         let Some(affix) = roll(rng, k, beside) else {
             break;
@@ -210,7 +174,7 @@ pub(crate) fn rolled(
         magic.rarity = Rarity::Rare;
         magic.name = Some(rare_name(content, rng, def));
     }
-    magic.level = within.level;
+    magic.level = level;
     magic.identified = true;
     stack.set_magic(Some(magic));
     stack
@@ -218,7 +182,7 @@ pub(crate) fn rolled(
 
 /// The affixes of `stack` Heighten draws among, by their index on it: none on what takes no work
 /// ([`closed`]), else each that is no curse and not at its last tier.
-pub(crate) fn heightenable(content: &Content, stack: &Stack) -> Vec<usize> {
+fn heightenable(content: &Content, stack: &Stack) -> Vec<usize> {
     if closed(content, stack).is_some() {
         return Vec::new();
     }
@@ -254,25 +218,18 @@ pub(crate) fn level_of(stack: &Stack, place: u8) -> u8 {
     stack.magic().map_or(place, |m| m.level.max(place))
 }
 
-/// New magic, known.
-pub(crate) fn fresh(rarity: Rarity, level: u8, affixes: Vec<Affix>, name: Option<Ident>) -> Magic {
+/// The magic of an item just made magic, with no affix yet.
+fn fresh(level: u8) -> Magic {
     Magic {
-        rarity,
+        rarity: Rarity::Magic,
         level,
-        affixes,
-        name,
+        affixes: Vec::new(),
+        name: None,
         identified: true,
         carried: 0,
         curse_known: false,
         unique: None,
     }
-}
-
-/// `held` parted into the affix at `kept`, if any, and the others.
-fn parted(held: &[Affix], kept: Option<usize>) -> (Vec<Affix>, Vec<Affix>) {
-    let mut others = held.to_vec();
-    let kept = (kept.filter(|&k| k < others.len())).map(|k| others.remove(k));
-    (kept.into_iter().collect(), others)
 }
 
 /// The kinds of `affixes`, in their order.
@@ -308,7 +265,7 @@ fn with_room(content: &Content, held: &[Affix]) -> Vec<AffixKind> {
 
 /// `affix`, of `kind`, put among `affixes` with prefixes before suffixes: a prefix after the
 /// last prefix, a suffix at the end.
-pub(crate) fn place(content: &Content, affixes: &mut Vec<Affix>, affix: Affix, kind: AffixKind) {
+fn place(content: &Content, affixes: &mut Vec<Affix>, affix: Affix, kind: AffixKind) {
     match kind {
         AffixKind::Prefix => {
             let at = (kinds_of(content, affixes).iter())

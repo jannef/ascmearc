@@ -110,7 +110,6 @@ fn the_free_pick_is_spent_on_sworn_foe_alone_and_first() {
         level: 10,
         talents: 0,
         rolls: 0,
-        bonus: 0,
         free: 1,
     });
     run(&mut w, "talent:hardy");
@@ -134,7 +133,6 @@ fn the_free_pick_is_spent_on_sworn_foe_alone_and_first() {
         level: 20,
         talents: 1,
         rolls: 0,
-        bonus: 0,
         free: 1,
     });
     run(&mut w, "talent:sworn_foe:goblin");

@@ -70,7 +70,7 @@ mod tests {
     fn a_dialogue_s_register_english_lacks_is_refused() {
         let langs = en("[registers.posh]\n");
         let spoken = [
-            ("posh".to_string(), "the patron".to_string()),
+            ("posh".to_string(), "the lord".to_string()),
             ("cornsh".to_string(), "the miner".to_string()),
         ]
         .into();

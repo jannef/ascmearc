@@ -4,10 +4,10 @@
 use super::util::{Term, anchored, link, signed};
 use super::weapon_abilities::written_power;
 use ascmearc_simulation::content::{
-    ClassDef, Content, Keep, KitLineSpec, Need, Ref, ResourceDef, SignActive, SpellData,
-    SpellModSpec, StatusDef, StatusId, TalentDef, TalentEffect, TreeId,
+    ClassDef, Content, Need, Ref, ResourceDef, SignActive, SpellData, SpellModSpec, StatusDef,
+    StatusId, TalentDef, TalentEffect, TreeId,
 };
-use ascmearc_simulation::talent::{CraftEffect, FortuneEffect, MagicEffect, SignEffect};
+use ascmearc_simulation::talent::{FortuneEffect, MagicEffect, SignEffect};
 use std::fmt::Write as _;
 
 mod ally;
@@ -41,7 +41,6 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("talents-mind.md", talents_mind),
     ("talents-racial.md", racial),
     ("talents-heirlooms.md", heirlooms),
-    ("crafts-trades.md", trades),
     ("talents-by-system.md", by_system),
     ("class-levels.md", class_levels),
 ];
@@ -52,7 +51,7 @@ const STARS: &str = "stars";
 /// The pages the pickable trees are on (the talents page split by tree group), each with
 /// its trees in display order. Every pickable tree is on one (a test checks).
 const PAGES: [(&str, &[&str]); 5] = [
-    ("talents-origins.md", &["heritage", "crafts", "racial"]),
+    ("talents-origins.md", &["heritage", "racial"]),
     ("talents-body.md", &["vigour", "might", "finesse", "grit"]),
     ("talents-fighting.md", &["weaponcraft", "guard"]),
     ("talents-exploring.md", &["shadow", "wayfarer", "delver"]),
@@ -84,7 +83,7 @@ fn talent_page(content: &Content, def: &TalentDef) -> String {
         "races.md".into()
     } else if book.tree(def.tree).id == "bargain" {
         // The old altars' bargains, in their table on the altars' page.
-        "altars-forges-springs.md".into()
+        "altars-springs.md".into()
     } else if book.tree(def.tree).id == "template" {
         // The templates, in their table on the races page beside the half-elf.
         "races.md".into()
@@ -251,82 +250,6 @@ pub(super) fn heirlooms(content: &Content) -> String {
     out
 }
 
-/// The Crafts trades (the craftsperson design §3): each trade's skill, its dice, the tools of
-/// the trade, and the races it is closed to (those whose people all have the skill), trades by
-/// name.
-pub(super) fn trades(content: &Content) -> String {
-    let mut rows: Vec<&TalentDef> = (content.talents().iter())
-        .map(|(_, t)| t)
-        .filter(|t| {
-            (t.effects.iter()).any(|e| matches!(e, TalentEffect::Craft(CraftEffect::Trade { .. })))
-        })
-        .collect();
-    rows.sort_by(|a, b| a.name.cmp(&b.name));
-    let mut out = String::from(
-        "| Trade | Skill | Dice | Tools of the trade | Closed to |\n|---|---|---|---|---|\n",
-    );
-    for def in rows {
-        for effect in &def.effects {
-            let TalentEffect::Craft(CraftEffect::Trade { skill, dice, tools }) = effect else {
-                continue;
-            };
-            let s = content.skill(skill.id());
-            let closed: Vec<String> = (def.needs.iter())
-                .filter_map(|n| match n {
-                    Need::RaceLacks(skill) => Some(skill),
-                    _ => None,
-                })
-                .flat_map(|skill| content.races().teaching(skill))
-                .map(|r| link(Term::Race, &r.id, &r.name))
-                .collect();
-            let _ = writeln!(
-                out,
-                "| {} | {} | {dice} | {} | {} |",
-                talent_link(content, &def.id, &def.name),
-                link(Term::Skill, &s.id, &s.name),
-                tools_text(content, tools),
-                if closed.is_empty() {
-                    "—".to_string()
-                } else {
-                    closed.join(", ")
-                }
-            );
-        }
-    }
-    out
-}
-
-/// A trade's tools in words: each line's alternatives joined by "or", lines by commas, a
-/// readied one marked.
-fn tools_text(content: &Content, tools: &[KitLineSpec]) -> String {
-    let Ok(kit) = content.kit_lines(tools) else {
-        return "—".to_string();
-    };
-    let lines: Vec<String> = (kit.items().iter())
-        .map(|line| {
-            let one_of: Vec<String> = (line.one_of.iter())
-                .map(|stacks| {
-                    (stacks.iter())
-                        .map(|s| s.describe(content))
-                        .collect::<Vec<_>>()
-                        .join(", ")
-                })
-                .collect();
-            let text = one_of.join(" or ");
-            match line.keep {
-                Keep::Carry => text,
-                Keep::Wield => format!("{text} (readied if its slot is free)"),
-                Keep::Wear => format!("{text} (worn if its slot is free)"),
-            }
-        })
-        .collect();
-    if lines.is_empty() {
-        "—".to_string()
-    } else {
-        lines.join(", ")
-    }
-}
-
 /// The racial talents (the Racial tree), race by race: those a race grants,
 /// then those that ask for it, each with what else it needs and its rule. Races and talents
 /// sort by name.
@@ -372,7 +295,7 @@ pub(super) fn racial(content: &Content) -> String {
 }
 
 /// The classes' level tables, in the order New run offers them:
-/// each class with a table, its bonus talent picks, and every level's ability with its rule.
+/// each class with a table, every level's ability with its rule.
 pub(super) fn class_levels(content: &Content) -> String {
     let mut out = String::new();
     for class in content.classes() {
@@ -385,7 +308,7 @@ pub(super) fn class_levels(content: &Content) -> String {
 }
 
 /// One class's table (its page has its own heading, and its card says what the class is): its
-/// creation bonus picks, then each row's ability with what it does, between mdBook
+/// rows' abilities with what it does, between mdBook
 /// anchors named by its id, so a page can include one class's section
 /// (`{{#include generated/class-levels.md:paladin}}`) and follow it with prose. A class with no
 /// rows (the berserker) says so in a line.
@@ -396,19 +319,6 @@ fn level_table(content: &Content, class: &ClassDef, out: &mut String) {
         out.push_str("No class abilities come with its levels.\n\n");
         let _ = writeln!(out, "<!-- ANCHOR_END: {} -->\n", class.id);
         return;
-    }
-    let creation = (class.creation_bonus.as_ref()).zip(class.creation_trees(book));
-    if let Some((bonus, trees)) = creation {
-        let trees: Vec<String> = (trees.iter()).map(|&t| book.tree(t).name.clone()).collect();
-        let _ = writeln!(
-            out,
-            "{} bonus talent{} at character creation, from {}, taken before the others.\n",
-            [
-                "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight"
-            ][usize::from(bonus.count.clamp(1, 8)) - 1],
-            if bonus.count == 1 { "" } else { "s" },
-            trees.join(" or ")
-        );
     }
     out.push_str("| Level | Ability | Effect |\n|---:|---|---|\n");
     let mut seen: Vec<&str> = Vec::new();
@@ -734,7 +644,7 @@ pub(super) fn effect_text(content: &Content, effect: &TalentEffect) -> String {
         TalentEffect::Delving(effect) => delving::text(effect),
         TalentEffect::Fortune(effect) => fortune::text(content, effect),
         TalentEffect::Growth(effect) => growth::text(content, effect),
-        TalentEffect::Craft(effect) => craft::text(content, effect),
+        TalentEffect::Craft(effect) => craft::text(effect),
         TalentEffect::Sign(effect) => sign::text(content, effect),
         TalentEffect::Faith(effect) => faith::text(effect),
         TalentEffect::Martial(effect) => martial::text(content, effect),

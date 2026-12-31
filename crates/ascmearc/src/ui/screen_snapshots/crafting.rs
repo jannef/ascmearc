@@ -1,5 +1,5 @@
-//! Screen snapshot cases (`super`): professions and their recipes, the forging wizard, cutting,
-//! setting, and enchanting.
+//! Screen snapshot cases (`super`): professions and their recipes, the crafting wizard, cutting,
+//! and setting.
 
 use super::*;
 
@@ -7,57 +7,12 @@ use super::*;
 /// door, with no search) (a medium fine sapphire, an uncut tiny
 /// garnet).
 const GEM_CLOSET: &str = "goto:17,18 pickup";
-/// A craftsperson's creation picks with Gemcutter first: Jewelcraft their trade.
-const GEMCUTTER: &str = "gemcutter,smith,hardy,healthy,lean";
-/// [`GEM_CLOSET`] by a [`GEMCUTTER`] craftsperson (Jewelcraft 16 at fate 8: Set's 10 and more),
-/// the hand axe out of the hand: ready to Set.
-const SET_READY: &str = "goto:17,18 pickup remove:main_hand";
-/// A wizard's creation picks with Father's sword (an identified Masterwork magic sword, carried).
-const ENCHANTER: &str = "family_wealth,fathers_sword,hardy";
+/// One trained in Jewelcraft by their people.
+const JEWELLER: &str = "gnome,warrior";
+/// [`GEM_CLOSET`] with a sword in the pack and Jewelcraft enough: ready to Set.
+const SET_READY: &str = "goto:17,18 pickup wish:long_sword:1 xp:300 advance:jewelcraft*2";
 
 cases! {
-    // Beside a forge's anvil with arms and armour picked up: no Temper (it is a recipe on
-    // Metalcraft's screen); then the Temper list, metal arms and armour (no lantern).
-    abilities_menu_forge: Case {
-        name: "abilities-menu-forge",
-        scenario: "forge",
-        actions: "move:SW move:S pickup move:W pickup move:E*2 pickup move:E pickup move:N*2",
-        screen: Some("abilities"),
-        ..BASE
-    },
-    temper_list: Case {
-        name: "temper-list",
-        scenario: "forge",
-        actions: "move:SW move:S pickup move:W pickup move:E*2 pickup move:E pickup move:N*2",
-        screen: Some("temper"),
-        ..BASE
-    },
-    // An attempt made and one failed: the name and numbers follow.
-    temper_list_fine: Case {
-        name: "temper-list-fine",
-        scenario: "forge",
-        actions: "move:SW move:S pickup move:W pickup move:E*2 pickup move:E pickup move:N*2 \
-                  temper:g",
-        screen: Some("temper"),
-        ..BASE
-    },
-    temper_list_damaged: Case {
-        name: "temper-list-damaged",
-        scenario: "forge",
-        actions: "move:SW move:S pickup move:W pickup move:E*2 pickup move:E pickup move:N*2 \
-                  temper:g temper:g",
-        screen: Some("temper"),
-        ..BASE
-    },
-    // The craftsperson's Make do and mend list: the damaged long sword alone.
-    make_do_list: Case {
-        name: "make-do-list",
-        scenario: "forge",
-        actions: "move:SW move:S pickup move:W pickup move:E*2 pickup move:E pickup move:N*2 \
-                  temper:g temper:g",
-        screen: Some("make-do"),
-        ..BASE
-    },
     // A ranger in the Thornwood after a forage: Survival listed as its
     // use, Forage, usable; the message line says what came of it.
     abilities_menu_forage: Case {
@@ -82,46 +37,27 @@ cases! {
         scenario: "forest",
         character: Some("human,ranger"),
         run: true,
-        actions: "craft:arrows:-",
+        actions: "craft:arrows",
         screen: Some("abilities"),
         ..BASE
     },
-    // The arrows' wizard in the forest area's glade: the head step alone (the shaft is
-    // cut from the trees), nothing carried to head them, the cursor on None (Enter or `-`) for
-    // brittle arrows.
-    craft_pick_arrows_head: Case {
-        name: "craft-pick-arrows-head",
-        scenario: "forest",
+    // Flaming arrows by a ranger who knows them, from the arrows and the oil carried: the wizard's
+    // one step, the arrows.
+    craft_pick_arrows: Case {
+        name: "craft-pick-arrows",
         character: Some("human,ranger"),
         run: true,
-        screen: Some("abilities"),
-        keys: Some("e p"),
+        actions: "wish:flask_of_oil:2",
+        screen: Some("craft-pick"),
         ..BASE
     },
-    // A ranger's Whittle list: the wooden weapons carried (the bow), not the knife.
-    whittle_list: Case {
-        name: "whittle-list",
-        character: Some("human,ranger"),
-        run: true,
-        screen: Some("whittle"),
-        ..BASE
-    },
-    // A ranger's Salvage list: what a craft works, carried, less what is worn or wielded.
-    salvage_list: Case {
-        name: "salvage-list",
-        character: Some("human,ranger"),
-        run: true,
-        screen: Some("salvage"),
-        ..BASE
-    },
-    // A Gemcutter craftsperson (Jewelcraft their trade) with the hub's secret closet's gems, a
+    // A gnome (Jewelcraft from their race) with the hub's secret closet's gems, a
     // medium fine sapphire and an uncut tiny garnet: Jewelcraft's screen (the first
-    // profession whose recipes they see) lists Cut under Work; the Cut list both gems.
+    // profession whose recipes they see) lists Cut and Set; the Cut list both gems.
     profession_jewelcraft: Case {
         name: "profession-jewelcraft",
         seed: Some(8),
-        character: Some("human,craftsperson"),
-        talents: Some(GEMCUTTER),
+        character: Some(JEWELLER),
         actions: GEM_CLOSET,
         screen: Some("profession"),
         ..BASE
@@ -129,32 +65,28 @@ cases! {
     cut_list: Case {
         name: "cut-list",
         seed: Some(8),
-        character: Some("human,craftsperson"),
-        talents: Some(GEMCUTTER),
+        character: Some(JEWELLER),
         actions: GEM_CLOSET,
         screen: Some("cut"),
         ..BASE
     },
     // The garnet cut crude (still tiny: a cut that makes a gem finer keeps its size) and
     // the sapphire re-cut no finer, a size smaller: the list holds the tiny crude garnet, the
-    // small fine sapphire (and the trade's uncut garnet), and the message line says what came of
+    // small fine sapphire, and the message line says what came of
     // it.
     cut_list_after: Case {
         name: "cut-list-after",
         seed: Some(8),
-        character: Some("human,craftsperson"),
-        talents: Some(GEMCUTTER),
-        actions: "goto:17,18 pickup craft:cut:n craft:cut:m",
+        character: Some(JEWELLER),
+        actions: "goto:17,18 pickup craft:cut:m craft:cut:l",
         screen: Some("cut"),
         ..BASE
     },
-    // Set by the same craftsperson, Jewelcraft 16 from their trade, the
-    // hand axe taken out of the hand: the wizard's item step lists the axe (its pommel unset),
+    // Set by the same gnome: the wizard's item step lists the sword carried (its pommel unset),
     set_pick_item: Case {
         name: "set-pick-item",
         seed: Some(8),
-        character: Some("human,craftsperson"),
-        talents: Some(GEMCUTTER),
+        character: Some(JEWELLER),
         actions: SET_READY,
         screen: Some("profession"),
         keys: Some("b"),
@@ -164,154 +96,31 @@ cases! {
     set_pick_gem: Case {
         name: "set-pick-gem",
         seed: Some(8),
-        character: Some("human,craftsperson"),
-        talents: Some(GEMCUTTER),
+        character: Some(JEWELLER),
         actions: SET_READY,
         screen: Some("profession"),
         keys: Some("b a"),
         ..BASE
     },
-    // and the dialog names the axe as it would be.
+    // and the dialog names the sword as it would be.
     set_pick_dialog: Case {
         name: "set-pick-dialog",
         seed: Some(8),
-        character: Some("human,craftsperson"),
-        talents: Some(GEMCUTTER),
+        character: Some(JEWELLER),
         actions: SET_READY,
         screen: Some("profession"),
         keys: Some("b a a"),
         ..BASE
     },
-    // Enchanting by a wizard trained in it at this fate (10), with Father's sword, a
-    // Masterwork magic sword of two affixes, in the pack: the six works greyed by skill
-    // or "nothing to enchant" (no plain item free), Quicken "it holds all it can" (a magic item's
-    // two already), Unbind ready;
-    profession_enchanting: Case {
-        name: "profession-enchanting",
-        seed: Some(96),
-        character: Some("human,wizard"),
-        talents: Some(ENCHANTER),
-        run: true,
-        screen: Some("profession"),
-        ..BASE
-    },
-    // Unbind's item step lists the sword alone (never the wielded staff),
-    enchant_pick_item: Case {
-        name: "enchant-pick-item",
-        seed: Some(96),
-        character: Some("human,wizard"),
-        talents: Some(ENCHANTER),
-        run: true,
-        screen: Some("profession"),
-        keys: Some("f"),
-        ..BASE
-    },
-    // and the dialog, with nothing used up, says only the time.
-    enchant_dialog: Case {
-        name: "enchant-dialog",
-        seed: Some(96),
-        character: Some("human,wizard"),
-        talents: Some(ENCHANTER),
-        run: true,
-        screen: Some("profession"),
-        keys: Some("f a"),
-        ..BASE
-    },
-    // A Wright craftsperson whose kit's knife (`b`) is dropped: Woodcraft's screen (its row in the
-    // abilities menu, `e`) greys the arrows and Whittle, each with the reason in place of what it
-    // takes. Only the trained have the row.
-    profession_woodcraft_no_knife: Case {
-        name: "profession-woodcraft-no-knife",
-        character: Some("human,craftsperson"),
-        talents: Some("wright,smith,healthy,lean,skill_focus:negotiation"),
-        actions: "drop:b",
-        screen: Some("abilities"),
-        keys: Some("e"),
-        ..BASE
-    },
-    // A ranger's knife, but their bow put away, so none is ready: Whittle can be made, the arrows
-    // not (`d`: Woodcraft…, after the stare, Mark, and Salvage).
+    // A ranger's knife, but their bow put away, so none is ready: the arrows cannot be made
+    // (`c`: Woodcraft…, after the stare and Mark).
     profession_woodcraft_no_launcher: Case {
         name: "profession-woodcraft-no-launcher",
         character: Some("human,ranger"),
         actions: "remove:missile_weapon",
         run: true,
         screen: Some("abilities"),
-        keys: Some("d"),
-        ..BASE
-    },
-    // Metalcraft's screen (`--screen profession`, the first profession's) away from an anvil:
-    // Temper under "Work", greyed "no anvil beside you".
-    profession_metalcraft_no_anvil: Case {
-        name: "profession-metalcraft-no-anvil",
-        character: Some("human,craftsperson"),
-        talents: Some("smith,wright,healthy,lean,skill_focus:negotiation"),
-        run: true,
-        screen: Some("profession"),
-        ..BASE
-    },
-    // Beside the forge's anvil: Temper can be made, what it takes under the list.
-    profession_metalcraft_forge: Case {
-        name: "profession-metalcraft-forge",
-        scenario: "forge",
-        actions: "move:E",
-        screen: Some("profession"),
-        ..BASE
-    },
-    // The forge's stock picked up beside the anvil: the weapons under "Melee weapons", those from
-    // a higher Metalcraft greyed "beyond your skill". A recipe of any metal names none: "3
-    // ingots", never "3 steel ingots".
-    profession_metalcraft_stock: Case {
-        name: "profession-metalcraft-stock",
-        scenario: "forge",
-        actions: "move:E pickup",
-        screen: Some("profession"),
-        ..BASE
-    },
-    // The dagger's wizard: its first step, the metal, the ingots carried with what the
-    // recipe takes of each.
-    craft_pick_blade: Case {
-        name: "craft-pick-blade",
-        scenario: "forge",
-        actions: "move:E pickup",
-        screen: Some("profession"),
         keys: Some("c"),
-        ..BASE
-    },
-    // Its second, the pommel: the None row (`-`), the cut gems; the running choice in the header.
-    craft_pick_pommel: Case {
-        name: "craft-pick-pommel",
-        scenario: "forge",
-        actions: "move:E pickup",
-        screen: Some("profession"),
-        keys: Some("c c"),
-        ..BASE
-    },
-    // Up from the first gem puts the cursor on the None row, which Enter picks.
-    craft_pick_pommel_none: Case {
-        name: "craft-pick-pommel-none",
-        scenario: "forge",
-        actions: "move:E pickup",
-        screen: Some("profession"),
-        keys: Some("c c Up"),
-        ..BASE
-    },
-    // The last pick asks in the one dialog, with the item named as it will be made.
-    craft_pick_dialog: Case {
-        name: "craft-pick-dialog",
-        scenario: "forge",
-        actions: "move:E pickup",
-        screen: Some("profession"),
-        keys: Some("c c a"),
-        ..BASE
-    },
-    // Confirmed, the dagger is made and every crafting screen closes, back to the map.
-    craft_pick_done: Case {
-        name: "craft-pick-done",
-        scenario: "forge",
-        actions: "move:E pickup",
-        screen: Some("profession"),
-        keys: Some("c c a y"),
         ..BASE
     },
     // A witch's Alchemy (`--screen profession`, the first profession she has recipes of)
@@ -332,24 +141,6 @@ cases! {
         actions: "wish:moonwort:2 wish:glowcap:2",
         screen: Some("profession"),
         keys: Some("> b"),
-        ..BASE
-    },
-    // The smith's javelin after its iron head: the haft, Woodcraft's wood billets on a
-    // Metalcraft recipe, never the ingots.
-    craft_pick_haft: Case {
-        name: "craft-pick-haft",
-        scenario: "forge",
-        actions: "move:E pickup",
-        screen: Some("profession"),
-        keys: Some("i b"),
-        ..BASE
-    },
-    // `--screen craft-pick`: the first recipe with a choice, the amber amulet, with nothing carried.
-    craft_pick_first: Case {
-        name: "craft-pick-first",
-        scenario: "forge",
-        actions: "move:E",
-        screen: Some("craft-pick"),
         ..BASE
     },
 }

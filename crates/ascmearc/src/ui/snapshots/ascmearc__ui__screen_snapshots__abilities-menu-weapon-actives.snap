@@ -8,6 +8,7 @@ expression: shown
 
 
 
+
        ┌─ Abilities ────────────────────────────────────────────────────────────────────────┐
        │                                                                                    │
        │ Strike                                                                             │
@@ -17,12 +18,10 @@ expression: shown
        │   c  Transfixing stare             at a place you see                              │
        │ Ready yourself                                                                     │
        │   d  Sword and Board: Shield wall  5 stamina                                       │
-       │ Make and mend                                                                      │
-       │   e  Salvage                       on something you carry                          │
        │                                                                                    │
        │ Rush a foe you see along the straight way and strike it as you come (an ability):  │
        │ a point of stamina, and 1, 2, 3… for the paces in turn. Nobody you pass gets a     │
        │ blow in.                                                                           │
        │                                                                                    │
-       │ a-e or Enter use   Esc close                                                       │
+       │ a-d or Enter use   Esc close                                                       │
        └────────────────────────────────────────────────────────────────────────────────────┘

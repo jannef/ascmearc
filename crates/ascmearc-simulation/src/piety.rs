@@ -99,9 +99,6 @@ pub enum Deed {
     /// Worked Defile: ground cursed or an altar made old.
     #[serde(rename = "desecrate")]
     Desecrated,
-    /// Consumed a magic crystal: a soul's husk drunk.
-    #[serde(rename = "consume_crystal")]
-    ConsumedCrystal,
     /// Peace made: a thinking creature held its hand under their Parley, an overworld party
     /// was talked past, or a beast tamed.
     #[serde(rename = "make_peace")]
@@ -119,8 +116,6 @@ pub enum Deed {
     GemCut,
     /// Finished setting a gem.
     GemSet,
-    /// Broke something out of a wall by Mining.
-    Mined,
     /// Finished rigging a trap.
     Rigged,
     /// Made an oath kill (the dwarves' Slayer's Oath).
@@ -150,7 +145,6 @@ impl Deed {
         Deed::QuestEvil,
         Deed::Consecrated,
         Deed::Desecrated,
-        Deed::ConsumedCrystal,
         Deed::MadePeace,
         Deed::PrayedHoly,
         Deed::PrayedDark,
@@ -158,7 +152,6 @@ impl Deed {
         Deed::Crafted,
         Deed::GemCut,
         Deed::GemSet,
-        Deed::Mined,
         Deed::Rigged,
         Deed::OathKill,
         Deed::TwistPassed,
@@ -184,7 +177,6 @@ impl Deed {
             Deed::QuestEvil => "quest_evil",
             Deed::Consecrated => "consecrate",
             Deed::Desecrated => "desecrate",
-            Deed::ConsumedCrystal => "consume_crystal",
             Deed::MadePeace => "make_peace",
             Deed::PrayedHoly => "prayed_holy",
             Deed::PrayedDark => "prayed_dark",
@@ -192,7 +184,6 @@ impl Deed {
             Deed::Crafted => "crafted",
             Deed::GemCut => "gem_cut",
             Deed::GemSet => "gem_set",
-            Deed::Mined => "mined",
             Deed::Rigged => "rigged",
             Deed::OathKill => "oath_kill",
             Deed::TwistPassed => "twist_passed",

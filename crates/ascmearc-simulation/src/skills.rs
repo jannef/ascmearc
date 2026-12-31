@@ -32,8 +32,8 @@
 //! takes marks from too, and no effect; `world/fixtures/trap.rs`). Athletics adds to the Strength a kick at a door is rolled
 //! against ([`Effect::Kick`], [`Use::Kick`]) and makes the actor quicker ([`Effect::Speed`],
 //! marked by [`Use::Burdened`] and [`Use::Travel`] too), Open lock to picking a lock
-//! ([`Effect::Pick`], [`Use::Pick`]), the professions to their crafts, tempering
-//! and whittling among them ([`Effect::Craft`]; [`Use::Temper`], [`Use::Whittle`]), and Swim to wading and a plunge through the ice
+//! ([`Effect::Pick`], [`Use::Pick`]), the professions to their crafts
+//! ([`Effect::Craft`]; [`Use::Craft`]), and Swim to wading and a plunge through the ice
 //! ([`Effect::Wade`], [`Use::Wade`]; [`Effect::Swim`], [`Use::Swim`], [`Use::Stroke`]).
 
 use crate::content::{AFFINITY, Content};
@@ -122,12 +122,9 @@ pub const MAX_PICK_BONUS: i32 = 20;
 pub const MAX_WEDGE_BONUS: i32 = 12;
 /// The most percent a skill adds to the chance of a forage finding food.
 pub const MAX_FORAGE_BONUS: i32 = 30;
-/// The most a profession adds to a check of its craft (making a recipe, `world/crafting/craft_make.rs`;
-/// salvage, `world/crafting/salvage.rs`; tempering and whittling, `world/crafting/temper.rs`).
+/// The most a profession adds to a check of its craft (making a recipe,
+/// `world/crafting/craft_make.rs`).
 pub const MAX_CRAFT_BONUS: i32 = 20;
-/// The highest item level an enchanting recipe's reach gives (the
-/// ladders' top).
-pub const MAX_ENCHANT_LEVEL: i32 = 40;
 /// The most a skill adds to reading a scroll (`world/magic/decipher.rs`).
 pub const MAX_DECIPHER_BONUS: i32 = 20;
 /// The most a skill adds to a Swim check (a plunge through the ice).
@@ -237,10 +234,6 @@ pub enum Effect {
     /// [`Effect::Identify`]'s chance for a potion or flask whose kind the actor does not know
     /// (Alchemy; `world/skills/appraise.rs`); only a skill with it, trained, gives it.
     IdentifyPotion,
-    /// [`Effect::Identify`]'s chance for a magic thing whose magic the actor does not know
-    /// (Enchanting; `world/skills/appraise.rs`); only a skill with it, trained, gives
-    /// it.
-    IdentifyMagic,
     /// Points added to the hider's side of a watcher's noticing check, its Hide
     /// (`world/combat/notice.rs`).
     Hide,
@@ -291,7 +284,7 @@ pub enum Effect {
     /// Points added to the Strength score a kick at a closed door is rolled against
     /// (`world/fixtures/door.rs`).
     Kick,
-    /// Percent more work a turn of digging does (Mining; `world/crafting/dig.rs`),
+    /// Percent more work a turn of digging does (Mining; `world/fixtures/dig.rs`),
     /// added to the talents' and items' `dig_percent`.
     Dig,
     /// Points added to the check against bonds (`world/health/hold.rs`); a
@@ -313,15 +306,9 @@ pub enum Effect {
     /// skill with it, trained, lets the actor wedge doors at all (the Wedge ability).
     Wedge,
     /// Points a profession adds to the checks of its craft (a
-    /// recipe made, `world/crafting/craft_make.rs`; salvage, `world/crafting/salvage.rs`; Temper
-    /// and Whittle, `world/crafting/temper.rs`): read for the one skill
-    /// whose material is worked ([`crate::world::Actor::skill_effect_of`]), never summed across
-    /// skills.
+    /// recipe made, `world/crafting/craft_make.rs`): read for the one skill of the recipe
+    /// ([`crate::world::Actor::skill_effect_of`]), never summed across skills.
     Craft,
-    /// The item level an enchanting recipe rolls its affixes at, before the item's own
-    /// (the reach; `world/crafting/enchant.rs`): Enchanting's, at most
-    /// [`MAX_ENCHANT_LEVEL`].
-    EnchantLevel,
     /// Points added to a Swim check (Swim; `world/levels/ice.rs`, a plunge through the
     /// ice, asked only of one trained; `world/levels/swim.rs`, every turn in deep water, asked of
     /// anyone).
@@ -356,7 +343,6 @@ impl Effect {
             | Effect::Freshness
             | Effect::Identify
             | Effect::IdentifyPotion
-            | Effect::IdentifyMagic
             | Effect::Herbs
             | Effect::Dig => 100,
             Effect::Kick => *crate::stats::SCORES.end() as i32,
@@ -387,7 +373,6 @@ impl Effect {
             Effect::Forage => MAX_FORAGE_BONUS,
             Effect::Wedge => MAX_WEDGE_BONUS,
             Effect::Craft => MAX_CRAFT_BONUS,
-            Effect::EnchantLevel => MAX_ENCHANT_LEVEL,
             Effect::Swim => MAX_SWIM_BONUS,
             Effect::ManaRegen => MAX_MANA_REGEN_BONUS,
             Effect::MaxMana => MAX_MANA_POOL_BONUS,
@@ -475,16 +460,8 @@ pub enum Use {
     Pick,
     /// A door wedged shut.
     Wedge,
-    /// An attempt on an item at a forge's anvil done, whatever comes of
-    /// it.
-    Temper,
-    /// An attempt at whittling a wooden item done, whatever comes of it.
-    Whittle,
     /// A recipe's work that ran its time (professions), whatever came of it.
     Craft,
-    /// A check of salvaging a material from an item, whatever comes of it (`world/crafting/salvage.rs`):
-    /// marks only the profession that worked the material.
-    Salvage,
     /// A step onto wading terrain (Swim; `World::wade`).
     Wade,
     /// A step onto rough ground that is not water (Balance;
@@ -562,10 +539,7 @@ impl Use {
             Use::Kick => "kicking at a closed door",
             Use::Pick => "a try at picking a lock",
             Use::Wedge => "wedging a door shut",
-            Use::Temper => "tempering an item at an anvil",
-            Use::Whittle => "whittling a wooden item with a knife",
-            Use::Craft => "making a recipe, whatever comes of it",
-            Use::Salvage => "salvaging a material of the skill's from an item",
+            Use::Craft => "making a recipe that uses something up, whatever comes of it",
             Use::Wade => "a step wading through water or marsh",
             Use::RoughStep => "a step onto rough ground that slows (bush, reeds, rubble, ice)",
             Use::Staggered => "acting while Staggered",
@@ -747,10 +721,7 @@ impl Use {
             Use::Kick => "kick",
             Use::Pick => "pick",
             Use::Wedge => "wedge",
-            Use::Temper => "temper",
-            Use::Whittle => "whittle",
             Use::Craft => "craft",
-            Use::Salvage => "salvage",
             Use::Wade => "wade",
             Use::RoughStep => "rough_step",
             Use::Staggered => "staggered",
@@ -798,7 +769,6 @@ impl Effect {
             Effect::Bargain => "bargain",
             Effect::Identify => "identify",
             Effect::IdentifyPotion => "identify_potion",
-            Effect::IdentifyMagic => "identify_magic",
             Effect::Hide => "hide",
             Effect::Lookout => "lookout",
             Effect::Stalk => "stalk",
@@ -821,7 +791,6 @@ impl Effect {
             Effect::Pick => "pick",
             Effect::Wedge => "wedge",
             Effect::Craft => "craft",
-            Effect::EnchantLevel => "enchant_level",
             Effect::Swim => "swim",
             Effect::ManaRegen => "mana_regen",
             Effect::MaxMana => "max_mana",
@@ -920,8 +889,6 @@ pub struct RollRules {
     /// How many points each point of the character's affinity for the skill adds to `halving`
     /// ([`crate::world::affinity`]).
     pub affinity: u8,
-    /// The affinity a trade gives with its skill ([`crate::talent::CraftEffect::Trade`]).
-    pub trade: i32,
     /// The affinity a skill taught gives, with the race's ([`crate::talent::GrowthEffect::Trains`]).
     pub taught: i32,
     /// How a creature's level rolls go ([`crate::world::Actor::grow_to`]).
@@ -951,7 +918,6 @@ impl Default for RollRules {
             spend: 50,
             halving: 25,
             affinity: 1,
-            trade: 2,
             taught: 1,
             creature: CreatureRolls {
                 marks: 25,

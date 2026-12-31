@@ -110,16 +110,8 @@ pub enum ActionKind {
     /// A turn of gathering herbs from the glowing fungus (Herbalism): a
     /// gather takes several.
     Gather,
-    /// A turn of working an item at a forge's anvil: an attempt
-    /// takes many.
-    Temper,
-    /// A turn of whittling a wooden item with a knife: an attempt takes many.
-    Whittle,
     /// A turn of making a recipe (a profession's): the work takes many.
     Craft,
-    /// A turn of salvaging an item for its materials (`world/crafting/salvage.rs`): an attempt takes
-    /// many.
-    Salvage,
     /// Trying to disarm a trap, whatever comes of it.
     Disarm,
     /// Treating oneself (the Heal ability): binding a wound, easing a poison
@@ -191,10 +183,7 @@ impl ActionKind {
         ActionKind::Drink,
         ActionKind::Forage,
         ActionKind::Gather,
-        ActionKind::Temper,
-        ActionKind::Whittle,
         ActionKind::Craft,
-        ActionKind::Salvage,
         ActionKind::Disarm,
         ActionKind::Heal,
         ActionKind::Chat,
@@ -243,10 +232,7 @@ impl ActionKind {
             ActionKind::Drink => "drink",
             ActionKind::Forage => "forage",
             ActionKind::Gather => "gather",
-            ActionKind::Temper => "temper",
-            ActionKind::Whittle => "whittle",
             ActionKind::Craft => "craft",
-            ActionKind::Salvage => "salvage",
             ActionKind::Disarm => "disarm",
             ActionKind::Heal => "heal",
             ActionKind::Chat => "chat",
@@ -314,10 +300,7 @@ impl ActionKind {
             ActionKind::Drink => crate::msg::words::DOING_DRINK,
             ActionKind::Forage => crate::msg::words::DOING_FORAGE,
             ActionKind::Gather => crate::msg::words::DOING_GATHER,
-            ActionKind::Temper => crate::msg::words::DOING_TEMPER,
-            ActionKind::Whittle => crate::msg::words::DOING_WHITTLE,
             ActionKind::Craft => crate::msg::words::DOING_CRAFT,
-            ActionKind::Salvage => crate::msg::words::DOING_SALVAGE,
             ActionKind::Disarm => crate::msg::words::DOING_DISARM,
             ActionKind::Heal => crate::msg::words::DOING_HEAL,
             ActionKind::Chat => crate::msg::words::DOING_CHAT,

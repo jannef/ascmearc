@@ -6,8 +6,6 @@ use super::creatures::on_hit;
 use super::util::stat_abbrev;
 use super::util::{capital, damage_link, glyph, signed};
 use ascmearc_simulation::content::{Content, CreatureDef, Numbers};
-use ascmearc_simulation::item_parts::ItemPart;
-use ascmearc_simulation::object::{Stack, break_up};
 use ascmearc_simulation::stats::Stat;
 use std::fmt::Write as _;
 
@@ -19,7 +17,6 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("animated-families.md", animated_families),
     ("animated-groups.md", animated_groups),
     ("animated-loot.md", animated_loot),
-    ("animated-parts.md", animated_parts),
 ];
 
 /// The tiers: their levels, what they add to the base stats, their hit point factor and dice
@@ -64,8 +61,7 @@ pub(super) fn animated_tiers(content: &Content) -> String {
         out,
         "\nEvery animated type: faction **{}**, tags {}, {} eyes (sight {} cells), ears {}, \
          immune to {}; no corpse and no blood. What it is made of falls whole with **{} %**, \
-         else it breaks into its parts: gems loose, **{} %** of each other part's weight in \
-         pieces of its material (one at least), nothing of paper or wax.\n",
+         else only the gems set in it are left.\n",
         (common.faction).map_or("none".into(), |f| capital(
             &content.factions().def(f.id()).name
         )),
@@ -80,7 +76,6 @@ pub(super) fn animated_tiers(content: &Content) -> String {
         super::util::signed_or_zero(common.ears),
         immune.join(", ").to_lowercase(),
         animated.drops.intact,
-        animated.drops.pieces,
     );
     out
 }
@@ -374,49 +369,6 @@ pub(super) fn animated_bodies(content: &Content) -> String {
             },
             def.death_verb()
         );
-    }
-    out
-}
-
-/// What each household body breaks into when it does not fall whole, for each material it may
-/// be made of (by level then name, as the bodies table): `object::break_up` at the drop rule's
-/// `pieces` percent.
-pub(super) fn animated_parts(content: &Content) -> String {
-    let mut out = String::from("| Creature | Made of | Breaks into |\n|---|---|---|\n");
-    let percent = content.animated().drops.pieces;
-    let mut bodies: Vec<(&CreatureDef, &ascmearc_simulation::content::Body)> = (content
-        .creature_defs())
-    .iter()
-    .filter_map(|d| {
-        content
-            .animated()
-            .body_of(d.animated.as_ref())
-            .map(|b| (d, b))
-    })
-    .collect();
-    bodies.sort_by(|a, b| (a.0.level, &a.0.name).cmp(&(b.0.level, &b.0.name)));
-    for (def, body) in bodies {
-        let object = content.object(body.object);
-        for &material in object.made_of(0) {
-            let mut stack = Stack::one(body.object);
-            if material != object.material() {
-                stack = stack.with_parts(vec![ItemPart::material(content, None, material)]);
-            }
-            let fell: Vec<String> = (break_up(&stack, content, percent).iter())
-                .map(|s| s.describe(content))
-                .collect();
-            let _ = writeln!(
-                out,
-                "| {} | {} | {} |",
-                capital(&def.name),
-                content.material(material).name,
-                if fell.is_empty() {
-                    "nothing".into()
-                } else {
-                    fell.join(", ")
-                },
-            );
-        }
     }
     out
 }

@@ -36,9 +36,6 @@ text = "race {n:bare}"
 [affinity_sign]
 text = "birth sign {n:bare}"
 
-[affinity_trade]
-text = "trade {n:bare}"
-
 # A skill's roll explained: `dice`, what it adds; `counted`, what the skill's `marks` are worth at
 # its value.
 [explain]
@@ -55,9 +52,6 @@ text = "Adds 1: the skill has gathered no marks."
 text = "Level up"
 
 # The frame's title parts, joined with a dot: `n`, how many.
-[title_bonus]
-text = "Bonus talent {n:bare}"
-
 [title_free]
 text = "Free talent {n:bare}"
 

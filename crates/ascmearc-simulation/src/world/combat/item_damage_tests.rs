@@ -26,12 +26,12 @@ fn sword_of(material: &str) -> World {
 
 #[test]
 fn an_item_withstands_harm_by_its_main_materials_chance() {
-    use ItemHarm::{Acid, Fire, Rust, Work};
+    use ItemHarm::{Acid, Fire, Rust, Wear};
     let mut chances = std::collections::BTreeSet::new();
     for material in ["cloth", "iron", "steel", "gold", "mithril"] {
         let sword = sword_of(material);
         let id = sword.content().material_id(material).expect(material);
-        for harm in [Acid, Fire, Rust, Work] {
+        for harm in [Acid, Fire, Rust, Wear] {
             let own = sword.content().material(id).resists().of(harm);
             assert_eq!(sword.withstand(0, harm), own, "{material}, {harm:?}");
             chances.insert(own);
@@ -55,20 +55,20 @@ fn no_material_withstands_a_failed_attempt_and_the_extremes_draw_nothing() {
     let mut w = sword_of("mithril");
     let rng = draws(&w);
     assert_eq!(w.harm_item(0, ItemHarm::Rust), Harmed::Withstood);
-    assert_eq!(w.harm_item(0, ItemHarm::Work), Harmed::Damaged);
+    assert_eq!(w.harm_item(0, ItemHarm::Wear), Harmed::Damaged);
     assert_eq!(draws(&w), rng, "0 and 100 draw nothing");
     let worked = w.state.player().inventory[0]
         .worked()
         .cloned()
         .expect("worked");
     assert_eq!((worked.damaged, worked.by), (true, None));
-    assert_eq!(w.harm_item(0, ItemHarm::Work), Harmed::Destroyed);
+    assert_eq!(w.harm_item(0, ItemHarm::Wear), Harmed::Destroyed);
     assert!(w.state.player().inventory.is_empty());
 }
 
 #[test]
 fn a_proof_material_withstands_every_harm_undrawn_but_is_not_protected() {
-    // It may still be salvaged or set.
+    // A gem may still be set in it.
     let mut w = sword_of("adamantium");
     assert!(!w.item_protected(&w.state.player().inventory[0]));
     let before = draws(&w);
@@ -76,7 +76,7 @@ fn a_proof_material_withstands_every_harm_undrawn_but_is_not_protected() {
         ItemHarm::Acid,
         ItemHarm::Fire,
         ItemHarm::Rust,
-        ItemHarm::Work,
+        ItemHarm::Wear,
     ] {
         assert_eq!(w.harm_item(0, harm), Harmed::Withstood, "{harm:?}");
     }
@@ -95,7 +95,7 @@ fn a_damaged_item_damaged_again_is_destroyed_whatever_the_kind() {
     let mut cloth = sword_of("cloth");
     assert_eq!(cloth.harm_item(0, ItemHarm::Fire), Harmed::Damaged);
     assert_eq!(cloth.harm_item(0, ItemHarm::Acid), Harmed::Destroyed);
-    assert_eq!(w.harm_item(0, ItemHarm::Work), Harmed::Destroyed);
+    assert_eq!(w.harm_item(0, ItemHarm::Wear), Harmed::Destroyed);
 }
 
 /// The built-in content with tin's file edited by `edit`: the load's error.
@@ -165,13 +165,13 @@ fn uniques_proof_and_quest_objects_withstand_every_harm() {
                 ItemHarm::Acid,
                 ItemHarm::Fire,
                 ItemHarm::Rust,
-                ItemHarm::Work,
+                ItemHarm::Wear,
             ] {
                 assert_eq!(harmed(w, harm), Harmed::Withstood, "{what}, {harm:?}");
             }
         } else {
             // A failed attempt, which no iron withstands.
-            assert_eq!(harmed(w, ItemHarm::Work), Harmed::Damaged, "{what}");
+            assert_eq!(harmed(w, ItemHarm::Wear), Harmed::Damaged, "{what}");
         }
     }
 }

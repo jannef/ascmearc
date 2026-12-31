@@ -292,7 +292,7 @@ word), never for authored text or a noun's form: the authored lines carry the ac
 speaker speaks their dialogue's own `register`, else their race's from `[race_registers]`, else
 `standard`. Every register is declared even with no overrides, so a race's and a dialogue's
 register are checked names. A dialogue sets `register` where its speaker's race's is not theirs
-(the human patrons and the town's notables `posh`, Gimmwīc's people `cornish`). English's
+(the town's notables `posh`, Gimmwīc's people `cornish`). English's
 Geordie and Scouse say `you` as "ye", Brummie "yow"; Scouse's "me" for my has no entry, as the
 renderer never inserts "my".
 
@@ -300,7 +300,7 @@ Finnish's registers (the owner's table, 2026-11-20, #1896; #2088):
 
 | Register | Who | Written as |
 |---|---|---|
-| `posh` | the rich: a person of means, a patron, a wizard | kirjakieli, uncompromising |
+| `posh` | the rich: a person of means, a wizard | kirjakieli, uncompromising |
 | `stadi` | commoners (humans, half-elves, half-orcs) | the old Stadin slangi (below) |
 | `pohjalainen` | dwarves, duergar | Ostrobothnian (the inessive keeps its vowel: *sussa*) |
 | `turku` | elves | the Turku dialect |
@@ -367,8 +367,7 @@ Rulings made where the design left room, still in force:
 Owner rulings on the Finnish text (reviews 1–5), each a class of mistake fixed at its root:
 
 - **Terms**: stamina *puhti* ("kestävyys" is resistance); a talent *kyky*; a crystal
-  *kristalli*, never "kide"; a spirit weapon is drawn, "vetää esiin"; the crafter's patron
-  *mesenaatti*; Vigour *Tarmo*. A command of the abilities menu is a verb ("Pura ansa").
+  *kristalli*, never "kide"; a spirit weapon is drawn, "vetää esiin"; Vigour *Tarmo*. A command of the abilities menu is a verb ("Pura ansa").
 - **A named talent is an object in its case** ("Opit Rusahduksen"); a talent's needs are
   infinitives ("olla berserkki"), not "luokka: …" labels.
 - **No "he" after a collective or a single creature** (a party may be "ilves"): such lines are

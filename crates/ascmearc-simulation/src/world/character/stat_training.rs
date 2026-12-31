@@ -149,7 +149,7 @@ impl World {
         self.train_stats_of(StatUse::Spell, None, 1, spell.trained_stats());
     }
 
-    /// The player finished long work made with `stat` (`world/crafting/work.rs`): the
+    /// The player finished long work made with `stat` (`world/turn/work.rs`): the
     /// `crafted` use's rule of that stat, if it has one.
     pub(in crate::world) fn train_craft(&mut self, stat: Stat) {
         let mut only = PerStat::splat(false);

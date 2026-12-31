@@ -788,7 +788,8 @@ fn loot_rolls_an_affixes_tier_evenly_from_the_first_to_the_top() {
     let tiers = u32::try_from(loot::tiers_rolled(c.affixes(), a, 40).len()).expect("few");
     for (draw, tier) in [(0, 1), (tiers - 1, tiers)] {
         let rng = &mut crate::test_support::drawing("tier", &[(total, from), (tiers, draw)]);
-        let got = loot::roll_affix(&c, rng, sword, 40, AffixKind::Prefix, &[]).expect("an affix");
+        let got =
+            loot::roll_affix(&c, rng, sword, (40, true), AffixKind::Prefix, &[]).expect("an affix");
         assert_eq!(
             (got.id.as_str(), u32::from(got.tier)),
             (a.id.as_str(), tier)

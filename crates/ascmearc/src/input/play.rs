@@ -3,7 +3,7 @@
 
 use super::{Ask, Gameplay, InputMode, KeyCommand, Pressed};
 use crate::game::PlayerAction;
-use crate::ui::step_dialogs::{depart_dialog, step_asks};
+use crate::ui::step_dialogs::{depart_dialog, step_dialog};
 use crate::ui::{Aim, AimKind, ScreenAction, ScreenName, quit_dialog};
 use ascmearc_simulation::ability::Ability;
 use ascmearc_simulation::beside::Beside;
@@ -72,9 +72,9 @@ impl Gameplay<'_> {
             // What a step asks first, a run's first step asks too: the dialog's answer is a plain
             // step; with nothing to ask, the step or the run. A held key stops there (repeats
             // never open the dialog).
-            KeyCommand::Move(dir) | KeyCommand::Run(dir) => match step_asks(&view, dir) {
+            KeyCommand::Move(dir) | KeyCommand::Run(dir) => match step_dialog(&view, dir) {
                 Some(_) if repeat => return Some((InputMode::Normal, None)),
-                Some(screen) => return open(screen),
+                Some(dialog) => return open(dialog.into()),
                 None if command == KeyCommand::Run(dir) => Action::Run(dir),
                 None => Action::Move(dir),
             },

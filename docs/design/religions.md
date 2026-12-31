@@ -522,7 +522,7 @@ for step 2's PRs.
 | Established | Change |
 |---|---|
 | `spec/07-generation.md` 83: "An altar … is not a god: there is no sacrifice, no conversion, and no wish." | becomes: an altar is a faith's or a dead god's; a dead god's answers the gamble; there is still **no wish**; conversion is professed at a living altar (later); sacrifice stays out (Q12) |
-| `wiki/src/altars-forges-springs.md` 11: "It is not a temple, and not a god you serve." | the same |
+| `wiki/src/altars-springs.md` 11: "It is not a temple, and not a god you serve." | the same |
 | `wiki/src/prayer.md` 66: "The game never names them." | the game names the player's faith and its god by that faith's name; it never names what another faith's god "really" is |
 | The priest "a servant of a god"; the paladin's "holy order"; "Ask your god's favour" | unchanged in text; "a god" and "your god" become the faith's, said by its name where a line is rewritten |
 | The dark face answers Callous or worse of any priest | the Dark (and the four) answer their own; a Callous Mynster priest is estranged (step 2 decides whether estranged means unheard or dark-answered: §9.1) |

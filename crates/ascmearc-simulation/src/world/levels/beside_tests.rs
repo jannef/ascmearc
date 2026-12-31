@@ -214,7 +214,7 @@ fn walls_that_break_are_what_dig_acts_on() {
     // Rock west, a wall of timber east, the map's edge south.
     let mut w = scene("#####\n#...#\n##@T#\n#####")
         .legend('T', "terrain = \"timber_wall\"")
-        .character("dwarf,craftsperson")
+        .character("dwarf,warrior")
         .world();
     let (player, pick) = (w.state.player, object(&w, "pick_axe"));
     outfit(&mut w, player, [Stack::new(pick, 1)]);
@@ -225,7 +225,5 @@ fn walls_that_break_are_what_dig_acts_on() {
 #[test]
 fn kick_and_the_unaimed_are_not_beside() {
     let w = world("thief");
-    let content = w.content().clone();
-    assert_eq!(Beside::Use(Ability::Salvage).target(&content), None);
     assert_eq!(w.perception().ways(Beside::Use(Ability::Heel)), None);
 }

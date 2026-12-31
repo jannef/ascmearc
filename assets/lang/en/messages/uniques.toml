@@ -23,7 +23,7 @@ hexes_spread = "Your hexes spread from {who:the} to everyone near!"
 hail_falls = "Hail hammers down!"
 # A spell cast or a scroll read in a unique's silence (Swīge; `world/magic/hush.rs`), refused.
 hushed = "No word will come in this silence."
-# A craft refused on a unique: Temper, Whittle, setting a gem in it, taking it apart.
+# Setting a gem in a unique, refused.
 no_craft = "It is unique: no craft of yours will change it."
 
 # An Oath pays what its wielder's stamina is short in hit points (the Oath;

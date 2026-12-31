@@ -442,14 +442,13 @@ impl TalentEffect {
     }
 
     /// Whether it is handed down once as it is taken (`world/character/heirloom.rs`): Family wealth's gold
-    /// and gems, Father's sword's heirloom, a trade's skill and tools.
+    /// and gems, Father's sword's heirloom.
     pub fn is_handed_down(&self) -> bool {
         matches!(
             self,
             TalentEffect::Fortune(FortuneEffect::StartingGold { .. })
                 | TalentEffect::Fortune(FortuneEffect::StartingGems { .. })
                 | TalentEffect::Fortune(FortuneEffect::Heirloom { .. })
-                | TalentEffect::Craft(CraftEffect::Trade { .. })
         )
     }
 
@@ -475,7 +474,6 @@ impl TalentEffect {
                     | TalentEffect::Fortune(FortuneEffect::StartingGold { .. })
                     | TalentEffect::Fortune(FortuneEffect::StartingGems { .. })
                     | TalentEffect::Fortune(FortuneEffect::Heirloom { .. })
-                    | TalentEffect::Craft(CraftEffect::Trade { .. })
                     | TalentEffect::Movement(MovementEffect::TerrainAs { .. })
                     | TalentEffect::Senses(SensesEffect::Scent { .. })
                     | TalentEffect::Senses(SensesEffect::NightSight { .. })
@@ -539,12 +537,6 @@ impl TalentEffect {
                 to_hit: 0,
                 protection: 0,
             }) => Err("`ally_mod`: `to_hit` or `protection` is not 0".into()),
-            TalentEffect::Craft(CraftEffect::MakersMark { worth_percent: 0 }) => {
-                Err("`makers_mark`: `worth_percent` is 0".into())
-            }
-            TalentEffect::Craft(CraftEffect::CraftTimePercent { value: 0 }) => {
-                Err("`craft_time_percent`: `value` is 0".into())
-            }
             TalentEffect::Faith(FaithEffect::PrayerPrice { percent })
                 if !(1..=100).contains(percent) =>
             {
@@ -735,9 +727,6 @@ pub enum Need {
     /// Not of this race, by id (`not_race`: Surrender to hunger is not for a ratfolk, who craves
     /// already).
     NotRace(String),
-    /// Not of a race whose people all have this skill (`skills` in `races.toml`: a dwarf's
-    /// Metalcraft): a Crafts trade is never one the race teaches everyone.
-    RaceLacks(SkillId),
     /// Eyes: the race's vision profile, any one of these ids.
     Eyes(Vec<String>),
     /// A class, by id.
@@ -812,12 +801,6 @@ impl Need {
                 "ability",
                 content.ability_phrase(crate::ability::Ability::Class(*active)),
             ),
-            Need::RaceLacks(skill) => {
-                let races = (content.races().teaching(*skill))
-                    .map(|r| each(content.race_phrase(&r.id)))
-                    .collect();
-                Msg::new(msg::character::TALENT_NEEDS_NOT_RACE).role("races", Arg::List(races))
-            }
             Need::Eyes(ids) => {
                 let names = (ids.iter())
                     .map(|id| match content.vision(id) {
@@ -916,8 +899,6 @@ pub struct Needs {
     pub race: Vec<String>,
     /// A race the character must not be (`not_race`).
     pub not_race: Option<String>,
-    /// A skill the race must not teach everyone (`race_lacks`); left out when no race does.
-    pub race_lacks: Option<SkillId>,
     /// The race's vision profiles, any one of which will do; empty asks nothing.
     pub eyes: Vec<String>,
     pub class: Option<String>,
@@ -958,7 +939,6 @@ impl Needs {
         let level = (self.level > 0).then_some(Need::Level(self.level));
         let race = (!self.race.is_empty()).then(|| Need::Race(self.race.clone()));
         let not_race = self.not_race.clone().map(Need::NotRace);
-        let race_lacks = self.race_lacks.map(Need::RaceLacks);
         let eyes = (!self.eyes.is_empty()).then(|| Need::Eyes(self.eyes.clone()));
         let class = self.class.clone().map(Need::Class);
         let active = self.active.map(Need::Active);
@@ -978,7 +958,6 @@ impl Needs {
             .chain(level)
             .chain(race)
             .chain(not_race)
-            .chain(race_lacks)
             .chain(eyes)
             .chain(class)
             .chain(animal)
@@ -1070,18 +1049,9 @@ pub struct TalentBook {
     pub trees: Table<TreeDef>,
     pub systems: Table<SystemDef>,
     pub(super) list: Table<TalentDef>,
-    /// What a maker's mark adds to an item's worth, in percent (the most a `makers_mark` effect
-    /// says; 0 with none).
-    mark_percent: u32,
 }
 
 impl TalentBook {
-    /// What a marked item is worth more, in percent (Maker's mark's `worth_percent`, the most
-    /// any talent says; `Worked::value`).
-    pub fn mark_percent(&self) -> u32 {
-        self.mark_percent
-    }
-
     pub fn get(&self, id: TalentId) -> &TalentDef {
         self.list.at(id)
     }
@@ -1285,8 +1255,6 @@ struct NeedsSpec {
     /// A race the character must not be.
     #[serde(default, deserialize_with = "Ref::<super::RaceDef>::name")]
     not_race: Option<String>,
-    /// A skill the race must not teach everyone (a Crafts trade's own).
-    race_lacks: Option<Ref<SkillDef>>,
     /// One vision profile or several, any one of which will do.
     eyes: Option<OneOrMany<Ref<super::VisionProfile>>>,
     #[serde(default, deserialize_with = "Ref::<super::ClassDef>::name")]
@@ -1366,9 +1334,6 @@ fn resolve_needs(spec: NeedsSpec, content: &Content) -> Result<Needs, String> {
         ),
         None => None,
     };
-    // A skill no race teaches everyone asks nothing: the need is left out, and so are its words.
-    let race_lacks = (spec.race_lacks.map(|s| s.id()))
-        .filter(|&id| content.races().teaching(id).next().is_some());
     let eyes = (spec
         .eyes
         .as_ref()
@@ -1394,7 +1359,6 @@ fn resolve_needs(spec: NeedsSpec, content: &Content) -> Result<Needs, String> {
         level: spec.level,
         race,
         not_race: spec.not_race,
-        race_lacks,
         eyes,
         class: spec.class,
         active,
@@ -1458,20 +1422,6 @@ pub(super) fn check_slots(content: &Content) -> Result<(), ContentError> {
                     ));
                 }
                 _ => {}
-            }
-        }
-    }
-    Ok(())
-}
-
-/// Every `trade` effect's tools are kit lines that resolve (objects load after the talents):
-/// the first that does not, in words.
-pub(super) fn check_trades(content: &Content) -> Result<(), ContentError> {
-    for (_, def) in content.talents().iter() {
-        for effect in &def.effects {
-            if let TalentEffect::Craft(CraftEffect::Trade { tools, .. }) = effect {
-                (content.kit_lines(tools))
-                    .map_err(|m| content.talents().list.err(&def.id, format!("`trade`: {m}")))?;
             }
         }
     }
@@ -1561,14 +1511,6 @@ pub(super) fn parse<'a>(
             side: spec.side,
         }]);
     }
-    book.mark_percent = (book.list.iter())
-        .flat_map(|t| &t.effects)
-        .filter_map(|e| match e {
-            TalentEffect::Craft(CraftEffect::MakersMark { worth_percent }) => Some(*worth_percent),
-            _ => None,
-        })
-        .max()
-        .unwrap_or(0);
     Ok(book)
 }
 
@@ -1717,10 +1659,6 @@ mod tests {
             ),
             (&needs(r#"race = "troll""#), "unknown race"),
             (&needs(r#"eyes = "xray""#), "unknown vision profile `xray`"),
-            (
-                &needs(r#"race_lacks = "smithing""#),
-                "unknown skill `smithing`",
-            ),
         ]);
         let text = talent(&format!("effects = [{DODGE}]")).replace("hit_points", "nope");
         refused_by(
@@ -1772,48 +1710,16 @@ mod tests {
                 "unknown status `sniffles`",
             ),
             (r#"{ kind = "kick_die", sides = 0 }"#, "at least 1"),
-            (
-                r#"{ kind = "trade", skill = "smithing", dice = "3d6" }"#,
-                "unknown skill `smithing`",
-            ),
-            (
-                r#"{ kind = "trade", skill = "mining", dice = "3d6", while = "raging" }"#,
-                "is only for an effect the talents' sum reads",
-            ),
         ]);
     }
 
-    /// What loads after the talents (the tools a trade is handed down with, the terrain walked as
-    /// another) is checked at the end of the whole load.
+    /// What loads after the talents (the terrain walked as another) is checked at the end of the
+    /// whole load.
     #[test]
     fn what_loads_after_the_talents_is_checked_too() {
-        let trade = |tool: &str| {
-            let effect = r#"{ kind = "trade", skill = "mining", dice = "3d6", tools = ["#;
-            talent(&format!("effects = [{effect}{tool}] }}]"))
-        };
-        let good = r#""piece*3", { wield = "pick_axe" }, "gem:garnet:uncut|gem:zircon:uncut""#;
-        let path = "data/talents/x.toml";
         let bog = r#"effects = [{ kind = "terrain_as", terrains = ["bog"], like = "floor" }]"#;
-        assert!(scene("").file(path, &trade(good)).load().is_ok());
-        refused_files(&[
-            (path, trade("\"spork\""), "unknown object `spork`"),
-            (path, trade("\"gem:garnet:shiny\""), "no cut"),
-            (path, talent(bog), "unknown terrain `bog`"),
-        ]);
-    }
-
-    /// `race_lacks` names every race whose people all have the skill, and asks nothing where none
-    /// does.
-    #[test]
-    fn a_trade_is_closed_to_the_races_that_teach_it() {
-        let needs = |skill: &str| {
-            let body = format!("needs = {{ race_lacks = \"{skill}\" }}\neffects = [{DODGE}]");
-            let book = read(&[("x.toml", &talent(&body))]).expect("loads");
-            let needs = book.get(book.id("x").expect("x")).needs.iter();
-            needs.map(|n| n.words(&builtin())).collect::<Vec<_>>()
-        };
-        assert_eq!(needs("metalcraft"), ["not to be a dwarf or a duergar"]);
-        assert!(needs("woodcraft").is_empty());
+        let path = "data/talents/x.toml";
+        refused_files(&[(path, talent(bog), "unknown terrain `bog`")]);
     }
 
     #[test]

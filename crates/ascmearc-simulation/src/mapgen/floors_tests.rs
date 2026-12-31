@@ -585,30 +585,21 @@ fn a_floor_has_at_most_one_shop_with_its_keeper_and_caves_none() {
     holds(shops_as_planned, &SWEPT);
 }
 
-/// Ore of its branch's `ores` alone, none on the edge, and none from deeper than its danger (a
-/// hidden cave's veins are richer: `cave.richer`).
-fn veins_of_its_ores(f: &Made) -> Result<(), String> {
-    let rules = CONTENT.mining();
-    let richer = (f.level.rooms.iter())
-        .filter_map(|r| CONTENT.room_effect(r.effect).cave)
-        .map(|c| u32::from(c.richer));
-    let danger = CONTENT.floor_danger(&f.level.id, 0) + richer.max().unwrap_or(0);
-    let wrong = |p: Pos, metal| {
-        let row = (rules.finds.iter()).find(|row| row.what == crate::content::Mined::Ore(metal));
-        (f.plan.ores.as_ref()).is_some_and(|ores| !ores.contains(&metal))
-            || row.is_none_or(|row| row.danger > danger)
-            || p.x == 0
-            || p.y == 0
-            || p.x == f.level.terrain.width() - 1
-            || p.y == f.level.terrain.height() - 1
+/// A wall is cracked only where a hidden cave is, and never on the edge (`hidden_cave.rs`).
+fn cracks_at_hidden_caves(f: &Made) -> Result<(), String> {
+    let cracked = CONTENT.terrain_id("cracked_wall");
+    let hidden = (f.level.rooms.iter()).any(|r| CONTENT.room_effect(r.effect).cave.is_some());
+    let edge = |p: Pos| {
+        let (w, h) = (f.level.terrain.width(), f.level.terrain.height());
+        p.x == 0 || p.y == 0 || p.x == w - 1 || p.y == h - 1
     };
-    let veins = (f.level.terrain.iter()).filter_map(|(p, t)| Some((p, rules.vein_of(*t)?)));
-    none("vein", veins.filter(|(p, metal)| wrong(*p, *metal)))
+    let walls = (f.level.terrain.iter()).filter(|(_, t)| Some(**t) == cracked);
+    none("cracked wall", walls.filter(|(p, _)| !hidden || edge(*p)))
 }
 
 #[test]
-fn veins_are_of_the_branch_s_ores_at_their_dangers() {
-    holds(veins_of_its_ores, &SWEPT);
+fn walls_are_cracked_only_at_hidden_caves() {
+    holds(cracks_at_hidden_caves, &SWEPT);
 }
 
 /// Deep water only in caves (`deep.rs`), a minster's drowned floors, and vaults.
@@ -776,9 +767,9 @@ fn the_floors_swept_have_what_their_rules_are_about() {
         }),
         ("a shop", |f| !f.level.shops.is_empty()),
         ("a locked room", |f| !locked(f).0.is_empty()),
-        ("a vein", |f| {
-            let vein = |t: &TerrainId| CONTENT.mining().vein_of(*t).is_some();
-            f.level.terrain.cells().iter().any(vein)
+        ("a cracked wall", |f| {
+            let cracked = CONTENT.terrain_id("cracked_wall").expect("cracks");
+            f.level.terrain.cells().contains(&cracked)
         }),
         ("deep water in a cave", |f| {
             let deep = CONTENT.terrain_id("deep_water").expect("deep water");
@@ -824,7 +815,7 @@ const RULES: [Rule; 19] = [
     traps_of_its_kinds,
     traps_out_of_the_way,
     shops_as_planned,
-    veins_of_its_ores,
+    cracks_at_hidden_caves,
     deep_only_in_caves,
     key_far_from_its_doors,
 ];

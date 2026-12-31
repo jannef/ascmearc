@@ -7,9 +7,8 @@ and choose a potion. You need no station and no tools, and the flask is free: an
 has bottles. You can brew anywhere.
 
 **You need:**
-- **Skill:** Alchemy. [Witches](class-witch.md) start with it, a
-  [craftsperson](class-craftsperson.md#trades) may take the [Brewster](talents-origins.md#talent-brewster)
-  trade, and a [commoner](class-commoner.md) may have it as their trade (others:
+- **Skill:** Alchemy. [Witches](class-witch.md) start with it, and a
+  [commoner](class-commoner.md) may have it as their trade (others:
   [Which skills you start with](skills.md#which-skills-you-start-with)). No one teaches it.
 - **Stock:** herbs, and for some brews an essence or a flask.
 - **Place:** anywhere, with no tools.

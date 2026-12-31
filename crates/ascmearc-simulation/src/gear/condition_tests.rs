@@ -125,7 +125,7 @@ fn the_kind_is_one_the_material_can_suffer() {
             .min();
         match least {
             Some(least) => assert_eq!(resists.of(harm), least, "{}", m.id),
-            None => assert_eq!(harm, ItemHarm::Work, "{}", m.id),
+            None => assert_eq!(harm, ItemHarm::Wear, "{}", m.id),
         }
         worn[usize::from(least.is_none())] += 1;
     }
@@ -275,7 +275,7 @@ fn a_damaged_weapon_is_weaker_in_a_creatures_hand() {
 
 #[test]
 fn the_loader_refuses_odds_past_1000() {
-    let over = "[default]\ndamaged = 990\nfine = 40\nmarvellous = 8\nmasterwork = 2\n";
+    let over = "most = 3\n[default]\ndamaged = 990\nfine = 40\nmarvellous = 8\nmasterwork = 2\n";
     refused_files(&[("data/gear_condition.toml", over, "1000")]);
 }
 
@@ -283,7 +283,7 @@ fn the_loader_refuses_odds_past_1000() {
 /// level, 5 here.
 #[test]
 fn loot_of_a_plain_level_draws_no_make() {
-    let rows = "[default]\ndamaged = 300\nfine = 0\nmarvellous = 0\nmasterwork = 0\n\
+    let rows = "most = 3\n[default]\ndamaged = 300\nfine = 0\nmarvellous = 0\nmasterwork = 0\n\
                 [[item_level]]\nlevel = 5\nfine = 1000\nmarvellous = 0\nmasterwork = 0\n";
     let content = scene("").file("data/gear_condition.toml", rows).content();
     let sword = of("long_sword", "iron");

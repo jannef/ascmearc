@@ -42,8 +42,6 @@ catch_vigour = "Fresh vigour fills you."
 # `who`: the creature the player's grip caught.
 caught_in_grip = "{who:The} {who:is} caught in your grip."
 choose_talent_first = "You must choose a talent first."
-# `trees`: the talent trees a bonus pick may be of, a list of names.
-choose_talent_of = "You must choose a talent of {trees:or}."
 # What a talent with a choice is chosen for (`Choice::message`), said as a refusal's `choice`.
 choice_element = "an element"
 choice_school = "a school of magic or an element"

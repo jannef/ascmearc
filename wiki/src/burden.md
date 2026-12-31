@@ -27,7 +27,7 @@ examples:
 > [warrior](class-warrior.md), has Strength 14 and Toughness 17. Their limit is
 > 1.5 kg × (2 × 14 + 17) × 1 = **67.5 kg**. They are unburdened up to a third of it, 22.5 kg,
 > burdened up to 45 kg, and strained up to 67.5 kg. Their starting kit (a long sword, a hand axe, a
-> dagger, a crossbow and bolts, a small shield, a leather jerkin, and the rest) weighs 23.4 kg, so
+> dagger, a crossbow and bolts, a small shield, a leather jerkin, and the rest) weighs 23.6 kg, so
 > they start just burdened. Being a dwarf, that costs them nothing until they are strained.
 
 **Everything you carry counts**, including the armour you wear and the weapon in your hand

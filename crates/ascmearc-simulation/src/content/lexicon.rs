@@ -12,7 +12,6 @@
 //! | `material:<id>` | its `name`; a gem's `plural` |
 //! | `part:<id>` | its `name`, its `adjective` ("pommelled") |
 //! | `gem_size:<id>`, `gem_cut:<id>` | the size's and the cut's `name` |
-//! | `stock:<material id>` | the form word a piece of the material is called by ("ingot", "lump") |
 //! | `race:<id>` | its `name` in lower case ("halfling") |
 //! | `altar:<kind>` | an altar kind's `name`, `good`, `unaligned`, `evil`, or `crude` ("hallowed altar", `data/altars.toml`) |
 //! | `faith:<id>` | its `name` as written, a proper name with its own article ("the Mynster"), and its `label` the same |
@@ -114,10 +113,6 @@ impl Lexicon for Content {
             "gem_cut" => {
                 let gems = self.gems();
                 Some(LexWord::new(&gems.cut(gems.cut_id(key)?).name))
-            }
-            "stock" => {
-                let (name, plural, _) = self.stock().form_of(self, self.material_id(key)?)?;
-                Some(named(name, plural))
             }
             "label" => {
                 let def = match key {

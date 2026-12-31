@@ -6,8 +6,7 @@ expression: shown
  You learn Sworn┌─ Abilities ─────────────────────────────────────────── Page 2/2 ─┐
                 │                                                                  │
                 │ Deal with others                                                 │
-                │ > a  Defile VS       15 mana                                     │
-                │   b  Mutter                                                      │
+                │ > a  Mutter                                                      │
                 │                                                                  │
                 │                                                                  │
                 │                                                                  │
@@ -23,11 +22,12 @@ expression: shown
                 │                                                                  │
                 │                                                                  │
                 │                                                                  │
-                │ A minute's dark rite, for the wicked: beside an altar, it leaves │
-                │ the altar old, no god's. Elsewhere, it curses the ground.        │
+                │                                                                  │
+                │ Pray to your god (a cast's time, no mana): your wounds close.    │
+                │ Each answer costs some of your god's regard, and a god asked too │
+                │ often answers with its wrath as well.                            │
                 │                                                                  │
                 │                                                                  │
                 │                                                                  │
-                │                                                                  │
-                │ a-b or Enter use   > < page   Esc close                          │
+                │ a or Enter use   > < page   Esc close                            │
                 └──────────────────────────────────────────────────────────────────┘

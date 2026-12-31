@@ -49,7 +49,7 @@
 //! | Rooms floor or caves on an endless floor | `floor_kind/<level id>` |
 //! | A vault's phases | `vault_phases/<vault id>` |
 //! | Deep water in a cave | `deep_water/<level id>` |
-//! | Ore veins | `veins/<level id>`; a rock chunk's `veins/rock:x,y,z` (`mapgen/fill.rs`) |
+//! | The cracked walls that lead to a hidden cave | `cracks/<level id>` (`mapgen/hidden_cave.rs`) |
 //! | Hidden traps | `traps/<level id>` |
 //! | Secret doors | `secrets/<level id>` |
 //! | Loot: vaults' loot cells and floor loot, then dens' hoards, tempting hoards, and special rooms' own loot, the stream going on (`mapgen::Loot`); each cell, floor, and hoard one fork, its items and its purse on the fork's generators ([`Rng::fork`]) | `loot/<level id>` |
@@ -104,7 +104,6 @@
 //! | Whether food is told stale | `freshness/<object id>/<died>/<hour>` |
 //! | An investment's week | `invest/<week>` |
 //! | An aristocrat's stipend: one fork, its loot roll and its purse apart | `stipend/<level>` |
-//! | A patron's gift | `patron/<taken>` |
 //! | Scroll labels | `identification` |
 //! | Weather, one-liners' order, mutters | keyed draws (`weather::draw`): `weather`, `weather/start`, `line…`, `mutter…` |
 //!
@@ -191,12 +190,6 @@ impl Rng {
     /// has a deep pool (one in six) and where, apart from its map's so no other draw moves.
     pub fn deep_water(run_seed: u64, level: &str) -> Self {
         Self::stream(run_seed, &format!("deep_water/{level}"))
-    }
-
-    /// The ore vein stream of generated level `level` (`mapgen/vein.rs`): whether the floor
-    /// has veins, of what, and where, apart from every other stream so no other draw moves.
-    pub fn veins(run_seed: u64, level: &str) -> Self {
-        Self::stream(run_seed, &format!("veins/{level}"))
     }
 
     /// The stream that hides traps on generated level `level`, apart from its

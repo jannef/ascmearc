@@ -563,13 +563,6 @@ description = { text = "Lähellä näkemäsi vihollinen nukahtaa paikoilleen, ku
 verb = { text = "lyö", of = "b8fdd1" }
 you = { text = "lyöt", of = "d2b8a8" }
 
-[soulglass]
-description = { text = "Hautakylmän säde kohti paikkaa, johon tähtäät: se iskee ensimmäiseen olentoon tiellään, jos osuu, ja minkä se tappaa, se ei jätä ruumista vaan kristallin sen olemuksesta.", of = "1173d3" }
-
-[soulglass.cast]
-verb = { text = "kuihduttaa", of = "a1cf49" }
-you = { text = "kuihdutat", of = "eb701f" }
-
 [spark]
 description = { text = "Rätisevä salama sormistasi kohti paikkaa, johon tähtäät: se iskee ensimmäiseen olentoon tiellään.", of = "539540" }
 

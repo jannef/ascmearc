@@ -49,9 +49,9 @@ fn rework_text(content: &Content, work: Rework) -> String {
     let affixes = content.affixes();
     match work {
         Rework::Temper => format!(
-            "Makes one [improvement](altars-forges-springs.md#forges), {} at most on an item, or \
+            "Makes one [improvement](equipment.md#improvements), {} at most on an item, or \
              mends its damage",
-            content.temper().most
+            content.gear_condition().most
         ),
         Rework::Magic(MagicWork::Kindle) => "Makes a plain item magic, with one affix".into(),
         Rework::Magic(MagicWork::Recast) => {

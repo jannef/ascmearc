@@ -1,5 +1,5 @@
 //! A hidden cave's fields (`mapgen/hidden_cave.rs`): `cave`
-//! (what the placing step lays inside: finds, veins in its walls, fungus, light crystals) and
+//! (what the placing step lays: finds, cracked walls, fungus, light crystals) and
 //! `dwellers` (the dead who wait there: a count and a weighted list of creature types). Such an
 //! effect is `sealed = "dig"`, and no generator draws it for a room: only the hidden cave step
 //! makes one.
@@ -15,11 +15,8 @@ pub struct Cave {
     /// Loot cells per pocket, `[least, most]`: the first pocket's a grade better than the
     /// floor's (magic at least), each further pocket's a grade better again.
     pub finds: [u8; 2],
-    /// Veins of ore started in the walls of each cave, `[least, most]`, besides the one that
-    /// leads to its breach.
-    pub veins: [u8; 2],
-    /// Those veins' ore is drawn this many dangers deeper than the floor's: richer.
-    pub richer: u8,
+    /// Cells of cracked wall that lead to its breach from outside, `[least, most]`.
+    pub cracks: [u8; 2],
     /// Percent of its floor laid as glowing fungus.
     pub fungus: u8,
     /// Light crystals standing at the dead ends of its passages, `[least, most]`.
@@ -28,9 +25,9 @@ pub struct Cave {
 
 impl Cave {
     pub(super) fn check(&self) -> Result<(), String> {
-        let ranges = [self.finds, self.veins, self.crystals];
+        let ranges = [self.finds, self.cracks, self.crystals];
         if ranges.iter().any(|[least, most]| least > most) {
-            Err("cave: `finds`, `veins`, and `crystals` are [least, most]".into())
+            Err("cave: `finds`, `cracks`, and `crystals` are [least, most]".into())
         } else if self.fungus > 100 {
             Err("cave: `fungus` is a percent".into())
         } else {

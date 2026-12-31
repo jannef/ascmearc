@@ -16,10 +16,10 @@ these are [spells](magic.md) (see [Levels](#levels) below). Your class adds
 no [hit points](hit-points.md#hit-points), [mana](mana.md), or skill rolls: those come from your
 [race](races.md) and your stats. You keep your class for good.
 
-The first eleven classes are adventurers. The last four are everyday folk: an
-[aristocrat](class-aristocrat.md), a [commoner](class-commoner.md), a
-[craftsperson](class-craftsperson.md), and a [merchant](class-merchant.md). They were never
-trained for this, and it mostly shows. A new run offers all four.
+The first eleven classes are adventurers. The last three are everyday folk: an
+[aristocrat](class-aristocrat.md), a [commoner](class-commoner.md), and a
+[merchant](class-merchant.md). They were never
+trained for this, and it mostly shows. A new run offers all three.
 
 ## At a glance
 

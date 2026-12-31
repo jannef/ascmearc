@@ -132,9 +132,9 @@ fn creature_table(content: &Content, campaign: Option<&str>) -> String {
     out
 }
 
-/// What each creature does with doors and light, how often it drops a magic item, the colour of
-/// crystal its nature is, and the gear it may spawn with (apart from [`creatures`]). By
-/// name: the shared types, then each campaign's own under its name.
+/// What each creature does with doors and light, how often it drops a magic item, and the gear it
+/// may spawn with (apart from [`creatures`]). By name: the shared types, then each campaign's own
+/// under its name.
 pub(super) fn creature_carries(content: &Content) -> String {
     let mut out = carries_table(content, None);
     for campaign in order::campaigns(content) {
@@ -149,11 +149,11 @@ pub(super) fn creature_carries(content: &Content) -> String {
 /// [`creature_carries`]' table of the types of campaign `campaign` (`None`: the shared types).
 fn carries_table(content: &Content, campaign: Option<&str>) -> String {
     let mut out = String::from(
-        "| Creature | Doors and light | Drops magic | Crystal | Gear |\n\
-         |---|---|:---:|:---:|---|\n",
+        "| Creature | Doors and light | Drops magic | Gear |\n\
+         |---|---|:---:|---|\n",
     );
     let theirs = (listed(content).into_iter()).filter(|(_, c)| c.campaign.as_deref() == campaign);
-    for (id, c) in theirs {
+    for (_, c) in theirs {
         let mut habits = Vec::new();
         if c.traits.has(Trait::OpensDoors) {
             habits.push("opens doors");
@@ -170,13 +170,9 @@ fn carries_table(content: &Content, campaign: Option<&str>) -> String {
             0 => "-".to_string(),
             n => format!("{n}%"),
         };
-        // The colour of crystal its nature is (data/crystals.toml): the first whose tags it
-        // carries.
-        let crystal = (content.crystals().colour_of(content, id))
-            .map_or_else(|| "-".into(), |k| link(Term::Crystal, &k.id, &k.name));
         let _ = writeln!(
             out,
-            "| {} | {habits} | {drops} | {crystal} | {} |",
+            "| {} | {habits} | {drops} | {} |",
             link(Term::Creature, &c.id, &capital(&c.name)),
             gear(content, c)
         );

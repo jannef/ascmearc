@@ -46,8 +46,8 @@ refuse = "Then you're weather, and I deal with weather."
 
 [[quest.taker]]
 npc = "sigeric"
-done = "Two of us gone, and the better one left standing; history so seldom manages it. You shall have your reward, and it shall be worthy of us both. Sit. We begin with spells, and we go on to making."
-reward = { gold = 300, xp = 900, items = ["unique:sigerics_star"], skills = { spellcraft = { start = "1d4", marks = 100, taught = "Sigeric shows you a spell as a made thing, joint by joint, and has you build it after him until it stands.", more = "You learn more of the weaving of spells." }, enchanting = { start = "1d4", marks = 100, taught = "He sets a plain ring in your hand and talks you through persuading it to be something better.", more = "You see more clearly how a thing may be made more than it is." } } }
+done = "Two of us gone, and the better one left standing; history so seldom manages it. You shall have your reward, and it shall be worthy of us both. Sit. We begin with spells, and we go on to the things they are put into."
+reward = { gold = 300, xp = 900, items = ["unique:sigerics_star"], skills = { spellcraft = { start = "1d4", marks = 100, taught = "Sigeric shows you a spell as a made thing, joint by joint, and has you build it after him until it stands.", more = "You learn more of the weaving of spells." }, appraise = { start = "1d4", marks = 100, taught = "He sets a plain ring in your hand and has you turn it until you can say who made it, and what for.", more = "You see more clearly what a thing was made to be." } } }
 parting = "And so we part, as friends and as the two most accomplished people in the march. Unless you had something less graceful in mind."
 betrayed = "How very disappointing. I had thought you had taste. Come, then; let us see what I make of you."
 

@@ -21,7 +21,7 @@ heading on the page gets a numbered anchor (`#burden-1`), which breaks when a he
 above it: give every heading its own words (`## Burden levels` on the Burden page).
 
 Headings are what mdBook's search finds first, so phrase a topic's heading as what a player would
-look for, the question or the action: `## Levelling up`, `## Enchanting an item`, `## Curing a
+look for, the question or the action: `## Levelling up`, `## Setting a gem`, `## Curing a
 disease`, not `## What a level gives` or `## Cures`. Renaming a heading changes its anchor: fix
 every link to it (pages, `xtask/src/wiki/`, this file); `cargo xtask wiki --check-links` finds
 the ones missed.
@@ -38,7 +38,7 @@ table on its page, or grep the built page: `grep -o 'id="status-[a-z-]*"' wiki/b
 | A status effect (Staggered, Winded, Raging, Hasted, …) | `status-list.md#status-ID` | `status-list.md#status-staggered` |
 | A disease | `diseases.md#disease-ID` | `diseases.md#disease-filth-fever` |
 | A skill (Stealth, Open lock, Spot, …) | `skills.md#skill-ID` | `skills.md#skill-open-lock` |
-| A talent | its tree group's page, `talents-GROUP.md#talent-ID` (`origins`: Heritage, Crafts, Racial; `body`: Vigour, Might, Finesse, Grit; `fighting`: Weaponcraft, Guard; `exploring`: Shadow, Wayfarer, Delver; `mind`: Scholar, Spellcraft); a birth sign's gift `horoscope.md#talent-ID`; a class ability `class-CLASS.md#talent-ID` (its first class's table, on that class's page); a profane gift `profane-gifts.md#talent-ID`; a god's gift `piety.md#talent-ID`; a template `races.md#talent-ID` | `talents-body.md#talent-hardy`, `horoscope.md#talent-fleet-footed`, `class-bard.md#talent-phantasm`, `piety.md#talent-rage` |
+| A talent | its tree group's page, `talents-GROUP.md#talent-ID` (`origins`: Heritage, Racial; `body`: Vigour, Might, Finesse, Grit; `fighting`: Weaponcraft, Guard; `exploring`: Shadow, Wayfarer, Delver; `mind`: Scholar, Spellcraft); a birth sign's gift `horoscope.md#talent-ID`; a class ability `class-CLASS.md#talent-ID` (its first class's table, on that class's page); a profane gift `profane-gifts.md#talent-ID`; a god's gift `piety.md#talent-ID`; a template `races.md#talent-ID` | `talents-body.md#talent-hardy`, `horoscope.md#talent-fleet-footed`, `class-bard.md#talent-phantasm`, `piety.md#talent-rage` |
 | An ability in the abilities menu (class abilities, sign actives, spells, skill uses) | `abilities.md#ability-ID` | `abilities.md#ability-lay-on-hands` |
 | A spell | `magic.md#spell-ID` | `magic.md#spell-fireball` |
 | A damage type (fire, slashing, …) | `damage-types.md#damage-ID` | `damage-types.md#damage-fire` |
@@ -98,7 +98,7 @@ above.
 | Light, lit, brightness | `light.md#what-light-is` |
 | Light source, torch, lantern light | `light.md#light-sources` |
 | Your lantern, its hood | `lantern.md`, `lantern.md#the-hood` |
-| A halfling's pipe, smoking it, making and enchanting one | `pipe.md`, `pipe.md#smoking-it`, `pipe.md#making-one`, `pipe.md#enchanting-it` |
+| A halfling's pipe, smoking it, a magic one | `pipe.md`, `pipe.md#smoking-it`, `pipe.md#a-magic-pipe` |
 | Sunlight, sky light | `sun.md#sky-light` |
 | Daylight indoors, light through a door or window | `sun.md#daylight-indoors` |
 | Moonlight, the moon's phases | `sun.md#moonlight`, `sun.md#phases` |
@@ -145,7 +145,6 @@ above.
 | A creature knocking your weapon away | `creature-tricks.md#disarmers` |
 | Digging, wall hardness | `digging.md#digging`, `digging.md#what-breaks-and-what-does-not` |
 | Explosions, blasts | `digging.md#explosions` |
-| Mining, ore, smelting, veins, each dungeon's ores | `mining.md` (a find: `mining.md#mined-ID`, `mining.md#mined-iron`; a vein: `mining.md#vein-ID`, `mining.md#veins`) |
 | Doors; locked, kicked, broken doors | `doors.md`, `doors.md#locked-doors`, `doors.md#kicking-a-door-open`, `doors.md#a-broken-door` |
 | Creatures opening doors | `doors.md#creatures-and-doors` |
 | Keys, skeleton key | `doors.md#keys` |
@@ -163,19 +162,18 @@ above.
 | Hellegeat, a Pit | `pits.md`, `pits.md#how-a-pit-opens`, `pits.md#floors-that-forget` |
 | A Pit's warden, a sealed Pit | `pits.md#the-warden` |
 | Special room | `special-rooms.md` (a room: its row) |
-| Altars: hallowed, unhallowed, crude, old; whose an altar is | `altars-forges-springs.md#altars` |
-| Praying at an altar, a spent altar | `altars-forges-springs.md#praying-at-an-altar` |
-| Your own altar, a home altar | `altars-forges-springs.md#an-altar-of-your-own-faith` |
-| Heresy, apostasy, conversion: praying at the other side's altar | `altars-forges-springs.md#heresy-the-other-sides-altar` |
-| Taking up a faith, the faithless at a living altar | `altars-forges-springs.md#taking-up-a-faith` |
-| An old altar, the gamble | `altars-forges-springs.md#old-altars` |
-| A bargain, struck at an old altar | `altars-forges-springs.md#bargains` |
-| The rite at an altar (Consecrate, Defile leaving an altar old) | `altars-forges-springs.md#the-rite-at-an-altar` |
-| Forge, tempering, Fine, Marvellous, Masterwork, damaged items | `altars-forges-springs.md#forges` |
-| Makeshift anvil, Field forge | `altars-forges-springs.md#the-makeshift-anvil` |
+| Altars: hallowed, unhallowed, crude, old; whose an altar is | `altars-springs.md#altars` |
+| Praying at an altar, a spent altar | `altars-springs.md#praying-at-an-altar` |
+| Your own altar, a home altar | `altars-springs.md#an-altar-of-your-own-faith` |
+| Heresy, apostasy, conversion: praying at the other side's altar | `altars-springs.md#heresy-the-other-sides-altar` |
+| Taking up a faith, the faithless at a living altar | `altars-springs.md#taking-up-a-faith` |
+| An old altar, the gamble | `altars-springs.md#old-altars` |
+| A bargain, struck at an old altar | `altars-springs.md#bargains` |
+| The rite at an altar (Consecrate, Defile leaving an altar old) | `altars-springs.md#the-rite-at-an-altar` |
+| Improvements: Fine, Marvellous, Masterwork | `equipment.md#improvements` |
 | Item damage, corroded, rusted, scorched, withstanding | `materials.md#item-damage` |
 | Protected items, of Proof | `materials.md#protected-items` |
-| Healing spring | `altars-forges-springs.md#healing-springs` |
+| Healing spring | `altars-springs.md#healing-springs` |
 | Trap, hidden trap, known trap | `traps.md#finding-traps` |
 | Disarming | `traps.md#disarming-traps` |
 | Rig, rigging, Rig a trap, a rigged trap | `traps.md#rigging-traps` |
@@ -184,7 +182,7 @@ above.
 | Object, item class | `objects.md#what-an-object-is`, `objects.md#item-classes` |
 | Stack, pile | `objects.md#piles` |
 | Pack, inventory | `objects.md#your-pack` |
-| Material, pieces | `materials.md#materials`, `materials.md#pieces` |
+| Material | `materials.md#materials` |
 | Material drops (stock a body leaves) | `creature-drops.md` |
 | Gem, size and cut | `gems.md`, `gems.md#size-and-cut` |
 | Scroll, reading, unknown scrolls | `scrolls.md`, `scrolls.md#unknown-scrolls` |
@@ -254,14 +252,6 @@ above.
 | Faith, the faith of your people, who may take which | `character.md#your-faith` |
 | Talent, prerequisites | `talents.md`, `talents.md#choices-and-prerequisites` (a talent: its row) |
 | Racial talents | `talents-origins.md#racial-talents` |
-| Trade, Crafts, the tools of the trade (Smith, Wright, Gemcutter, Brewster, Pitman, Wortcunner, Spellwright) | `talents-origins.md#crafts-a-craftspersons-trades` (a trade: its row) |
-| The craftsperson's two trades at creation | `class-craftsperson.md#trades` |
-| Reading an item's make | `crafting.md#reading-an-items-make` |
-| Make do and mend, mending in the field | `crafting.md#mending-in-the-field` |
-| Maker's mark, a marked piece | `class-craftsperson.md#makers-mark` |
-| Master's hand, grades and cuts sooner | `class-craftsperson.md#masters-hand` |
-| Quick hands, every craft in half the time | `class-craftsperson.md#quick-hands` |
-| Waste not, nothing lost in a craftsperson's hands | `class-craftsperson.md#waste-not` |
 | A talent tree (Vigour, Shadow, Delver, …) | its heading, `talents-exploring.md#delver` |
 | Class abilities | `classes.md#levels`, `abilities.md` |
 | The bard, a bard's cap at 30, Jack of all trades | `class-bard.md` |
@@ -278,9 +268,9 @@ above.
 | Where a god's opinion starts; nothing fades with time | `piety.md#where-you-start` |
 | Worship: praying at your own altar with nothing to ask | `piety.md#worship` |
 | Anointed (the paladin's faster piety) | `piety.md#anointed` |
-| Offerings, sacrifice: things laid on your own altar | `altars-forges-springs.md#offerings` |
-| Offences, an offering that insults a god | `altars-forges-springs.md#offences` |
-| The living offered on an altar | `altars-forges-springs.md#the-living` |
+| Offerings, sacrifice: things laid on your own altar | `altars-springs.md#offerings` |
+| Offences, an offering that insults a god | `altars-springs.md#offences` |
+| The living offered on an altar | `altars-springs.md#the-living` |
 | The dark powers' twists (Mutter, Whisper, Invocation, Rite, Pact) | `prayer.md#the-dark-powers-answers` |
 | Defiled ground (Defile cursing the ground) | `cursed-and-hallowed.md#defiled-ground` |
 | Stats (Strength, Dexterity, …), score | `stats.md` (a stat: its row) |
@@ -302,26 +292,15 @@ above.
 | Feinting (a lie in combat, Bluff's use) | `skill-uses.md#feinting` |
 | Intimidating (a threat at one foe) | `skill-uses.md#intimidating` |
 | Treating yourself, binding a wound | `skill-uses.md#treating-yourself` |
-| Fletching, brittle arrows and bolts, a knife | `skill-uses.md#fletching` |
-| Arrowhead, a batch (counted recipe), sling stones, flaming arrows (made) | `handcraft.md#batches-arrowheads-arrows-and-stones` |
+| Fletching, a knife | `skill-uses.md#fletching` |
+| A batch, sling stones, flaming arrows (made), a batch's grade | `crafting.md#batches-of-ammunition`, `crafting.md#how-well-a-batch-comes-out` |
 | Profession, recipe | `skill-uses.md#professions` |
-| Crafting, forging, a recipe, stock to forge from | `crafting.md`, `forging.md#forging-a-weapon` (a recipe: its row, `recipe-ID`) |
-| Hand-made weapons, knapping flint, a bone or flint knife, a club, a staff by hand | `handcraft.md#making-a-weapon-by-hand` |
-| Masterwork (crafted), a crafted item's grade, margin | `crafting.md#how-well-it-comes-out` |
 | Brewing, potion recipes, Alchemy's recipes, a failed brew (murky draught, brewer's blunder) | `recipes-alchemy.md`, `recipes-alchemy.md#how-a-brew-goes` (a recipe: its row, `brew-ID`) |
 | Foraging | `skill-uses.md#foraging` |
 | Looking things over, Merchant's eye (Appraise's use) | `skill-uses.md#looking-things-over` |
-| Crafting, a craft skill, craft points, who works which material, a material's work | `crafting.md`, `crafting.md#which-skill-makes-what` |
-| Salvage, taking an item apart, a gem chipped or shattered | `salvage.md` |
-| Scrap, salvaging small things in batches (coins, arrowheads) | `salvage.md#scrap`, `salvage.md#small-things-and-stacks` |
-| Magic crystal, a crystal's colour, consuming a crystal | `crystals.md`, a colour `crystals.md#crystal-ID` (`crystals.md#crystal-red`), `crystals.md#consuming-a-crystal` |
-| Heart-crystal, soul-fetter (rare materials) | `crystals.md#rare-materials`; what they do: `enchanting.md#the-rare-materials` |
-| Seal (in enchanting) | `enchanting.md#keeping-magic-out-with-seals` |
-| Enchanting, Kindle, Quicken, Unbind, an enchanting recipe | `enchanting.md`, `enchanting.md#enchanting-an-item` |
-| Reach (an enchanter's item level), warped (an enchanting check failed badly) | `enchanting.md#how-strong-the-magic-is`, `enchanting.md#the-check` |
+| Crafting, a craft skill, a recipe | `crafting.md` (a recipe: its row, `recipe-ID`) |
 | Cut, gem cutting, a re-cut, a gem's cut grade | `gem-cutting.md`, `gem-cutting.md#how-well-it-comes-out` |
 | Set, setting a gem in an item, a gem chipped in the setting | `gem-cutting.md#setting-a-gem` |
-| Jewellery, making rings and amulets, a bone amulet | `jewellery.md` |
 | Gather, gathering herbs, the glowing fungus | `herbs.md#gathering` |
 | Herbs (in general) | `herbs.md` |
 | Abilities, the abilities menu | `abilities.md#the-abilities-menu` |
@@ -438,13 +417,12 @@ above.
 | People, townsfolk, chatting, topics, cold greetings (by alignment; a temple by faith) | `npcs.md#chatting` |
 | Services (cure, mending, identification, freedom from a curse, training) | `npcs.md#services` |
 | Alberich (teaches Mining) | `npcs.md#alberich` |
-| Eadric the smith (teaches Metalcraft) | `npcs.md#eadric-the-smith` |
+| Eadric the smith | `npcs.md#eadric-the-smith` |
 | Ceolred, the smith's apprentice (explains the materials) | `npcs.md#ceolred-the-smiths-apprentice` |
 | Goodwill (a town's, cheaper services) | `npcs.md#goodwill` |
 | The aristocrat's stipend, their servant in Cēaptūn | `class-aristocrat.md#stipend` |
 | Investing, a stake with Factor Wulfrun in Cēaptūn | `shops.md#investing` |
 | Invest, the merchant's investing | `class-merchant.md#invest` |
-| The craftsperson's patron, a commission | `patron.md`, `patron.md#what-does-the-patron-want` |
 | The pedlar's offer, his wares | `npcs.md#the-pedlars-offer` |
 | Quest, quest log | `quests.md`, `quests.md#the-quest-log` |
 | Why you came (the errand), the ducal ring, the last duke, Heretogaburg | `ascmearc.md#leaving-the-march` |

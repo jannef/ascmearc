@@ -33,11 +33,9 @@
 # only the rules of the stats the cast spell's `[spell.scales]` name (damage's, else
 # Intelligence; reach's; duration's), `resisted` (a check won against a disease, a creature's
 # rider, aura, or drain, fear) only the rule of the stat the check was made with, and `crafted`
-# (long craft work done to its end) only the rule of the stat the work is made with: its check's
-# (stock.toml's and recipes.toml's professions: Strength for metal, Dexterity for wood, bone, hide,
-# sinew, stone, resin, and gems, Intelligence for a brew, Willpower for enchanting; Temper Strength,
-# Whittle Dexterity, a rig Dexterity, Make do and mend its material's, making out a scroll
-# Intelligence, a field forge Strength). The chances are first guesses.
+# (long craft work done to its end, a recipe's only if it used something up) only the rule of the stat the work is made with: its check's
+# (recipes.toml's professions: Dexterity for ammunition and gems, Intelligence for a brew; a rig
+# Dexterity, making out a scroll Intelligence). The chances are first guesses.
 
 [training]
 price_base = 20
@@ -47,7 +45,7 @@ odds_power = 3
 quarter = 4
 drop_share = 2
 
-# Strength: carrying, fighting, digging, kicking, working metal, struggling, resisting, wading,
+# Strength: carrying, fighting, digging, kicking, struggling, resisting, wading,
 # hauling.
 [[training.use]]
 stat = "strength"
@@ -78,11 +76,6 @@ chance = 10
 stat = "strength"
 on = "kick"
 chance = 20
-
-[[training.use]]
-stat = "strength"
-on = "crafted"
-chance = 40
 
 [[training.use]]
 stat = "strength"
@@ -285,8 +278,8 @@ stat = "intelligence"
 on = "disarmed"
 chance = 20
 
-# Willpower: noticing, enduring, resisting, fighting hungry, spending mana, praying, enchanting,
-# struggling, holding out, casting, consuming a crystal.
+# Willpower: noticing, enduring, resisting, fighting hungry, spending mana, praying,
+# struggling, holding out, casting.
 [[training.use]]
 stat = "willpower"
 on = "spot"
@@ -315,16 +308,6 @@ chance = 30
 [[training.use]]
 stat = "willpower"
 on = "prayed"
-chance = 100
-
-[[training.use]]
-stat = "willpower"
-on = "crafted"
-chance = 40
-
-[[training.use]]
-stat = "willpower"
-on = "consumed"
 chance = 100
 
 [[training.use]]

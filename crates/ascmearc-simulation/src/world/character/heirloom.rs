@@ -1,7 +1,7 @@
 //! What a family hands down (the talents only for character creation):
-//! Family wealth's gold and gems and Father's sword's heirloom weapon (and a Crafts trade's skill
-//! and tools, `trade.rs`), handed out once, as the talent is taken ([`World::hand_down`], from `World::learn`). Their `creation` need keeps them
-//! to the creation picks, so they come while the run is being made, on top of the starting kit.
+//! Family wealth's gold and gems and Father's sword's heirloom weapon, handed out once, as the
+//! talent is taken ([`World::hand_down`], from `World::learn`). Their `creation` need keeps them to
+//! the creation picks, so they come while the run is being made, on top of the starting kit.
 //!
 //! - **Gold** (`starting_gold`): `percent` of the gold coins the character carries then (the
 //!   kit's and the scenario's), at least `at_least` and at most `at_most`, joining their coins.
@@ -25,7 +25,7 @@ use crate::item_parts::ItemPart;
 use crate::magic::loot;
 use crate::object::Stack;
 use crate::rng::Rng;
-use crate::talent::{CraftEffect, FortuneEffect};
+use crate::talent::FortuneEffect;
 use crate::world::World;
 
 impl World {
@@ -74,9 +74,6 @@ impl World {
                         loot::heirloom(&content, &mut rng, object, count, (level, quality));
                     stack.identify();
                     self.wield_heirloom(&content, stack);
-                }
-                TalentEffect::Craft(CraftEffect::Trade { skill, dice, tools }) => {
-                    self.learn_trade(&content, &spec, skill.id(), dice, &tools)
                 }
                 _ => {}
             }

@@ -358,12 +358,6 @@ pub struct RaceDef {
 }
 
 impl RaceDef {
-    /// Whether every one of the race has `skill` (its `skills`, never a chance of
-    /// `optional_skills` nor a human's `class_skill`).
-    pub fn teaches(&self, skill: SkillId) -> bool {
-        self.skills.iter().any(|&(s, _)| s == skill)
-    }
-
     /// The potential in `stat` of a new character of the race: `base` plus the rolled
     /// adjustment `rolled`, kept within the scores' range, then multiplied by
     /// [`RaceDef::potential_percent`], rounded to the nearest (a half up), within the range
@@ -395,11 +389,6 @@ impl Races {
     /// one rule for whatever lists the races to play.
     pub fn offered(&self) -> impl Iterator<Item = &RaceDef> {
         self.list.iter().filter(|r| !r.met)
-    }
-
-    /// The races that teach everyone `skill` ([`RaceDef::teaches`]), in file order.
-    pub fn teaching(&self, skill: SkillId) -> impl Iterator<Item = &RaceDef> {
-        self.list.iter().filter(move |r| r.teaches(skill))
     }
 
     /// Parses `data/races.toml`, naming the visions, sizes, skills, weapon skills, and damage

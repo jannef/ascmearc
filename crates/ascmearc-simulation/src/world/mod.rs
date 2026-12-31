@@ -142,7 +142,7 @@ mod skills;
 // Objects, equipment, and magic items (docs/dev/items.md).
 pub(crate) mod items;
 
-// Crafting, enchanting, and digging (docs/dev/items.md, world.md).
+// Crafting (docs/dev/items.md).
 pub(crate) mod crafting;
 
 // Doors, chests, traps, and special rooms (docs/dev/world.md, items.md).
@@ -163,7 +163,7 @@ pub use allies::companion::{CompanionData, draw as companion_draw, name_for as c
 pub(crate) use allies::familiar::powers as familiar_powers;
 pub use character::alignment::Deed;
 pub use character::creation::{
-    chosen_with_talents, creation_bonus, creation_count, creation_free, parse_talents, pick_text,
+    chosen_with_talents, creation_count, creation_free, parse_talents, pick_text,
 };
 pub use character::experience::{Discovered, Progress};
 pub use character::gifts::Streak;
@@ -175,28 +175,16 @@ pub use combat::attacks::{AttackSource, OwnAttack};
 pub use combat::fight::{Cause, Death};
 pub use combat::free_blow::FreeBlows;
 pub use combat::gather::Gathered;
-pub(crate) use combat::item_damage::protected_in;
 pub use combat::plant::Planted;
 pub use combat::stance_menu::{StanceRefusal, StanceRow};
 pub(crate) use crafting::craft::recipe_rows;
 pub use crafting::craft::{RecipeLack, RecipeRow};
 #[cfg(test)]
 pub(crate) use crafting::craft_make::PlanEn;
-pub use crafting::craft_make::{CraftOption, CraftPlan, CraftStep, CraftStepKind, Grade, grade};
+pub use crafting::craft_make::{CraftOption, CraftPlan, CraftStep, Grade, grade};
 pub(crate) use crafting::craft_make::{craft_plan, craft_steps};
 pub use crafting::cut::{CutBand, cut_band, cut_outcome, cuttable};
-pub use crafting::dig::{MAX_DIG, WORK_SCALE, dig_refusal, dig_work, digs_to_break};
-pub(crate) use crafting::enchant::craft_steps_given;
-pub use crafting::enchant::{EnchantBand, enchant_band, enchant_difficulty};
-pub(crate) use crafting::field_forge::open_ground;
-pub use crafting::make_do::mendable;
-pub(crate) use crafting::make_do::mends_any;
-pub(crate) use crafting::rig::rigged_rows;
-pub use crafting::rig::{RigRow, takes_words};
-pub use crafting::salvage::{chipped, salvage_percent, salvageable};
-pub use crafting::seal::MOST_SEALS;
-pub use crafting::set::{SetBand, set_band, settable};
-pub use crafting::temper::{temperable, whittleable, workable, workable_wood};
+pub use crafting::set::{SetBand, chipped, set_band, settable};
 pub use creatures::parley::Truce;
 pub(crate) use creatures::spawn::Spawner;
 pub use creatures::statue::Statue;
@@ -212,7 +200,10 @@ pub use faith::pray::PrayerState;
 pub(crate) use faith::pray::prayer_title;
 pub(crate) use faith::sacrifice::offerings_lie;
 pub use fixtures::curse::Rising;
+pub use fixtures::dig::{MAX_DIG, WORK_SCALE, dig_refusal, dig_work, digs_to_break};
 pub use fixtures::graveyard::{Departed, Fallen, Graveyard};
+pub(crate) use fixtures::rig::rigged_rows;
+pub use fixtures::rig::{RigRow, takes_words};
 pub use health::form::Underneath;
 pub(crate) use health::form::body_refuses;
 pub(crate) use health::heal::allies_beside;
@@ -418,8 +409,6 @@ pub struct WorldState {
     pub(crate) stipend: classes::stipend::Stipend,
     /// The player's stake with the business partner (`world/classes/invest.rs`).
     pub(crate) fund: classes::invest::Fund,
-    /// A craftsperson's commissions from their patron (`world/crafting/patron.rs`).
-    pub(crate) patron: crafting::patron::Patron,
     /// Sounds the player perceived lately: those like them are no news ([`crate::noise::news`]).
     pub(crate) recent_sounds: Vec<Recent>,
     /// The training random stream: the chances of training marks, apart from
@@ -746,8 +735,8 @@ enum Spent {
     Forage(u32),
     /// Gathering herbs from the glowing fungus beside the player (see [`World::gather`]).
     Gather(skills::gather::Gathering),
-    /// Long work: deciphering, a craft, salvage, a rig (see [`World::work`]).
-    Work(crafting::work::Work),
+    /// Long work: deciphering, a craft, a rig (see [`World::work`]).
+    Work(turn::work::Work),
     /// Taming a beast beside the player (see [`World::tame`]).
     Tame(allies::tame::Taming),
     /// Dev: the clock jumps ahead; nobody acts, then perception is recomputed.
@@ -981,7 +970,6 @@ impl World {
             gifts_received: BTreeSet::new(),
             stipend: classes::stipend::Stipend::default(),
             fund: classes::invest::Fund::default(),
-            patron: crafting::patron::Patron::default(),
             recent_sounds: Vec::new(),
             blood_band: None,
             dummy_told: BTreeSet::new(),
@@ -1496,7 +1484,6 @@ impl World {
             experience: self.state.experience,
             progress: &self.state.progress,
             quests: &self.state.quests,
-            patron: &self.state.patron,
             trader: self.trader_pack(),
             messages: &self.state.messages,
             lore: self.lore(),
@@ -1963,12 +1950,7 @@ impl World {
             Action::Gather(dir) => return self.start_gather(*dir),
             Action::Craft { recipe, picks } => return self.set_to(self.plan_craft(recipe, picks)),
             Action::Decipher { item } => return self.start_decipher(*item),
-            Action::Temper { item } => return self.set_to(self.plan_temper(*item)),
-            Action::Whittle { item } => return self.set_to(self.plan_whittle(*item)),
             Action::MerchantsEye(item) => return self.merchants_eye(*item),
-            Action::MakeDo(item) => return self.set_to(self.plan_make_do(*item)),
-            Action::FieldForge(dir) => return self.set_to(self.plan_field_forge(*dir)),
-            Action::Salvage { item } => return self.set_to(self.plan_salvage(*item)),
             Action::Rig { rig, dir } => return self.set_to(self.plan_rig(rig, *dir)),
             Action::BareRig => {
                 let why = self.may_use(crate::ability::Ability::Rig).err();

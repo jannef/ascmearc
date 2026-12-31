@@ -96,7 +96,7 @@ cannot be found by looking. Sister Hild marks it on your map as you take up her
 [quest](quests.md) **The fen minster**, the one after she has her chalice back.
 
 Every floor is built round one central room, round or square, near the middle of the floor. It
-holds the floor's [altar](altars-forges-springs.md#altars): on the first four floors a hallowed
+holds the floor's [altar](altars-springs.md#altars): on the first four floors a hallowed
 altar of the Mynster, from the fifth down an unhallowed altar of the Dark. Four corridors, three
 cells wide, run straight from it to the north, east, south, and west, almost to the edge of the
 floor.
@@ -145,7 +145,7 @@ cloisters' courts: never in the central room, a corridor, a cloister walk, a sto
 house, or an ossuary. The channel starts on floors with water 30 or more and ends in a deep drain
 from 50.
 
-It never has a [forge](special-rooms.md#room-forge). Its traps are
+Its traps are
 [pits](traps.md#trap-pit), [frost](traps.md#trap-frost), and [alarms](traps.md#trap-alarm). The monks hid their stores well: more of its
 [doors are secret](doors.md#secret-doors) than in the other dungeons. No one trades down there;
 Fennmynster has no [shops](shops.md).
@@ -203,8 +203,7 @@ station, right under where you took the stairs on the floor above. From it, broa
 with [timber](terrain.md#terrain-timber-wall) all along, run out to two to five **lodes**: bands
 of ore through the rock. The same lodes run through every floor, shifted a cell or so each floor
 down. Along each lode the miners dug out a long, uneven chamber, a **stope**, leaving pillars of
-rock standing where it is wide. The rest of the lode is still in the rock, and that is where the
-floor's [ore veins](mining.md#veins) lie: at the ends and sides of the stopes. Narrower cross-cuts
+rock standing where it is wide. The ore itself is long gone. Narrower cross-cuts
 join one lode's stope to the next, small chambers are cut beside the ways, and dead ends show
 where the digging found nothing, now and then with [rubble](terrain.md#terrain-rubble) at the
 face. The way down is at least 30 cells from the shaft. A broad way joins it to the nearest stope,
@@ -321,8 +320,7 @@ of [drow](creatures.md#creature-drow-skeleton) and
 [drow stalkers](creatures.md#creature-drow-stalker-skeleton), and
 [troll zombies](creatures.md#creature-troll-zombie). Some of the dead kept their wits: the [duergar veteran wight](creatures.md#creature-duergar-veteran-wight) and the
 [drow priestess wight](creatures.md#creature-drow-priestess-wight).
-Secret doors and [chests](chests.md) are commoner than elsewhere, and its rock gives only silver
-and gold for ore, so a [miner](mining.md) finds [gems](gems.md) more often. The eleventh floor's
+Secret doors and [chests](chests.md) are commoner than elsewhere. The eleventh floor's
 stairs down lead to [Gimmwīc](ascmearc.md#gimmwīc), the deep gnomes' town.
 
 ## Heretogaburg
@@ -410,7 +408,7 @@ place": the stair-cutters' waystation, with a bunk room, a tool store with a
 [pick-axe](digging.md) and a mattock, and a hall where two of the way's folk wait by
 Jacca's stone. Read the stone. Behind a [secret door](doors.md#secret-doors) in the hall's wall
 the cutters kept their cache: a [rod](wands-and-rods.md#rods) of digging, a
-[heart-crystal](crystals.md#rare-materials), a sapphire, an emerald, a ruby, and a diamond
+[scroll of ennobling](scrolls.md#scrolls-that-change-an-item), a sapphire, an emerald, a ruby, and a diamond
 ([gems](gems.md)), a rare find, and a chest.
 
 ## Meyn Bew
@@ -431,8 +429,8 @@ fourth, and only the earth's own live there:
 [stone giants](creatures.md#creature-stone-giant), [hill trolls](creatures.md#creature-hill-troll),
 and [korreds](creatures.md#creature-korred). Hill trolls keep to the first two floors, basilisks to
 the first three, greater earth elementals and stone giants to the last two, and korreds to the
-fourth. It has traps (pits, lightning, and frost),
-no shops, and no ore.
+fourth. It has traps (pits, lightning, and frost)
+and no shops.
 
 At the bottom, the fourth floor holds the **crystal hollow**, where the
 [crystal guardian](creatures.md#creature-crystal-guardian) waits for you to lure it home.

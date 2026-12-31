@@ -603,27 +603,6 @@ fn walking_into_what_offers_an_action_as_text() {
     }
 }
 
-/// A step into an anvil asks nothing. The forge's craftsperson, trained in Metalcraft, is
-/// shown its screen; a thief, untrained, is told what it takes.
-#[test]
-fn walking_into_an_anvil_as_text() {
-    let content = crate::test_support::CONTENT.clone();
-    for (name, character) in [
-        ("anvil-opens-metalcraft", None),
-        ("anvil-untrained", Some("human,thief")),
-    ] {
-        let case = Case {
-            name,
-            scenario: "forge",
-            character,
-            actions: "move:E",
-            keys: Some("Up"),
-            ..BASE
-        };
-        check_with(&case, content.clone());
-    }
-}
-
 /// A fixture's martial stance, `zephyr`, with a style fought with `weapons` (a TOML list) if any,
 /// and the talent that teaches it (no shipped content has one yet).
 fn with_zephyr(weapons: Option<&str>) -> Arc<Content> {

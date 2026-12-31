@@ -98,18 +98,9 @@ forage = 1000
 # Herbalism): a gather takes herbs.toml's `seconds` (5 minutes), a turn of this after another.
 gather = 1000
 
-# A turn of working an item at a forge's anvil (the Temper ability): an
-# attempt takes `seconds` (data/rules/temper.toml), a turn of this after another.
-temper = 1000
-# A turn of whittling a wooden item with a knife (the Whittle ability): an attempt takes
-# rules/temper.toml's `seconds`, a turn of this after another.
-whittle = 1000
-# A turn of making a recipe (a profession's: the forge's swords, docs/dev/items.md): the work
-# takes the recipe's `seconds`, a turn of this after another.
+# A turn of making a recipe (a profession's: a brew, arrows, a gem's cut; docs/dev/items.md) or of
+# rigging a trap: the work takes its `seconds`, a turn of this after another.
 craft = 1000
-# A turn of salvaging an item for its materials (the Salvage ability): an attempt takes
-# rules/salvage.toml's `seconds`, a turn of this after another.
-salvage = 1000
 # Trying to disarm a trap you know of next to you (the Disarm ability):
 # careful work, whether it comes off, fails, or sets the trap off.
 disarm = 2000

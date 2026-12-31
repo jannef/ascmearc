@@ -1,6 +1,0 @@
-# Material drops of the `ogre` tag (README.toml). The ogres, besides the giant rows.
-
-[[drop]]
-material = "leather"
-count = "1"
-chance = 40

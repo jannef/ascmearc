@@ -40,8 +40,7 @@ creature also gets a [magic](magic-items.md) piece, made as loot is, at the floo
 
 Each piece of arms or armour a creature gets is often worn out and now and then finer than most.
 It may be **damaged**, a point worse than a plain one, or **Fine**, **Marvellous**, or
-**Masterwork**, with one, two, or three improvements in what an improvement can better, as if
-worked at a [forge](altars-forges-springs.md#forges) (each counts as one attempt made on it). A
+**Masterwork**, with one, two, or three [improvements](equipment.md#improvements). A
 damaged piece is called by what wore it out: *rusted* iron and steel, *corroded* bronze, silver,
 and other metals, and plainly *damaged* wood, leather, and cloth. The creature fights with it as
 it is, and it falls as it is. A stack of several (thrown weapons, ammunition), rings and amulets,

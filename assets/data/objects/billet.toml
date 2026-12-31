@@ -1,0 +1,12 @@
+# A billet of wood: what arrows and bolts are made of and a rig's stakes are cut from; a broken
+# door leaves some.
+[[object]]
+id = "billet"
+name = "wood billet"
+glyph = ","
+fg = "#9c6b3c"
+class = "materials"
+materials = ["wood"]
+weight = 200
+value = 1
+stackable = true

@@ -1,5 +1,5 @@
 //! Class abilities: the level tables of the everyday folk
-//! (aristocrat, commoner, craftsperson, merchant) give their talents as the levels come and at
+//! (aristocrat, commoner, merchant) give their talents as the levels come and at
 //! creation; every class gets the same picks to level 60; and each ability
 //! changes the one rule it names.
 
@@ -404,7 +404,7 @@ fn every_class_gets_the_same_picks_to_level_sixty() {
         run(&mut w, &format!("xp:{more}"));
         assert_eq!(w.player_level(), 60, "{}", class.id);
         let picks: u32 = (w.state.progress.due.iter())
-            .map(|d| u32::from(d.talents) + u32::from(d.bonus) + u32::from(d.free))
+            .map(|d| u32::from(d.talents) + u32::from(d.free))
             .sum();
         seen.entry(picks)
             .or_insert_with(Vec::new)

@@ -38,6 +38,7 @@ hands_full = { text = "Kätesi ovat täynnä: {spell:Nom} tarvitsee vapaan käde
 healing_flows_into = { text = "Parantava voimasi virtaa {who:ill}.", of = "d19377" }
 heightened = { text = "Sanat asettuvat tavaraan {what:nom}: {affix:bare}.", of = "0e2c6e" }
 hex_comes_home = { text = "Kirous palaa sinuun itseesi.", of = "9c7142" }
+holds_all_it_can = { by = "n.number", one = "Siihen ei mahdu enempää.", other = "Niihin ei mahdu enempää.", of = "5f296a" }
 is_status = { by = "who.person", you = "Olet {status:nom}.", other = "{who:Nom} on {status:nom}.", of = "3d7f6e" }
 it_drew_no_breath = { text = "Se ei hengittänyt ennen kaatumistaan, joten se ei nouse.", of = "5189f7" }
 it_has_no_bones = { text = "Sen liha on mädäntynyt, eikä sillä ole luita, joiden varassa nousta.", of = "7c388d" }
@@ -51,13 +52,18 @@ know_the_spell_less_well = { text = "Osaat loitsun huonommin kuin ennen.", of = 
 lack_mana_to_write = { text = "Manasi ei riitä sen kirjoittamiseen.", of = "550dec" }
 learned_spell = { text = "Sanat asettuvat mieleesi: olet oppinut {spell:Acc}.", of = "660807" }
 looks_better = { by = "who.person", you = "Näytät voivan paremmin.", other = "{who:Nom} näyttää voivan paremmin.", of = "6a26ba" }
+made_marvellous = { text = "Tämä on {what:counted_nom}!", of = "a5ba8c" }
+magic_in_it_already = { by = "n.number", one = "Siinä on jo taikaa.", other = "Niissä on jo taikaa.", of = "a9cbfc" }
 make_out_writing = { text = "Saat selvää kirjoituksesta: {what:counted_nom}.", of = "119012" }
 mana_full = { text = "Manasi on jo täynnä.", of = "a4773b" }
 means_no_harm = { text = "{who:Nom} ei tarkoita sinulle pahaa.", of = "718797" }
+must_know_first = { by = "n.number", one = "Sinun on ensin tiedettävä, mitä siihen on sidottu.", other = "Sinun on ensin tiedettävä, mitä niihin on sidottu.", of = "fa381a" }
 no_blood_magic = { text = "Et osaa veritaikuutta.", of = "c3fdbc" }
 no_corpse_there = { text = "Siellä ei ole ruumista.", of = "772e2b" }
 no_effect = { text = "Efektiä `{id:bare}` ei ole.", of = "64306f" }
 no_gift_for_magic = { text = "Sinulla ei ole taikuuden lahjaa.", of = "e0a4b9" }
+no_magic_bound = { text = "Sellaiseen ei voi sitoa taikaa.", of = "109d21" }
+no_magic_in_it = { by = "n.number", one = "Siinä ei ole taikaa.", other = "Niissä ei ole taikaa.", of = "313a9b" }
 no_magic_in_you = { text = "Sinussa ei ole taikaa.", of = "3d6837" }
 no_mana_for_rod = { text = "Manasi ei riitä sen käyttämiseen.", of = "fd867f" }
 no_one_here_hurt = { text = "Kukaan täällä ei ole haavoittunut.", of = "0015a8" }
@@ -93,6 +99,8 @@ pit_refused_in_pit = { text = "Lattia täällä kuuluu jo Kuiluun: vierellesi re
 pit_refused_in_pit_seen = { text = "Lattia kohoilee {who:gen} vierellä, ja portti repeää auki!", of = "d842c5" }
 pore_over_writing = { text = "Paneudut kirjoitukseen.", of = "7d3fe4" }
 put_scroll_away = { text = "panet käärön pois", of = "73fb0c" }
+rare_already = { by = "n.number", one = "Se on jo harvinainen.", other = "Ne ovat jo harvinaisia.", of = "c5789c" }
+rare_not_recast = { by = "n.number", one = "Se on harvinainen: sen taikaa ei voi valaa uudelleen.", other = "Ne ovat harvinaisia: niiden taikaa ei voi valaa uudelleen.", of = "3acaef" }
 # A spell's reach, a part of it: `n`, the cells.
 reach_jumps = { text = "hyppyjä {n:bare}", of = "76c0be" }
 reach_length = { text = "pituus {n:bare}", of = "81c3d7" }
@@ -137,6 +145,7 @@ touch_corpse_next_to_you = { text = "Voit koskea vain vieressäsi olevaan ruumii
 touch_next_to_you = { text = "Voit koskea vain vieressäsi olevaan.", of = "13ba79" }
 untrained_decipher = { text = "Et ole harjaantunut kirjoitusten tulkintaan: et ymmärrä, miten loitsu opitaan loitsukirjasta.", of = "7f3beb" }
 vanishes = { by = "who.person", you = "Katoat!", other = "{who:Nom} katoaa!", of = "d5bd46" }
+will_not_take_your_will = { text = "Se ei taivu tahtoosi.", of = "769976" }
 words_add_nothing = { text = "Sanat eivät tuo mitään uutta.", of = "3b222f" }
 words_mend = { text = "Sanat uppoavat sisään, ja vauriot umpeutuvat.", of = "3c37da" }
 words_settle_deeper = { text = "Sanat painuvat syvemmälle.", of = "d39818" }

@@ -1,7 +1,7 @@
-//! A special room's `loot` (a scriptorium's): parsed and checked, and refused when it names
-//! nothing.
+//! A special room's `loot` (a scriptorium's) and `offers`: parsed and checked, and refused when
+//! they name nothing.
 
-use super::{Content, ContentFiles, RoomEffectId, RoomEffects};
+use super::{Content, ContentFiles, Offer, RoomEffectId, RoomEffects};
 
 fn parse(extra: &str) -> Result<RoomEffects, String> {
     let text =
@@ -29,4 +29,22 @@ fn loot_is_checked_and_resolved() {
         "{}",
         e.message
     );
+}
+
+#[test]
+fn an_effect_offers_exactly_one_ability() {
+    let offers = |offers: &str| parse(&format!("feature = \"altar\"\noffers = {offers}"));
+    let ok = offers("{ pray = \"dead_altar\" }").expect("one offer");
+    let one = Some((Offer::Pray, "dead_altar".to_string()));
+    assert_eq!(ok.get(RoomEffectId(0)).offers, one);
+    for (written, why) in [
+        (
+            "{ pray = \"dead_altar\", drink = \"spring\" }",
+            "names one thing",
+        ),
+        ("{ }", "names nothing"),
+    ] {
+        let e = offers(written).unwrap_err();
+        assert!(e.contains(why), "{written}: {e}");
+    }
 }

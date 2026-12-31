@@ -590,7 +590,7 @@ pub struct Trap {
     /// The way a bolt runs from it; `None`: along the longest clear line from it.
     #[serde(default)]
     pub dir: Option<Dir>,
-    /// Rigged by the player (Rig a trap, `world/crafting/rig.rs`): what it kills is
+    /// Rigged by the player (Rig a trap, `world/fixtures/rig.rs`): what it kills is
     /// the player's kill.
     #[serde(default)]
     pub rigged: bool,

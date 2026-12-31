@@ -24,9 +24,6 @@ pub enum FortuneEffect {
     /// Factor Wulfrun, the business partner, invests the gold it puts with her (Invest, the
     /// merchant's: `data/rules/invest.toml`, `world/classes/invest.rs`).
     Invest,
-    /// A patron in town commissions graded work from its trades and advances the stock (Patron:
-    /// `data/rules/patron.toml`, `world/crafting/patron.rs`).
-    Patron,
     /// Loot it finds (what generated levels hold, what creatures drop) rolls magic and rare this
     /// percent more often: their rarity weights (Treasure hunter).
     LootMagicPercent { value: i32 },
@@ -95,8 +92,6 @@ pub struct FortuneMods {
     pub stipend_magic_percent: i32,
     /// The business partner invests for it (Invest, `world/classes/invest.rs`).
     pub invest: bool,
-    /// A patron in town commissions work from it (Patron, `world/crafting/patron.rs`).
-    pub patron: bool,
     /// Percent more often loot it finds rolls magic and rare.
     pub loot_magic_percent: i32,
     /// Percent more gold from quests.
@@ -131,7 +126,6 @@ impl FortuneMods {
                 self.stipend_magic_percent += magic;
             }
             FortuneEffect::Invest => self.invest = true,
-            FortuneEffect::Patron => self.patron = true,
             // Handed out as the talent is taken (`World::take_talent`) or begun as the bargain is
             // struck (`World::strike_bargain`), never read after.
             FortuneEffect::Pursued { .. }

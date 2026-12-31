@@ -12,9 +12,9 @@ opens_to = "door_open"
 toggle_noise = 60
 muffle = 30
 # Kicked in (`k`), it breaks with a chance of the kicker's Strength in 30: the door is gone, its
-# doorway the floor it stood on, and 1 to 3 of its planks lie there, wood billets to work.
+# doorway the floor it stood on, and 1 to 3 of its planks lie there, wood billets.
 sturdiness = 30
-pieces = { material = "wood", count = "1d3" }
+pieces = { object = "billet", count = "1d3" }
 
 # Burnt out, it is gone to the floor it stood on: fire leaves no wood to work.
 [terrain.burn]

@@ -1,14 +1,12 @@
-//! A profession's screen: what its row
-//! in the abilities menu ("Metalcraft…") opens. The recipes the player sees
-//! (`PerceptionView::recipes`), in the one paged list grouped by the result's item class, the
-//! built-in recipes (Temper, Whittle) first under "Work". A row is the recipe's name and
-//! what it takes in words ("a metal weapon or armour, an anvil, about 10 minutes"), never a
-//! difficulty or the odds; one that cannot be made now is greyed with its reason in place of
-//! what it takes ("no anvil beside you"), which the line under the list then gives in full. A
-//! letter on the page, or Enter on the `>` row, makes a recipe that can be made: a built-in one
-//! runs as from its old row (Temper's and Whittle's lists over this screen), a generic one opens
-//! the forging wizard (the arrows too); a greyed one does nothing. The list keys turn the page; Esc closes it. Every key is the
-//! list's own, fixed.
+//! A profession's screen: what its row in the abilities menu ("Woodcraft…") opens. The recipes the
+//! player sees (`PerceptionView::recipes`), in the one paged list grouped by the result's item
+//! class, the built-in recipes (Cut, Set) first under "Work". A row is the recipe's name and what
+//! it takes in words ("a cut gem, about 20 minutes"), never a difficulty or the odds; one that
+//! cannot be made now is greyed with its reason in place of what it takes ("no knife"), which the
+//! line under the list then gives in full. A letter on the page, or Enter on the `>` row, makes a
+//! recipe that can be made: Cut opens its list over this screen, one with a choice the crafting
+//! wizard, any other the dialog; a greyed one does nothing. The list keys turn the page; Esc
+//! closes it. Every key is the list's own, fixed.
 
 use super::TEXT_DIM;
 use super::menu::{ESC_BACK, Panel, Press, truncated};
@@ -40,7 +38,7 @@ struct Entry {
     why: Option<String>,
     /// The built-in action it runs, if it is one.
     uses: Option<RecipeUse>,
-    /// A generic recipe with choices to make: the forging wizard asks them.
+    /// A generic recipe with choices to make: the crafting wizard asks them.
     wizard: bool,
     /// A generic recipe that chooses nothing (a brew) and can be made: the dialog confirms it.
     confirm: bool,
@@ -49,7 +47,7 @@ struct Entry {
 #[derive(Debug)]
 pub struct ProfessionScreen {
     skill: Option<SkillId>,
-    /// The panel's title: "Metalcraft".
+    /// The panel's title: "Woodcraft".
     title: String,
     /// By the result's item class; `None` (the built-in recipes, "Work") first.
     recipes: PagedList<Entry>,
@@ -144,21 +142,16 @@ impl ProfessionScreen {
         }
     }
 
-    /// Makes the recipe of list item `row`, if it can be made now: a built-in one runs its own
-    /// action (Temper's and Whittle's lists ask which item first); a greyed one does nothing.
+    /// Makes the recipe of list item `row`, if it can be made now; a greyed one does nothing.
     fn choose(&self, row: usize) -> ScreenAction {
         let Some(entry) = self.recipes.get(row).filter(|e| e.why.is_none()) else {
             return ScreenAction::Stay;
         };
         match entry.uses {
-            Some(RecipeUse::Temper) => ScreenAction::Open(ScreenName::Temper),
-            Some(RecipeUse::Whittle) => ScreenAction::Open(ScreenName::Whittle),
             Some(RecipeUse::Cut) => ScreenAction::Open(ScreenName::Cut),
             // The wizard's two steps: the item, then the gem (`world/crafting/set.rs`).
             Some(RecipeUse::Set) => ScreenAction::Open(ScreenName::CraftPick(entry.id)),
-            // The item, then a crystal for each the work takes (`world/crafting/enchant.rs`).
-            Some(RecipeUse::Enchant(_)) => ScreenAction::Open(ScreenName::CraftPick(entry.id)),
-            // The forging wizard asks for the picks, then the dialog; a recipe with none to make
+            // The wizard asks for the picks, then the dialog; a recipe with none to make
             // is applied at once, the rules saying what comes of it.
             None if entry.wizard => ScreenAction::Open(ScreenName::CraftPick(entry.id)),
             // A brew chooses nothing: the dialog confirms what it uses.
@@ -215,44 +208,34 @@ mod tests {
     use super::*;
     use ascmearc_simulation::World;
 
-    fn world(scenario: &str) -> World {
-        let content = crate::test_support::CONTENT.clone();
-        // The scenario's craftsperson: the forge's smith, trained in Metalcraft and Woodcraft by
-        // his trades, whose recipes are the trained's alone.
-        World::new(content, scenario, None).expect("world")
-    }
-
     #[test]
-    fn a_built_in_recipe_runs_its_own_action_and_a_greyed_one_nothing() {
-        let world = world("forge");
+    fn a_recipe_opens_its_own_screen_and_a_greyed_one_nothing() {
+        let world = crate::test_support::jeweller();
         let content = world.content().clone();
-        let metal = content.skill_id("metalcraft").expect("metalcraft");
-        let wood = content.skill_id("woodcraft").expect("woodcraft");
-        // Beside the forge's anvil: Temper opens its list over the screen.
-        let mut screen = ProfessionScreen::new(&world.perception(), Some(metal));
-        screen.fit(100, 60);
-        let press = |c| Press::typed(c);
-        assert_eq!(
-            screen.handle(&press('a')),
-            ScreenAction::Open(ScreenName::Temper)
-        );
-        // Woodcraft's rows: the built-in Whittle first, then the hand-made weapons and the
-        // missiles; all greyed without a knife.
-        let mut screen = ProfessionScreen::new(&world.perception(), Some(wood));
+        let jewel = content.skill_id("jewelcraft").expect("jewelcraft");
+        let mut screen = ProfessionScreen::new(&world.perception(), Some(jewel));
         screen.fit(100, 60);
         let names: Vec<&str> = screen.recipes.iter().map(|e| e.name.as_str()).collect();
-        assert_eq!(names[..2], ["Whittle", "Club"]);
-        assert!(names.contains(&"Arrows") && names.contains(&"Crossbow bolts"));
-        assert!(!names.contains(&"Fletch"));
+        assert_eq!(names, ["Cut", "Set"]);
+        assert_eq!(
+            screen.handle(&Press::typed('a')),
+            ScreenAction::Open(ScreenName::Cut)
+        );
+        let set = content.recipes().id("set").expect("set");
+        assert_eq!(
+            screen.handle(&Press::typed('b')),
+            ScreenAction::Open(ScreenName::CraftPick(set))
+        );
+        // A ranger's arrows, with neither knife nor billet carried.
+        let wood = content.skill_id("woodcraft").expect("woodcraft");
+        let ranger = "human,ranger".parse().expect("a character");
+        let world = World::with_character(content, "showcase", None, Some(&ranger)).expect("world");
+        let mut screen = ProfessionScreen::new(&world.perception(), Some(wood));
+        screen.fit(100, 60);
         assert_eq!(
             screen.recipes.get(0).and_then(|e| e.why.as_deref()),
             Some("no knife")
         );
-        assert_eq!(screen.handle(&press('a')), ScreenAction::Stay);
-        // The first profession with no skill named.
-        assert_eq!(
-            ProfessionScreen::new(&world.perception(), None).skill(),
-            Some(metal)
-        );
+        assert_eq!(screen.handle(&Press::typed('a')), ScreenAction::Stay);
     }
 }

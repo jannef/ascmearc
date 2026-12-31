@@ -60,7 +60,7 @@ fn a_broken_seals_file_is_refused() {
 }
 
 #[test]
-fn walls_are_a_solid_terrain_nothing_breaks_with_no_veins_beside_them() {
+fn walls_are_a_solid_terrain_nothing_breaks() {
     let content = builtin();
     let text = edited(DEPTHS, TEMPLATE_END, &depths_with("walls = \"adamant\""));
     let defs = branches(&text).expect("reads");
@@ -81,10 +81,6 @@ fn walls_are_a_solid_terrain_nothing_breaks_with_no_veins_beside_them() {
         ("walls = \"window\"", "nothing breaks or burns"),
         ("walls = \"nothing\"", "unknown terrain `nothing`"),
         (
-            "walls = \"adamant\"\nores = [\"iron\"]",
-            "not both `walls` and `ores`",
-        ),
-        (
             "walls = \"adamant\"\nroom_effects = { favoured = { great_treasury = 10 } }",
             "no sealed room",
         ),
@@ -101,7 +97,7 @@ fn floor(content: &Content, seed: u64, depth: u32) -> LevelTemplate {
 }
 
 #[test]
-fn a_floor_with_walls_is_built_of_them_and_has_no_veins() {
+fn a_floor_with_walls_is_built_of_them_alone() {
     let walls = depths_with("walls = \"adamant\"");
     let content = scene("").edit(DEPTHS, TEMPLATE_END, &walls).content();
     let adamant = content.terrain_id("adamant").expect("adamant");
@@ -111,11 +107,7 @@ fn a_floor_with_walls_is_built_of_them_and_has_no_veins() {
         let level = floor(&content, 1, depth);
         assert!(level.terrain.iter().any(|(_, t)| *t == adamant));
         for (p, &t) in level.terrain.iter() {
-            let id = &content.terrain(t).id;
-            assert!(
-                t != wall && !id.starts_with("vein_"),
-                "{depth}: {id} at {p}"
-            );
+            assert!(t != wall, "{depth}: a wall at {p}");
         }
     }
 }

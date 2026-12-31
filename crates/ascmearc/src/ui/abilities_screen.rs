@@ -500,8 +500,7 @@ mod tests {
             "  b  Throw your voice   at a place you see",
             "Make and mend",
             "  c  Rig a trap         a trap beside you",
-            "  d  Salvage            on something you carry",
-            "a-d or Enter use   Esc close",
+            "a-c or Enter use   Esc close",
         ] {
             assert!(text.contains(expected), "{expected:?} in\n{text}");
         }
@@ -567,11 +566,11 @@ mod tests {
     fn a_tall_list_pages_and_never_covers_the_first_or_last_console_row() {
         let world = thief_after("");
         let screen = AbilitiesScreen::new(&world.perception(), None);
-        // Room for five rows of list only, beside Salvage's description of five lines: the
+        // Room for three rows of list only, beside a description of several lines: the
         // thief's rows make two pages.
-        let lines = drawn(&screen, 80, 18);
+        let lines = drawn(&screen, 80, 16);
         assert!(lines[0].trim().is_empty(), "{lines:?}");
-        assert!(lines[17].trim().is_empty(), "{lines:?}");
+        assert!(lines[15].trim().is_empty(), "{lines:?}");
         assert!(lines.join("\n").contains("Page 1/2"), "{lines:?}");
     }
 
@@ -642,16 +641,16 @@ mod tests {
         };
         assert_eq!(none.handle(&a, &b), ScreenAction::Close);
         let world = thief_after("");
-        let last = Some(Ability::Salvage);
+        let last = Some(Ability::Rig);
         let screen = AbilitiesScreen::new(&world.perception(), last);
         for (cols, rows) in [(48, 12), (30, 8), (5, 3), (0, 0)] {
             assert_eq!(drawn(&screen, cols, rows).len(), rows as usize);
         }
         // A short console pages the list, showing the cursor's page: letters restart on it.
-        let last = Some(Ability::Salvage);
+        let last = Some(Ability::Rig);
         let screen = AbilitiesScreen::new(&world.perception(), last);
         let text = drawn(&screen, 80, 13).join("\n");
-        assert!(text.contains("Page 4/4"), "{text}");
-        assert!(text.contains("> a  Salvage"), "{text}");
+        assert!(text.contains("Page 3/3"), "{text}");
+        assert!(text.contains("> a  Rig a trap"), "{text}");
     }
 }

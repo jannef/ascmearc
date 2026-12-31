@@ -2,14 +2,14 @@
 //! two shops and their goods, the crossroads at its
 //! centre, the town's animals (never a quest's kill), everyone in it at peace with the player, the
 //! Mynster a sanctuary where Sister Hild cures and mends for gold, the people known by their proper
-//! names, Eadric the smith teaching Metalcraft, Godgifu's rumours (never a reveal; the ways they
+//! names, Eadric keeping the smithy, Godgifu's rumours (never a reveal; the ways they
 //! mark are `rumour_tests.rs`), the dev scenario, and a replay.
 
 use crate::content::{DialogueId, ServiceKind, Stance};
 use crate::dump::{self, Layer};
 use crate::perception::CellView;
 use crate::test_support::{
-    QUIET as CONTENT, ask, beside_person, carried, gives, last_text, person, quests_done, quiet,
+    QUIET as CONTENT, ask, beside_person, carried, gives, last_text, person, quiet,
     replays_and_saves, run as act, stand_and_look, texts, topics,
 };
 use crate::world::*;
@@ -375,78 +375,14 @@ fn only_wulfrun_and_gimmwics_gem_dealer_identify() {
     assert_eq!(appraisers, ["Factor Wulfrun", "Kerensa"]);
 }
 
-/// The player's Metalcraft, if trained.
-fn metalcraft(world: &World) -> Option<u16> {
-    let id = CONTENT.skill_id("metalcraft").expect("Metalcraft");
-    world.state().player().skills.value(id)
-}
-
-/// The town, the player untrained in Metalcraft and with `n` gold coins.
-fn at_the_smithy(n: u32) -> World {
-    let mut w = quiet("ceaptun");
-    assert_eq!(metalcraft(&w), None, "the premise");
-    gives(&mut w, "gold_coin", n);
-    w
-}
-
-/// What his teaching costs, undiscounted.
-const TEACHING: u32 = 2000;
-
 #[test]
-fn eadric_keeps_the_smithy_and_offers_to_teach_the_untrained() {
-    let w = at_the_smithy(0);
+fn eadric_keeps_the_smithy() {
+    let w = quiet("ceaptun");
     let eadric = person(&w, "eadric");
     let shop = w.state.current().shops.iter().find(|s| s.keeper == eadric);
     let kind = shop.expect("his shop").kind;
     assert_eq!(CONTENT.shops().get(kind).id, "smithy");
-    let offers = ["forge", "smithing", "mines", "train_metalcraft"];
-    assert_eq!(topics(&w, "eadric"), offers);
-    assert_eq!(price(&w, "eadric", "train_metalcraft"), Some(TEACHING));
-}
-
-#[test]
-fn eadric_paid_trains_the_player_in_metalcraft() {
-    let mut w = at_the_smithy(TEACHING + 100);
-    let time = w.time();
-    ask(&mut w, "eadric", "train_metalcraft");
-    assert_eq!((carried(&w, "gold_coin"), metalcraft(&w)), (100, Some(5)));
-    assert!(texts(&w).contains(&"You pay Eadric 2000 gold.".to_string()));
-    assert!(texts(&w).contains(&"Eadric trains you in metalcraft.".to_string()));
-    assert!(w.time() > time, "a chat's time");
-}
-
-#[test]
-fn eadric_teaches_the_trained_no_more_for_no_time_or_gold() {
-    let mut w = at_the_smithy(TEACHING);
-    crate::test_support::trained(&mut w, "metalcraft", Some(5));
-    assert!(!topics(&w, "eadric").contains(&"train_metalcraft".to_string()));
-    let time = w.time();
-    ask(&mut w, "eadric", "train_metalcraft");
-    let line = last_text(&w);
-    let way = "Eadric says: \"You know yer way";
-    assert!(line.starts_with(way), "{line}");
-    let after = (carried(&w, "gold_coin"), w.time(), metalcraft(&w));
-    assert_eq!(after, (TEACHING, time, Some(5)));
-}
-
-#[test]
-fn the_smith_s_teaching_is_refused_a_coin_short() {
-    let mut w = at_the_smithy(TEACHING - 1);
-    let time = w.time();
-    ask(&mut w, "eadric", "train_metalcraft");
-    assert_eq!(last_text(&w), "You cannot pay.");
-    let after = (carried(&w, "gold_coin"), w.time(), metalcraft(&w));
-    assert_eq!(after, (TEACHING - 1, time, None));
-}
-
-#[test]
-fn the_smith_s_teaching_is_cheaper_with_the_towns_goodwill() {
-    // A quest done for the town takes 5% off, as off the town's other services.
-    let mut w = at_the_smithy(1900);
-    quests_done(&mut w, &["barrow_rats"]);
-    assert_eq!(price(&w, "eadric", "train_metalcraft"), Some(1900));
-    ask(&mut w, "eadric", "train_metalcraft");
-    assert_eq!((carried(&w, "gold_coin"), metalcraft(&w)), (0, Some(5)));
+    assert_eq!(topics(&w, "eadric"), ["forge", "mines"]);
 }
 
 #[test]

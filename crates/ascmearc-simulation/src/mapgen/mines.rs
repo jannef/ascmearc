@@ -14,9 +14,9 @@
 //! 3. The stopes: along each lode, round where the haulage meets it, `worked` percent of its
 //!    length is dug out, the lode's cells open ground (its edge cells now and then left, more
 //!    broken away the more open), and pillars of rock left standing in it where it is three or
-//!    more wide (`place::blocking`). The rest of each lode stays in the rock, where the floor's
-//!    veins lie (`vein.rs`). From the landing round the `>`, where the next shaft is sunk, a drive
-//!    goes to the nearest stope: the way down is through the workings.
+//!    more wide (`place::blocking`). The rest of each lode stays rock. From the landing round the
+//!    `>`, where the next shaft is sunk, a drive goes to the nearest stope: the way down is through
+//!    the workings.
 //! 4. Cross-cuts between neighbouring lodes' stopes; a tunnel from the landing before every vault
 //!    entrance; dead-end headings off the galleries, each ending at its face (rubble on it, now and
 //!    then).
@@ -175,10 +175,6 @@ pub(super) fn build(
     special_rooms(canvas, rng, &mine, up);
     shops(canvas, rng, &mine);
     timber(canvas, rng, &mine, open);
-    // What is left of the lodes in the rock, where the veins lie.
-    canvas.lodes = (canvas.cells())
-        .filter(|q| mine.lode[*q] && canvas.get(*q) == canvas.pal.void)
-        .collect();
     Some(())
 }
 

@@ -13,6 +13,8 @@
 //! - `trained`: only for a character whose class trained this weapon skill or fighting style (its
 //!   fixed ranks, or the set of its choice that was picked): the berserker's great axe goes with
 //!   axes, the thief's second dagger with Twin Blades;
+//! - `trade`: only for a character whose class's `skill_choice` picked this skill: the
+//!   commoner's knife goes with Woodcraft;
 //! - `magic`: a base item made as loot makes it, its rarity rolled (`any`: perhaps magic,
 //!   `magic`: magic or rare, `rare`), unidentified like any other;
 //! - `prefer_trained`: among the alternatives, one of a weapon skill the character trains, if
@@ -28,6 +30,7 @@
 use super::{Content, WeaponSkillId, object};
 use crate::magic::LootGrade;
 use crate::object::Stack;
+use crate::skills::SkillId;
 use serde::de::{self, MapAccess, Visitor};
 use serde::{Deserialize, Deserializer};
 use std::fmt;
@@ -62,6 +65,7 @@ pub struct KitLineSpec {
     /// Placements, `|` between alternatives.
     items: String,
     trained: Option<String>,
+    trade: Option<String>,
     magic: Option<LootGrade>,
     prefer_trained: bool,
     fill: bool,
@@ -75,6 +79,7 @@ struct KitTable {
     wield: Option<String>,
     wear: Option<String>,
     trained: Option<String>,
+    trade: Option<String>,
     magic: Option<LootGrade>,
     #[serde(default)]
     prefer_trained: bool,
@@ -100,6 +105,7 @@ impl<'de> Deserialize<'de> for KitLineSpec {
                     keep: Keep::Carry,
                     items: items.to_string(),
                     trained: None,
+                    trade: None,
                     magic: None,
                     prefer_trained: false,
                     fill: false,
@@ -123,6 +129,7 @@ impl<'de> Deserialize<'de> for KitLineSpec {
                     keep,
                     items,
                     trained: t.trained,
+                    trade: t.trade,
                     magic: t.magic,
                     prefer_trained: t.prefer_trained,
                     fill: t.fill,
@@ -142,6 +149,8 @@ pub struct KitItem {
     pub one_of: Vec<Vec<Stack>>,
     /// Only for a character whose class trained this weapon skill or fighting style.
     pub trained: Option<WeaponSkillId>,
+    /// Only for a character whose class's `skill_choice` picked this skill.
+    pub trade: Option<SkillId>,
     /// A base item made magic as loot is, at least this rare.
     pub magic: Option<LootGrade>,
     /// Among the alternatives, one of a weapon skill in `trained` if there is any.
@@ -151,9 +160,10 @@ pub struct KitItem {
 }
 
 impl KitItem {
-    /// Whether it comes to a character whose class trained `trained`.
-    pub fn applies(&self, trained: &[WeaponSkillId]) -> bool {
+    /// Whether it comes to a character whose class trained `trained` and picked them `trade`.
+    pub fn applies(&self, trained: &[WeaponSkillId], trade: Option<SkillId>) -> bool {
         self.trained.is_none_or(|t| trained.contains(&t))
+            && (self.trade.is_none() || self.trade == trade)
     }
 
     /// Which alternative a character trained in `trained` gets: one draw from `rng` when there
@@ -245,10 +255,10 @@ pub(super) fn resolve_scrolls(
     })
 }
 
+#[cfg(test)]
 impl Content {
-    /// The kit lines `specs` resolved against the content's objects and weapon skills (a
-    /// Crafts trade's tools, `world/crafting/trade.rs`); the loader checked them (`check_trades`).
-    pub fn kit_lines(&self, specs: &[KitLineSpec]) -> Result<Kit, String> {
+    /// The kit lines `specs` resolved against the content's objects and weapon skills.
+    pub(crate) fn kit_lines(&self, specs: &[KitLineSpec]) -> Result<Kit, String> {
         resolve(specs, self)
     }
 }
@@ -269,10 +279,16 @@ pub(super) fn resolve(specs: &[KitLineSpec], content: &Content) -> Result<Kit, S
                     at(format!("`trained`: unknown weapon skill or style `{name}`"))
                 })?),
             };
+        let skill = |name| {
+            let id = content.skill_id(name);
+            id.ok_or_else(|| at(format!("`trade`: unknown skill `{name}`")))
+        };
+        let trade = spec.trade.as_deref().map(skill).transpose()?;
         kit.push(KitItem {
             keep: spec.keep,
             one_of,
             trained,
+            trade,
             magic: spec.magic,
             prefer_trained: spec.prefer_trained,
             fill: spec.fill,
@@ -324,8 +340,8 @@ mod tests {
         assert!(boots.fill && !dagger.fill);
         assert!(preferred.prefer_trained && !stick.prefer_trained);
         let twin = CONTENT.weapon_skills().id("twin_blades").unwrap();
-        assert!(dagger.applies(&[twin]) && !dagger.applies(&[]));
-        assert!(ring.applies(&[]));
+        assert!(dagger.applies(&[twin], None) && !dagger.applies(&[], None));
+        assert!(ring.applies(&[], None));
     }
 
     #[test]

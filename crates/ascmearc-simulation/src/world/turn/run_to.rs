@@ -4,7 +4,7 @@
 //! the client draws ([`PerceptionView::way_to`]).
 //!
 //! The way ends on the cell, or beside it where something stands on it: a closed door, a shut
-//! chest, a creature, a feature that offers something (an anvil). It is found over the cells in
+//! chest, a creature, a feature that offers something (an altar). It is found over the cells in
 //! focus only ([`PerceptionView::focus`]): the whole of a dense level, the 3 × 3 chunks around
 //! the anchor on a chunked one, so its search never holds more than focus however large the
 //! level (`docs/design/continuous-world.md` §6.1).

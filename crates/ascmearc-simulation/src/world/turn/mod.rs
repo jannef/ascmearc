@@ -34,6 +34,8 @@ mod stored_rare;
 pub(in crate::world) mod stride;
 pub(in crate::world) mod terrain;
 mod voice;
+pub(in crate::world) mod work;
+mod work_on;
 cfg_if! {
     if #[cfg(test)] {
         mod anchor_tests;
@@ -53,6 +55,7 @@ cfg_if! {
         mod numbers_tests;
         mod phrase_tests;
         mod rest_close_tests;
+        pub(in crate::world) mod rigged;
         mod room_index_tests;
         mod run_to_tests;
         mod run_tests;
@@ -71,5 +74,6 @@ cfg_if! {
         mod time_tests;
         mod voice_tests;
         mod weather_tests;
+        mod work_tests;
     }
 }

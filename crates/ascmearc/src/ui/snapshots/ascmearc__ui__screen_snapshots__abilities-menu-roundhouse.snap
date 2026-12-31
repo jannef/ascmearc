@@ -7,6 +7,8 @@ expression: shown
 
 
 
+
+
                     ┌─ Abilities ──────────────────────────────────────────────┐
                     │                                                          │
                     │ Strike                                                   │
@@ -15,14 +17,10 @@ expression: shown
                     │   b  Transfixing stare  at a place you see               │
                     │ Ready yourself                                           │
                     │   c  Step of the wind                                    │
-                    │ Make and mend                                            │
-                    │   d  Salvage            on something you carry           │
                     │                                                          │
                     │ A spinning kick (an ability) for two stamina and the     │
                     │ time of one kick: every foe beside you takes a kick.     │
                     │                                                          │
                     │                                                          │
-                    │                                                          │
-                    │                                                          │
-                    │ a-d or Enter use   Esc close                             │
+                    │ a-c or Enter use   Esc close                             │
                     └──────────────────────────────────────────────────────────┘

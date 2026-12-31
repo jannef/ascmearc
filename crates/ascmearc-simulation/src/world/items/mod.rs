@@ -9,7 +9,6 @@ pub(in crate::world) mod loot;
 mod material_drops;
 mod quiver;
 mod siphon;
-mod stock;
 pub(in crate::world) mod untakeable;
 pub(in crate::world) mod wish_dev;
 mod worn;

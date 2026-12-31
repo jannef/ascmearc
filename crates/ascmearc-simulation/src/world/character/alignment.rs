@@ -8,8 +8,8 @@
 //! peaceful creature who talks (`eat.rs`: [`World::ate_corpse`]), eating a profane corpse
 //! (`profane.rs`: [`World::profane_meal`]), crossing a row of the ratfolk craving (`craving.rs`:
 //! [`World::craved`]), and a quest's own shift on
-//! completion (`quest.rs`), consecrating an unholy place (`consecrate.rs`), and consuming a magic crystal (`crystal.rs`). Stealing (`steal.rs`: `World::got_away_with`, a theft that took something)
-//! is a [`Deed::Theft`] too.
+//! completion (`quest.rs`), consecrating an unholy place (`consecrate.rs`). Stealing
+//! (`steal.rs`: `World::got_away_with`, a theft that took something) is a [`Deed::Theft`] too.
 //!
 //! **Readers**: good folk turn cold toward an Evil or Wicked character, evil folk toward a Good
 //! or Saintly one ([`World::scorns`]): a cold greeting in place of their words
@@ -43,7 +43,6 @@ impl Deed {
             Deed::CravingGift => Some(shift.craving_gift),
             Deed::Consecrated => Some(shift.consecrate),
             Deed::Desecrated => Some(shift.desecrate),
-            Deed::ConsumedCrystal => Some(shift.consume_crystal),
             Deed::MadePeace => Some(shift.make_peace),
             Deed::PrayedHoly => Some(shift.prayed_good),
             Deed::PrayedDark => Some(shift.prayed_evil),
@@ -59,7 +58,6 @@ impl Deed {
             | Deed::Crafted
             | Deed::GemCut
             | Deed::GemSet
-            | Deed::Mined
             | Deed::Rigged
             | Deed::OathKill
             | Deed::TwistPassed

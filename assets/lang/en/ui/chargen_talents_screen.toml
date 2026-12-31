@@ -48,9 +48,5 @@ text = "You cannot take {name:bare} yet."
 [title_free]
 text = "Choose your free {names:or} (3 of 4): {left:bare} left"
 
-# When the class gives trades to choose first.
-[title_trade]
-text = "Choose a trade (3 of 4): {left:bare} left"
-
 [title_talents]
 text = "Choose your talents (3 of 4): {left:bare} left"

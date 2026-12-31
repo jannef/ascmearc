@@ -776,7 +776,7 @@ mod tests {
             refused_by(read, &[(format!("{bare}{says}{fine}\n"), want)]);
         }
         // `use:ID` reads a spell or another ability first: an active never takes its id.
-        for id in ["blessing", "rage", "blaze", "vigour", "rig", "field_forge"] {
+        for id in ["blessing", "rage", "blaze", "vigour", "rig"] {
             let err = read(&format!(
                 "[[weapon_ability]]\nid = \"{id}\"\nname = \"X\"\ndescription = \"x\"\n\
                  tags = [\"guard\"]\n\

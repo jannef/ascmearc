@@ -75,11 +75,9 @@ pub struct Animated {
 #[derive(Clone, Copy, Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Drops {
-    /// The chance in percent that a component falls whole; else it breaks into its parts.
+    /// The chance in percent that a component falls whole; else it breaks, its gems alone left
+    /// ([`crate::gem::left_of`]).
     pub intact: u8,
-    /// The percent of a broken part's weight that falls as pieces of its material
-    /// ([`crate::piece::break_up`]).
-    pub pieces: u8,
 }
 
 /// What every animated type is.

@@ -343,7 +343,7 @@ fn the_last_ally_takes_it_in() {
 fn the_last_ally_teaches_spellcraft_and_his_own_skill() {
     let w = handed_in_to_the_maker();
     assert!(trained(&w, "spellcraft").is_some());
-    assert!(trained(&w, "enchanting").is_some(), "the maker's own");
+    assert!(trained(&w, "appraise").is_some(), "the maker's own");
     let before = sided_with_the_maker_and_the_stormcaller_killed();
     let stormcallers = "concentration";
     assert_eq!(trained(&w, stormcallers), trained(&before, stormcallers));
@@ -412,7 +412,7 @@ fn the_giver_teaches_spellcraft_and_his_own_skill() {
         trained(&w, "decipher_script").is_some(),
         "the scholar's own"
     );
-    assert!(trained(&w, "enchanting").is_none(), "the maker's");
+    assert!(trained(&w, "appraise").is_none(), "the maker's");
 }
 
 #[test]
@@ -531,11 +531,11 @@ fn the_betrayed_winners_hoard_drops_where_he_dies() {
 #[test]
 fn the_skills_taught_stay_when_the_winner_is_betrayed_and_killed() {
     let mut w = paid_by_the_maker();
-    let taught = trained(&w, "enchanting");
+    let taught = trained(&w, "appraise");
     assert!(taught.is_some());
     w.apply(&Action::Parting(PartingChoice::Betray));
     kill(&mut w, "maker");
-    assert_eq!(trained(&w, "enchanting"), taught);
+    assert_eq!(trained(&w, "appraise"), taught);
 }
 
 #[test]

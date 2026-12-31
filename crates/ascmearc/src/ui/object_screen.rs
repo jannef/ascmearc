@@ -36,9 +36,6 @@
 //! with the chance in words, and choosing it asks in the one dialog (read it, or not); any other
 //! grimoire is read at once, which says why it teaches nothing.
 //!
-//! The temper screen (the Temper ability beside a forge's anvil) lists
-//! the metal arms and armour the player carries that can be made finer; choosing one tempers it
-//! ([`Action::Temper`]).
 //! The give screen (the Give ability) lists what fits a neck; choosing one
 //! fastens it on the player's kept beast beside them ([`Action::Give`]; with two, input asks
 //! which way first).
@@ -82,16 +79,6 @@ pub enum ObjectList {
     /// What the scroll at this inventory position would change, by its work: choose one to read it
     /// on.
     Rework(usize, Rework),
-    /// The weapons and armour in the pack: choose one to temper at the anvil beside the player.
-    Temper,
-    /// The wooden weapons in the pack: choose one to whittle with a knife (the Whittle ability).
-    Whittle,
-    /// What in the pack, not worn or wielded, has a material a profession works: choose one to
-    /// take apart (the Salvage ability; `world/crafting/salvage.rs`).
-    Salvage,
-    /// What in the pack is damaged, not worn or wielded: choose one to mend in the field (the
-    /// craftsperson's Make do and mend; `world/crafting/make_do.rs`).
-    MakeDo,
     /// The loose gems in the pack that may be cut: choose one to cut (Jewelcraft's Cut recipe;
     /// `world/crafting/cut.rs`).
     Cut,
@@ -123,7 +110,7 @@ struct ListSpec {
     empty: UiText,
     /// Where its rows come from.
     rows: Rows,
-    /// What choosing a stack does, in the footer ("temper"), for a list of one pick; `None` for
+    /// What choosing a stack does, in the footer ("give"), for a list of one pick; `None` for
     /// one that marks stacks (the inventory's drop mode, the pile).
     verb: Option<UiText>,
     /// The action choosing a stack makes, for a list that only acts on it.
@@ -144,16 +131,12 @@ enum Rows {
 
 /// The lists a screen's name opens by itself: all but the identify list, which reads the scroll
 /// chosen on the read list beneath, or the ability used.
-const BY_NAME: [ObjectList; 12] = [
+const BY_NAME: [ObjectList; 8] = [
     ObjectList::Inventory,
     ObjectList::PickUp,
     ObjectList::Throw,
     ObjectList::Eat,
     ObjectList::Read,
-    ObjectList::Temper,
-    ObjectList::Whittle,
-    ObjectList::Salvage,
-    ObjectList::MakeDo,
     ObjectList::Cut,
     ObjectList::Decipher,
     ObjectList::Give,
@@ -225,46 +208,6 @@ impl ObjectList {
                 T::EMPTY_REWORK,
                 ItemList::Rework(work),
                 T::VERB_CHOOSE,
-            ),
-            ObjectList::Temper => acts(
-                |item| Action::Temper { item },
-                list(
-                    ScreenName::Temper,
-                    T::TITLE_TEMPER,
-                    T::EMPTY_TEMPER,
-                    ItemList::Temper,
-                    T::VERB_TEMPER,
-                ),
-            ),
-            ObjectList::Whittle => acts(
-                |item| Action::Whittle { item },
-                list(
-                    ScreenName::Whittle,
-                    T::TITLE_WHITTLE,
-                    T::EMPTY_WHITTLE,
-                    ItemList::Whittle,
-                    T::VERB_WHITTLE,
-                ),
-            ),
-            ObjectList::Salvage => acts(
-                |item| Action::Salvage { item },
-                list(
-                    ScreenName::Salvage,
-                    T::TITLE_SALVAGE,
-                    T::EMPTY_SALVAGE,
-                    ItemList::Salvage,
-                    T::VERB_SALVAGE,
-                ),
-            ),
-            ObjectList::MakeDo => acts(
-                |item| Action::MakeDo(Some(item)),
-                list(
-                    ScreenName::MakeDo,
-                    T::TITLE_MAKE_DO,
-                    T::EMPTY_MAKE_DO,
-                    ItemList::MakeDo,
-                    T::VERB_MEND,
-                ),
             ),
             ObjectList::Cut => list(
                 ScreenName::Cut,
@@ -652,7 +595,7 @@ impl ObjectScreen {
                 None => ScreenAction::Stay,
             },
             (ObjectList::Throw, item) => ScreenAction::Aim(AimKind::Throw(item.position())),
-            // A list that only acts on the stack chosen (Temper, Salvage, Give, ...).
+            // A list that only acts on the stack chosen (Decipher, Give).
             (list, item) => match list.spec().act {
                 Some(act) => ScreenAction::Act(act(item.position())),
                 None => ScreenAction::Stay,

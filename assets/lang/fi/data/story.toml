@@ -74,7 +74,6 @@ light_fingers = { text = "Juoksit torilasten mukana, ja sormesi kevenivät ennen
 bad_company = { text = "Juoksit asioilla väärille ihmisille ja opit, mitkä kukkarot olivat vaivan arvoisia ja mitkä valheet pitivät.", of = "a41d9d" }
 apprentice_smith = { text = "Sinut pantiin oppiin {trade:ill} seitsemäksi vuodeksi, ja palvelit jokaisen niistä.", of = "a4a68b" }
 apprentice_stall = { text = "Hoidit {trade:par} {guardian:gen} puolesta koko nuoruutesi ja opit tinkimään kolmella kielellä ja olemaan valehtelematta yhdelläkään.", of = "37b41a" }
-the_workshop = { text = "Sinut otettiin verstaaseen lakaisijaksi, jäit apulaiseksi ja opit ammatin olan yli katsomalla.", of = "fc8f99" }
 the_counting_house = { text = "Pidit kauppahuoneen kirjoja ja opit, että jokainen tilikirja kertoo kaksi tarinaa.", of = "372cb1" }
 idle_youth = { text = "Vietit nuoruutesi niin kuin hyvien talojen pojat ja tyttäret: metsästäen, pöydän ääressä ja tyhjää tehden.", of = "d59f66" }
 the_woods = { text = "Vietit nuoruudestasi enemmän metsässä kuin sen ulkopuolella, ja se ruokki sinua paremmin kuin talo.", of = "b771b2" }
@@ -179,7 +178,6 @@ the_company_that_never_formed = { text = "Eräs palkkasoturien kapteeni kokosi j
 the_unsung_song = { text = "Halusit laulun, jota kukaan ei ollut vielä laulanut, eikä mikään ollut suurempi kuin Ascmearcin viimeisen herttuan sormus ja se, joka sen sieltä kantaisi.", of = "6c2e7d" }
 the_sick_country = { text = "Vuosien ajan pedot olivat tulleet Ascmearcista alas vääränlaisina, ja vanhat ihmiset sanoivat mädän alkaneen, kun sen viimeinen herttua rikkoi valansa; lähdit etsimään, mitä hänestä oli jäljellä, ja hänen sormuksestaan.", of = "6a64d4" }
 what_a_ring_binds = { text = "Tietäjät sanovat, että sormus, joka sitoi herran valoihinsa, sitoo muitakin asioita, kun hän ei enää kykene niitä pitämään; lähdit ottamaan selvää, mitä asioita.", of = "897981" }
-no_living_hand = { text = "Eräs kultaseppä vuorten takana näytti sinulle piirroksen herttuoiden sormuksesta ja vannoi, ettei mikään elävä käsi saisi tehtyä sen vertaista; lähdit katsomaan, oliko se totta.", of = "6242a3" }
 carried_without_wanting = { text = "Opettajasi sanoi, että asian hallitsee vasta, kun voi pitää kädessään sitä, mitä eniten haluaa, haluamatta sitä; lähdit sen yhden asian perään, jota kohti jokainen ahne käsi rajamaassa kurottaa.", of = "ed8051" }
 the_first_thread = { text = "Olit kuullut, että viimeisen herttuan rikokset pitivät koko rajamaata sairaana ja että hänen sormuksensa oli ensimmäinen lanka, josta vetää. Jonkun piti vetää siitä.", of = "2aea83" }
 no_heir = { text = "Olit kuullut, että Ascmearcin viimeinen herttua piti yhä hallussaan sukunsa sormusta ja ettei hänellä ollut perillistä, jolle jättää se. Se tuntui tuhlaukselta.", of = "e5ce7f" }

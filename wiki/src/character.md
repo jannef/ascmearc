@@ -80,12 +80,12 @@ short-lived ones level quickly. Your race also sets your hit points and mana; yo
 Every new character starts with no faith, priests and paladins too. Only the
 [berserker](class-berserker.md) starts with one: the Howl's, holding its first gift,
 [Rage](rage.md). To take one up, find a
-living [altar](altars-forges-springs.md#altars) of a faith open to you and
+living [altar](altars-springs.md#altars) of a faith open to you and
 [pray](abilities.md#ability-pray) there (see
-[Taking up a faith](altars-forges-springs.md#taking-up-a-faith)). The faith of your people is
+[Taking up a faith](altars-springs.md#taking-up-a-faith)). The faith of your people is
 always open to you, and some peoples have others besides (the table below). Once you have a
 faith, the only way to change it is to turn heretic (see
-[Heresy](altars-forges-springs.md#heresy-the-other-sides-altar)).
+[Heresy](altars-springs.md#heresy-the-other-sides-altar)).
 
 Until you have a faith, no god hears you. Pray away from an altar does nothing and costs
 nothing ("You cannot: you have no god yet."). A priest's or a paladin's powers do not wait for a
@@ -103,7 +103,7 @@ Each people's own faith, and the other churches open to them:
 
 {{#include generated/race-faiths.md}}
 
-The faiths, who answers each, and the kind of its [altars](altars-forges-springs.md#altars):
+The faiths, who answers each, and the kind of its [altars](altars-springs.md#altars):
 a goodly faith's are hallowed, a wicked faith's unhallowed, and a faith of no side's crude. You
 pray only at your own faith's altars.
 

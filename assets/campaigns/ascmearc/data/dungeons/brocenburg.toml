@@ -24,8 +24,6 @@ key = "iron_key"
 # Danger 6 on the first floor to 9 on the fourth: the goblins he hires
 # out to and their chiefs, footpads who ran with him, bats in the broken roof, and the ogres he
 # brings in, which come only out of depth (level 12): that is the point of hiring them.
-# Under the forest: iron and copper in the cellars' rock (data/mining.toml).
-ores = ["iron", "copper"]
 danger = 6
 population = [
     "bat", "goblin", "goblin+archer", "footpad", "goblin+war_chief", "footpad+archer", "ogre",

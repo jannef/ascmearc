@@ -217,7 +217,7 @@ pub enum Modifier {
     /// A label the thing bears, "labelled ZUNBAR": the language's label pattern around the
     /// word.
     Label(Word),
-    /// A material said before the head: "iron scrap", "steel ingot"; with [`Modifier::Made`],
+    /// A material said before the head: "steel dagger"; with [`Modifier::Made`],
     /// a notable material the thing is made with ("gold and ruby amulet").
     Material(Word),
     /// A notable part, by its material and its part: "emerald-pommelled" (`en` writes the

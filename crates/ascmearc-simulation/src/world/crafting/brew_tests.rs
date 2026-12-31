@@ -4,8 +4,7 @@
 //! margin, a failure spending the herbs for a murky draught and a failure by `fumble_by` for a brewer's
 //! blunder, the refusals with no time, the mark, and a replay.
 
-use super::craft_make::make_out_for_test;
-use super::rigged::rig_recipe;
+use super::craft_make::{make_out_for_test, rig_recipe};
 use crate::object::Stack;
 use crate::skills::{SkillId, Trained};
 use crate::test_support::{
@@ -88,7 +87,6 @@ fn a_brew_chooses_nothing_and_its_plan_names_the_potion_truly() {
     // Unknown to the player yet, the potion is still named: the recipe says what it makes.
     assert_eq!(plan.name, "a potion of healing");
     assert_eq!(plan.uses, "2 sprigs of moonwort");
-    assert_eq!(plan.station, None);
     assert_eq!(plan.time, "about 20 minutes");
     assert_eq!(
         view.craft_plan_en(id, &[Some(0)]).err().as_deref(),
@@ -270,7 +268,7 @@ fn every_brew_makes_its_potion_or_flask_and_spends_its_inputs() {
         let id = &r.id;
         let mut w = world(200);
         for input in &r.inputs {
-            let object = content.object(input.object().expect("an object input"));
+            let object = content.object(input.object);
             gives(&mut w, &object.id, input.count);
             knows(&mut w, &object.id);
         }
@@ -292,7 +290,7 @@ fn a_flask_of_fire_spends_an_essence_and_a_bought_flask_of_oil() {
     gives(&mut w, "flask_of_oil", 2);
     gives(&mut w, "essence_of_fire", 1);
     knows(&mut w, "flask_of_oil");
-    rig_recipe(&mut w, "flask_of_fire", &[], 0);
+    rig_recipe(&mut w, "flask_of_fire", 0);
     let start = w.state.time;
     apply(&mut w, "craft:flask_of_fire");
     assert_eq!(w.state.time.since(start).as_seconds(), 1200);
@@ -335,8 +333,7 @@ fn every_essence_a_brew_takes_drops_from_some_creature_and_oil_and_tar_are_sold(
     let skill = content.skill_id("alchemy").expect("alchemy");
     let shops = content.shops();
     let dropped = |object| {
-        (content.creature_defs().iter())
-            .any(|c| (c.drops.iter()).any(|d| d.goods == crate::content::DropGoods::Object(object)))
+        (content.creature_defs().iter()).any(|c| (c.drops.iter()).any(|d| d.object == object))
     };
     let sold = |object| {
         (0..shops.defs().len()).any(|i| {
@@ -347,7 +344,7 @@ fn every_essence_a_brew_takes_drops_from_some_creature_and_oil_and_tar_are_sold(
     let mut essences = false;
     for (_, r) in content.recipes().of(skill) {
         for input in &r.inputs {
-            let object = input.object().expect("an object input");
+            let object = input.object;
             let def = content.object(object);
             if def.id.starts_with("essence_of_") {
                 essences = true;

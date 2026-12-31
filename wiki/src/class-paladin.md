@@ -78,4 +78,4 @@ more (see [Powers of a side](alignment.md#what-it-changes)). Your faith does not
 exactly 0, or below it, they are gone from the menu, and a Holy wrath left on ends within 6 seconds.
 Lean good again and they come back. The spell [Consecrate](magic.md#spell-consecrate), yours at
 level 12, stays known, but it is refused, at no cost, while you do not lean good. It needs no god (see
-[The rite at an altar](altars-forges-springs.md#the-rite-at-an-altar)).
+[The rite at an altar](altars-springs.md#the-rite-at-an-altar)).

@@ -47,15 +47,15 @@ pub enum StatUse {
     Dig,
     /// A kick at a closed door, a chest, or a statue (Athletics' use).
     Kick,
-    /// Long work done to its end, whatever came of it (a recipe made, Temper or Whittle, a gem
-    /// cut or set, an enchanting, a mend, a field forge, a rig, a scroll made out): trains only
-    /// the rule of the stat the work is made with (its check's; `World::train_craft`).
+    /// Long work done to its end, whatever came of it (a recipe made, a gem cut or
+    /// set, a rig, a scroll made out): trains only the rule of the stat the work is made with (its
+    /// check's; `World::train_craft`).
     Crafted,
     /// A struggle against a hold or other bonds, won or not (Strength's and Willpower's both).
     Struggled,
     /// A step through deep water (not over its ice).
     Waded,
-    /// A pick-up that lifts a stack of [`HAUL_GRAMS`] or more (a corpse, a load of ore).
+    /// A pick-up that lifts a stack of [`HAUL_GRAMS`] or more (a corpse).
     Hauled,
     /// An attack on the player that missed because of their Dexterity or Dodge (Dodging's use).
     Dodge,
@@ -139,8 +139,6 @@ pub enum StatUse {
     Cast,
     /// A prayer done at an old altar.
     Prayed,
-    /// A magic crystal consumed (from the Consume list, `e`; `world/crafting/crystal.rs`).
-    Consumed,
     /// A check against a drain of the player's stats made.
     HeldOut,
     /// A chat (asking about a topic takes no time, so it trains nothing).
@@ -260,7 +258,6 @@ impl StatUse {
             StatUse::HungryFight => "a blow of yours that lands while you are Hungry or worse",
             StatUse::Cast => "spending mana on an ability",
             StatUse::Prayed => "praying at an old altar",
-            StatUse::Consumed => "consuming a magic crystal",
             StatUse::HeldOut => "holding out against something that drains your stats",
             StatUse::Chat => "chatting with someone",
             StatUse::Trade => "paying for goods, or selling",

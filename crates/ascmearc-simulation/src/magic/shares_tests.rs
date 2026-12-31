@@ -34,7 +34,8 @@ fn an_affix_is_picked_on_its_weights_band_among_those_that_may_roll() {
         for (id, weight) in open {
             for draw in [from, from + weight - 1] {
                 let rng = &mut drawing("affix pick", &[(total, draw)]);
-                let got = loot::roll_affix(&c, rng, sword, 40, kind, &[]).expect("an affix");
+                let got =
+                    loot::roll_affix(&c, rng, sword, (40, true), kind, &[]).expect("an affix");
                 assert_eq!(got.id, id, "{kind:?} draw {draw} of {total}");
             }
             from += weight;

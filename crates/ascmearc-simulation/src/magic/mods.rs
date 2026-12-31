@@ -305,7 +305,7 @@ impl Mods {
         mods
     }
 
-    /// The part of [`Mods::local`] that is no magic: its material's and an anvil's work.
+    /// The part of [`Mods::local`] that is no magic: its material's and its make's.
     pub(crate) fn crafted(stack: &Stack, content: &Content) -> Mods {
         let mut mods = Mods::default();
         if stack.own_parts().is_some() {
@@ -322,7 +322,7 @@ impl Mods {
         mods
     }
 
-    /// Adds what an anvil's work did to an item of base item `def` (`worked.rs`; its dice are
+    /// Adds the make of an item of base item `def` (`worked.rs`; its dice are
     /// [`Stack::attack`]'s). Its Defence goes where the item gives Defence.
     fn add_worked(&mut self, worked: &Worked, def: &crate::content::ObjectDef) {
         self.values[Effect::ToHit.index()] += worked.count(Aspect::ToHit);
@@ -334,7 +334,7 @@ impl Mods {
             _ => Effect::Armour,
         };
         self.values[defence.index()] += worked.count(Aspect::Defence);
-        // Damaged (a failed attempt, or acid: `world/combat/corrode.rs`), it is a point worse until
+        // Damaged (`world/combat/corrode.rs`), it is a point worse until
         // mended: its Protection if it gives some, else its Defence, else its damage.
         if worked.damaged {
             let worse = if def.protection != 0 {

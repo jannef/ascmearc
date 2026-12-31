@@ -192,7 +192,7 @@ fn untrain(w: &mut World, ids: &[&str]) {
 #[test]
 fn an_alchemist_tells_potions_and_only_potions() {
     let mut w = world("warrior");
-    untrain(&mut w, &["appraise", "alchemy", "enchanting"]);
+    untrain(&mut w, &["appraise", "alchemy"]);
     let (sword, flask) = (carry_sword(&mut w), carry_flask(&mut w));
     let object = w.state.player().inventory[flask].object;
     let before = w.lore().describe(&w.state.player().inventory[flask]);
@@ -223,31 +223,11 @@ fn an_alchemist_tells_potions_and_only_potions() {
 }
 
 #[test]
-fn an_enchanter_tells_magic_and_not_potions() {
-    let mut w = world("warrior");
-    untrain(&mut w, &["appraise", "alchemy", "enchanting"]);
-    let (sword, flask) = (carry_sword(&mut w), carry_flask(&mut w));
-    let object = w.state.player().inventory[flask].object;
-    w.edit_player().skills.add(skill("enchanting"), 200);
-    let now = w.state.time;
-    w.appraise_hours(now, 200 * HOUR);
-    assert!(known(&w, sword), "{:?}", said(&w));
-    assert!(!w.lore().is_identified(object), "a flask is no magic thing");
-    assert!(
-        said(&w)
-            .iter()
-            .any(|m| m.starts_with("You read the magic bound in your long sword")),
-        "{:?}",
-        said(&w)
-    );
-}
-
-#[test]
 fn untrained_nobody_tells_a_potion_or_magic() {
-    // Without Appraise, Alchemy, or Enchanting the hours draw nothing and tell nothing, with
-    // the professions' unknown things carried.
+    // Without Appraise or Alchemy the hours draw nothing and tell nothing, with unknown things
+    // carried.
     let mut w = world("warrior");
-    untrain(&mut w, &["appraise", "alchemy", "enchanting"]);
+    untrain(&mut w, &["appraise", "alchemy"]);
     carry_flask(&mut w);
     carry_sword(&mut w);
     let hash = w.state_hash();

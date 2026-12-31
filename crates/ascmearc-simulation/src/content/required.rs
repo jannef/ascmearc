@@ -24,8 +24,6 @@ pub const FROST_BURST: &str = "frost_burst";
 /// The terrain of a Pit's mouth, and of one sealed (`world/levels/pit.rs`).
 pub const STAIRS_DOWN: &str = "stairs_down";
 pub const RUBBLE: &str = "rubble";
-/// The terrain a field forge makes (`world/crafting/field_forge.rs`).
-pub const MAKESHIFT_ANVIL: &str = "makeshift_anvil";
 /// The object strewn about a den's hoard (`mapgen/den.rs`): required while a room effect is a
 /// teeming den.
 pub const BONES: &str = "bones";
@@ -42,7 +40,6 @@ pub struct RequiredIds {
     pub webbed: Option<StatusId>,
     pub stairs_down: Option<TerrainId>,
     pub rubble: Option<TerrainId>,
-    pub makeshift_anvil: Option<TerrainId>,
     pub bones: Option<ObjectId>,
     pub neck: Option<SlotId>,
 }
@@ -69,10 +66,10 @@ pub(super) fn resolve(content: &Content) -> Result<RequiredIds, ContentError> {
     let dens = (content.room_effects.defs().iter()).any(|r| r.swarm.is_some());
     let portal = content.dungeons().any(|d| d.portal.is_some());
     let status = |id, wanted| need(content.status_id(id), wanted, "data/status/", "status", id);
-    let terrain = |id, wanted| {
+    let terrain = |id| {
         need(
             content.terrain_id(id),
-            wanted,
+            portal,
             "data/terrain/",
             "terrain",
             id,
@@ -93,9 +90,8 @@ pub(super) fn resolve(content: &Content) -> Result<RequiredIds, ContentError> {
         bleeding: status(BLEEDING, true)?,
         poisoned: status(POISONED, true)?,
         webbed: status(WEBBED, true)?,
-        stairs_down: terrain(STAIRS_DOWN, portal)?,
-        rubble: terrain(RUBBLE, portal)?,
-        makeshift_anvil: terrain(MAKESHIFT_ANVIL, true)?,
+        stairs_down: terrain(STAIRS_DOWN)?,
+        rubble: terrain(RUBBLE)?,
         bones: need(
             content.object_id(BONES),
             dens,

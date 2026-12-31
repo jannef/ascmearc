@@ -72,9 +72,9 @@ pub enum Layer {
     /// direction`).
     Abilities,
     /// Not a map: every profession's recipes as its screen lists them for the player
-    /// (`world/crafting/craft.rs`), a `Metalcraft:` line per profession they have, then one a line
-    /// with what each takes and why it cannot be made now (`Temper: a metal weapon or armour, an
-    /// anvil, about 10 minutes (no anvil beside you)`).
+    /// (`world/crafting/craft.rs`), a `Woodcraft:` line per profession they have, then one a line
+    /// with what each takes and why it cannot be made now (`Arrows: a wood billet, a knife, a bow
+    /// ready, about 10 minutes (no knife)`).
     Recipes,
     /// Not a map: the spells the player knows, one a line in menu order with
     /// its tier and what it costs them now (`Frost: tier 2, 14 mana`), then the scrolls they
@@ -134,8 +134,7 @@ pub enum Layer {
     /// (`stat marks St 3, To 1`), each rolled quest's draw with the size of the pool it could
     /// draw from now (`roll verses scroll_of_frost x1 of 4`), what an aristocrat's stipend holds
     /// (`stipend 412 gold: a potion of healing`), the player's stake with the partner
-    /// (`invest 98.24 gold, week 74260, bonus 0 bp`), a craftsperson's commissions from their
-    /// patron (`patron 3 taken, open long_sword`), and the named monsters dead
+    /// (`invest 98.24 gold, week 74260, bonus 0 bp`), and the named monsters dead
     /// (`slain fire_drake`). **Dev-only.**
     Progress,
     /// The level's special rooms (ground truth): the terrain, with the

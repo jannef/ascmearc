@@ -337,13 +337,19 @@ mod tests {
         let mut screen = MagicScreen::new(&world.perception());
         let text = drawn(&screen, 80, 8);
         let has = |text: &[String], needle: &str| text.iter().any(|l| l.contains(needle));
-        assert!(has(&text, "Mana ") && !has(&text, "Soulglass"), "{text:#?}");
+        assert!(
+            has(&text, "Mana ") && !has(&text, "Grave spear"),
+            "{text:#?}"
+        );
         assert!(has(&text, "↑↓ scroll"));
         for _ in 0..60 {
             assert_eq!(screen.handle(&Press::nav(Nav::Down)), ScreenAction::Stay);
         }
         let text = drawn(&screen, 80, 8);
-        assert!(has(&text, "Soulglass") && !has(&text, "Mana "), "{text:#?}");
+        assert!(
+            has(&text, "Grave spear") && !has(&text, "Mana "),
+            "{text:#?}"
+        );
         assert_eq!(screen.handle(&Press::nav(Nav::Back)), ScreenAction::Close);
         assert_eq!(screen.handle(&Press::nav(Nav::Enter)), ScreenAction::Close);
         // In tiny consoles it draws without a panic.

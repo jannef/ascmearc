@@ -94,5 +94,5 @@ Only one shop stocks gems: Kerensa's Stones, the gem dealer in Gimmwīc. Some of
 [new goods](shops.md#new-goods) are gems, and the higher their item level, the larger and finer
 they tend to be.
 
-See also: [Gem cutting](gem-cutting.md), [Making jewellery](jewellery.md), and
+See also: [Gem cutting](gem-cutting.md), and
 [Materials](materials.md).

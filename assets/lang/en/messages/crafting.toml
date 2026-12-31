@@ -1,406 +1,86 @@
-# Crafting (`world/crafting/`): making a recipe, cutting gems, enchanting, crystals, digging, the
-# field forge, mining, mending, a patron's commission, rigging traps, salvage, setting gems,
-# tempering and whittling, and long work cut short. Ids alphabetical (`docs/dev/localization.md`
-# "Literal lines"), the plain ones first, then the tables. A profession's `failed` and `fumbled`
-# lines and a rig's `made` and `snaps` are the data's, said by their keys
-# (`docs/dev/localization.md` "Lines of data").
+# Crafting (`world/crafting/`): making a recipe, brewing, cutting and setting gems, fletching. Ids
+# alphabetical (`docs/dev/localization.md` "Literal lines"). A profession's `failed` and `fumbled`
+# lines are the data's, said by their keys (`docs/dev/localization.md` "Lines of data").
 #
-# Roles: `what` is a thing (a phrase built where it is said); `item` the item being enchanted;
-# `stone` the crystal it takes; `title` what it wakes as (a rare's name, else the item); `gem` a
-# gem, as a stack or as its material; `crystal` a crystal by its object; `wall` and `station` a
-# terrain; `affix` an affix by its name ("Sharp", "of the Bear"); `magic` an item's magic as a
-# salvage line names it (`its_magic_suffix`, `its_prefix_magic`, `some_of_its_magic`); `count` a
-# number. `skill` is a skill by its name (`skill:<id>`, said `Bare`: "Metalcraft"); `recipe` a
-# recipe by its name (`recipe:<id>`, "Cut"); `launcher` and `part` are core's and the data's
-# English words, text until they are converted; `time` how long a work went on ("3 minutes", a
-# `words.toml` message); `came` the clause that says what stopped it ("A kobold comes into view");
-# `leave` what the player does as a work is cut short, a message of its own ("you put down your
-# work"). `rig` and `trap` a rig's and a trap's name; `piece` a piece of stock; `name` a rig's id as
-# the action wrote it.
+# Roles: `what` is a thing (a phrase built where it is said); `item` the item a gem is set in; `gem`
+# a gem, as a stack or as its material; `skill` a skill by its name (`skill:<id>`, said `Bare`:
+# "Woodcraft"); `launcher` what the ammunition is shot from ("bow"); `time` how long the work takes
+# (a `words.toml` message).
 
-ammunition_set_when_fletched = "Ammunition cannot be worked finer: its make is set when it is fletched."
-anvil_would_block_the_way = "An anvil there would block the way through."
 # `gem`, `item`: the gem and the item, by their titles.
 begin_to_set = "You begin to set {gem:the} in {item:the}."
 beyond_your_skill = "That is beyond your skill."
-blade_brittle = "The blade comes out brittle and you break it up for the metal."
-blade_brittle_every_ounce = "The blade comes out brittle and you break it up for the metal, every ounce."
-# `what`: what was broken out of the wall.
-break_out = "You break out {what:a}."
-cannot_dig_here = "You cannot dig here."
-cannot_dig_in_deep_water = "You cannot dig in deep water."
-# `wall`: the terrain.
-cannot_dig_through = "You cannot dig through {wall:the}."
-cannot_forge_out_here = "You cannot set up a forge out here."
-cannot_make_yet = "You cannot make that yet."
-cannot_rig_here = "You cannot rig a trap here."
-cannot_rig_in_deep_water = "You cannot rig a trap in deep water."
 carry_no_such_thing = "You carry no such thing."
-# `magic`: `its_magic_suffix`, `its_prefix_magic`, or `some_of_its_magic`; `crystal`: the crystal.
-catch_magic = "You catch {magic:bare} in {crystal:a}."
-chest_stands_there = "A chest stands there."
-# `gem`: the gem's material.
-chips = "{gem:The} chips."
-clear_the_ground = "Clear the ground there first."
-# `item`: the item being unbound.
-clings_to_magic = "{item:The} cling{item:s} to {item:their} magic."
-# The open commission in the quest log: its name (`work`: the work, by its object), not made
-# yet, made, and what it asks.
-commission_name = "Commission: {work:a}"
-commission_not_made = "Not made yet."
-# `giver`: the patron as the commission calls them ("your patron"), a phrase.
-commission_return = "Return to {giver:the}."
-# `giver`: as `commission_return`; `what`: the work, by its object.
-commission_wants = "{giver:The} wants you to bring them a Fine {what:bare} or better."
 could_not_be_finer = "It could not be finer."
-# `what`: the part ("blade") or the material ("hardwood") that failed.
-cracks_good_for_nothing = "{what:The} cracks and is good for nothing."
-# `crystal`: the crystal consumed.
-crush_crystal = "You crush {crystal:the} and drink what is in it. Something of it stays."
-# A seal's refusal: `colour`, the one crystal's colour; `word`, the family sealed (the data's
-# words, text).
-crystal_holds_nothing_of = "The {colour:bare} crystal holds nothing of {word:bare}."
-# `word`: the family sealed, as `crystal_holds_nothing_of`.
-crystals_hold_nothing_of = "The crystals hold nothing of {word:bare}."
 cut_the_stone = "You cut the stone."
 cut_the_stone_again = "You cut the stone again."
 dare_not_cut = "You dare not cut it."
 dare_not_work_on_it = "You dare not work on it."
-# `wall`: the terrain.
-dig_into = "You dig into {wall:the}."
-# `recipe`: the recipe's name.
-done_from_own_list = "{recipe:bare} is done from its own list."
-# `item`: the item being enchanted; `what`: what it is now.
-enchanted_now = "{item:The} take{item:s} {stone:poss} glow. {item:They} {item:is} now {what:a}."
-# `item`, `stone`, `title`: as above.
-ennoble_wakes = "{item:The} take{item:s} {stone:poss} glow and wake{item:s} as {title:a}."
-fetter_crumbles = "The soul-fetter crumbles to nothing."
-# `affix`: the affix the soul-fetter keeps.
-fetter_holds = "The soul-fetter holds one enchantment fast: {affix:bare}."
-# `trap`: the trap found.
-find_trap_there = "You find {trap:a} there already."
-# `wall`: the terrain.
-go_on_digging = "You go on digging at {wall:the}."
-# `magic`: as `catch_magic`'s.
-goes_out_unread = "{magic:Bare} goes out unread."
-# `what`: what was handed over.
-hand_over = "You hand over {what:a}."
-heap_up_stones = "You heap up stones to set an ingot on."
-heart_crystal_needed = "A rare takes a heart-crystal beside the crystal, and you have none."
-heart_goes_dark = "The heart-crystal goes dark with it."
-# `item`: the item being imbued; `count`: the crystals spent; `title`: as above.
-imbue_wakes = "{item:The} drink{item:s} the {count:num} crystals and wake{item:s} as {title:a}."
-in_the_way_unfinished = "Something is in the way; you leave the trap unfinished."
 # `what`: the gem as it is now.
 it_is_now = "It is now {what:a}."
-# `affix`: a suffix ("of the Bear").
-its_magic_suffix = "its magic {affix:bare}"
-# `affix`: a prefix ("Sharp").
-its_prefix_magic = "its {affix:bare} magic"
-knife_splits_wood = "The knife slips and splits the wood."
-# Why a recipe cannot be made now or a rig cannot be rigged, a clause the profession screen and
-# the rig list show beside the row (`RecipeLack::reason`, `rig.rs::Lack`).
-lacking_crystal = "no crystal to hand"
-lacking_dig_tool = "no digging tool ready"
-lacking_enchantable = "nothing to enchant"
 lacking_gem = "no gem to hand"
 # `what`: the input, an object (said in the plural).
 lacking_input = "not enough {what:plural}"
 lacking_knife = "no knife"
 # `launcher`: what the ammunition is shot from ("bow").
 lacking_launcher = "no {launcher:bare} ready"
-lacking_rig_inputs = "nothing to rig it with"
-lacking_room = "it holds all it can"
 lacking_setting = "nothing to set a gem in"
 lacking_skill = "beyond your skill"
-# `station`: the station, a terrain.
-lacking_station = "no {station:bare} beside you"
-# `stock`: the stock's material group, else its material ("wood", "metal").
-lacking_stock = "no {stock:bare} to hand"
-leave_anvil_unfinished = "you leave the anvil unfinished"
-leave_off_work = "you leave off your work"
-leave_trap_unfinished = "you leave the trap unfinished"
 # `what`: what a failed brew left.
 left_with = "You are left with {what:a}."
-# `what`: the item made, by grade.
-made_fine = "This is {what:a}."
-made_marvellous = "This is {what:a}!"
-made_masterwork = "You have made {what:a}!"
-made_no_finer = "It can be made no finer."
 made_plain = "You have made {what:a}."
-# `item`: the item being unbound, or enchanted without a crystal; `what`: what it is now.
-magic_goes_out = "The magic goes out of {item:the}. {item:They} {item:is} now {what:a}."
-# `what`: the rare material left.
-magic_left = "Where its magic was, {what:a} is left."
-# `what`: the item mended, as it is now.
-make_good = "You make good the damage: it is {what:a} again."
-makeshift_anvil = "You set the block on a heap of stones: a makeshift anvil."
-metal_cracks = "The metal cracks under the hammer."
-metal_rings_true = "The metal rings true."
 more_than_the_work_takes = "That is more than the work takes."
-# `what`: as above.
+# `what`: the input to choose.
 must_choose = "You must choose the {what:bare}."
 must_choose_gem = "You must choose the gem."
 must_choose_item = "You must choose the item."
-need_an_anvil = "You cannot make it good here; it will need an anvil."
-no_anvil_here = "There is no anvil here."
-no_craft_to_mend = "You know no craft that would mend it."
-no_crystal = "That is no crystal."
-no_digging_tool = "You have no digging tool ready."
 no_finer = "You take off more stone and make it no finer."
 no_gem_can_be_set = "No gem can be set in that."
-no_gem_to_hand = "You have no gem to hand."
-no_harm_done = "The work goes wrong, but no harm is done."
-no_ingot = "You have no ingot to set."
 no_knife = "You have no knife."
 # `launcher`: what the ammunition is shot from ("bow").
 no_launcher_ready = "You have no {launcher:bare} ready."
 no_loose_gem = "That is no loose gem."
-no_magic_bound = "No magic can be bound in that."
-no_more_of_that_nature = "No more of that nature will take."
-no_open_ground = "There is no open ground there to set an anvil on."
-no_room_for_trap = "There is no room to rig a trap there."
-no_soul_fetter = "You have no soul-fetter to keep it with."
-# `station`: the station's terrain.
-no_station_here = "There is no {station:bare} here."
-no_such_magic = "There is no such magic in it."
 no_such_recipe = "You know no such recipe."
-# `name`: the rig as the action named it.
-no_such_rig = "There is no rig `{name}`."
-no_wall_near = "There is no wall near enough to fix it to."
-not_so_many_crystals = "You do not carry so many crystals."
 # `skill`: the profession's name.
 not_trained = "You are not trained in {skill:Bare}."
-# A recipe that takes nothing (none does today).
-nothing = ""
-nothing_left_to_recast = "Nothing would be left to recast."
-nothing_left_to_rig_with = "You have nothing left to rig it with."
 nothing_left_to_work_on = "You have nothing left to work on."
 nothing_left_to_work_with = "You have nothing left to work with."
-nothing_left_worth_keeping = "Nothing is left worth keeping."
-nothing_to_dig = "There is nothing to dig there."
-nothing_to_rig_with = "You have nothing to rig it with."
-nothing_worth_saving = "There is nothing in it worth saving."
-nothing_wrong_with_it = "There is nothing wrong with it."
-only_arms_tempered = "Only weapons and armour can be tempered."
 only_cut_gem = "Only a cut gem can be set."
-only_metal_at_anvil = "Only metal can be worked at an anvil."
-only_wood_whittled = "Only a weapon of wood can be whittled."
-pare_damage_away = "You pare the damage away."
-patron_dead = "With your patron dead, the commission is off."
-# The craft dialog's plan (`craft_make.rs::CraftPlan`; the dialog's sentence is the UI's,
-# `ui/craft_pick_screen.toml`): what it makes, what it uses, and the verb where neither the recipe
-# nor its profession names one (theirs are lines of data). `what` an item or a stack; `affix` the
-# affix a soul-fetter keeps, by its name ("Sharp"); `items` what the work uses, a list of
-# `work_*`, `plan_keeping`, and `plan_more` clauses; `shut` the crystal families the seals shut
-# out, a list of words. A recipe making a batch names it `plan_plural` ("flint arrows").
-plan_keeping = "{what:counted} (keeping {affix:bare})"
 plan_make = "Make"
 plan_plural = "{what:plural}"
-plan_sealing = "sealing out {shut:and}"
 plan_uses = "{items:and}"
-plan_uses_sealing = "{items:and}, sealing out {shut:and}"
-put_down_hammer = "you put down the hammer"
-put_down_knife = "you put down the knife"
-put_down_work = "you put down your work"
-# `item`, `stone`: as above.
-quicken_heart = "{item:The} take{item:s} {stone:poss} glow and the heart-crystal's, and hold{item:s} more."
-# What a rig takes, as the rig list and the wiki say it (`rig.rs::takes_words`): `what` an
-# object or a piece of stock, `n` the most it takes; `takes` what it takes besides the knife (one of
-# these again).
-rig_takes_dig_tool = "a digging tool ready"
-rig_takes_one = "{what:a}"
-rig_takes_up_to = "up to {n:bare} {what:plural}"
-rig_takes_with_knife = "{takes:bare} and a knife"
-rig_will_not_hold = "The rig will not hold."
 rough_it_out = "You rough it out."
-seal_already = "You have sealed that already."
-# A seal step's option: `family`, a crystal family by its word (`seal_family:<category>`, "fire").
-seal_family = "{family:bare}"
-seal_no_such = "There is no such seal."
-seal_nothing_there = "There is nothing to seal there."
-seal_too_few_crystals = "You carry too few crystals for the seals."
 set_already = "It is set already."
 # `gem`: the gem's material; `what`: the item as it is now.
 set_gem = "You set {gem:the}. It is now {what:a}."
 # `gem`: the gem's name.
 set_to_cutting = "You set to cutting {gem:the}."
-# `item`: the item mended, by its title.
-set_to_mending = "You set to mending {item:the}."
 # `what`: what is made (several: the plural).
 set_to_work = "You set to work on {what:the}."
-# `what`: as `set_to_work`'s; `station`: the station beside the player.
-set_to_work_at = "You set to work on {what:the} at {station:the}."
-# `rig`: the rig's name.
-set_to_work_on_rig = "You set to work on {rig:a}."
 # `gem`: the gem's material.
 shatters = "{gem:The} shatters."
-shatters_under_hammer = "It shatters under the hammer!"
-shopkeeper_would_never = "The shopkeeper would never stand for it."
 # `gem`: the gem's material.
 slips_and_chips = "{gem:The} slips and chips."
-some_of_its_magic = "some of its magic"
-someone_in_the_way = "Someone is in the way."
-something_in_the_way = "Something is in the way."
-splinters_under_knife = "It splinters under the knife!"
 spoil_batch = "You spoil the whole batch."
-# Pieces of any of several kinds of stock, as a recipe takes them (`piece::any_arg`): one of them,
-# `first`, the first kind, and `rest`, the others (`describe.or_joined`); several, `n`, how many,
-# and `kinds`, every kind of `n` (`describe.or_joined`).
-stock_any_many = "{n:bare} {kinds:bare}"
-stock_any_one = "{first:a} or {rest:bare}"
-# The same, the materials under one form word, `form` (`stock:<material>`, of one or of `n`), the
-# materials before it or after it ("of"): `first` and `rest`, or all of them, `materials`.
-stock_some_many = "{n:bare} {materials:bare} {form:bare}"
-stock_some_of_many = "{n:bare} {form:bare} of {materials:bare}"
-stock_some_of_one = "{form:a} of {materials:bare}"
-stock_some_one = "{first:a} or {rest:bare} {form:bare}"
 stone_crumbles ="The stone crumbles under your tools; nothing worth keeping is left."
 stone_splits = "The stone splits badly; what is left is smaller."
-stop_before_steel_spoils = "The work goes wrong, but you know when to stop before the steel spoils."
-stop_before_wood_spoils = "The work goes wrong, but you know when to stop before the wood spoils."
-# `time`: how long it went on.
-stop_digging = "You stop digging after {time:bare}."
-# `came`: what came; `time`: how long it went on.
-stop_digging_came = "{came:bare}; you stop digging after {time:bare}."
-take_in_lap = "You take {item:the} in your lap and begin."
 # What a recipe takes, as the profession screen's row and line say it (`craft.rs::takes`): its
 # parts joined by `takes_listed` (`first` a part, `rest` the parts after it, one of these again),
-# a part's choices by `takes_either` (the same, with "or"), each a `work_*` clause or one of
-# these. `station` the station's terrain; `launcher` what the ammunition is shot from ("bow").
+# each a `work_*` clause or one of these.
 takes_cut = "a loose gem"
-takes_cut_gem = "a cut gem"
-takes_either = "{first:bare} or {rest:bare}"
 takes_knife = "a knife"
 takes_launcher = "{launcher:a} ready"
 takes_listed = "{first:bare}, {rest:bare}"
-takes_magic_item = "a magic item"
-takes_plain_item = "a plain item"
 takes_set = "an item and a cut gem"
-takes_station = "{station:a}"
-takes_temper = "a metal weapon or armour"
-takes_whittle = "a wooden weapon"
 take_it_off_first = "Take it off first."
-# `item`: the item worked, by its title.
-temper_at_anvil = "You set to work on {item:the} at the anvil."
 too_few = "You have too few {what:plural}."
-too_few_of_those = "You have too few of those."
-# `what`: the stack named (several: the plural); `piece`: the piece of stock it would make.
-too_few_to_make = "You have too few {what:plural} to make {piece:a}."
-# `what`: as `too_few_to_make`'s.
-too_few_to_make_anything = "You have too few {what:plural} to make anything."
-trap_not_in_water = "A trap cannot be rigged in water or on ice."
-trap_not_in_way_through = "A trap cannot be rigged in a way through."
-trap_there = "There is a trap there."
-trap_there_already = "There is a trap there already."
-untrained_mining = "You do not know how to mine: that takes the Mining skill."
-# `time`: how long it went on; `wall`: the terrain.
-wall_crumbles = "After {time:bare}, {wall:the} crumbles."
-# `item`: the item that warped.
-warps = "{item:The} warps under your hands."
-warps_apart = "{item:The} warps and falls apart."
-which_way = "Which way?"
-# `item`: the item worked, by its title.
-whittle_with_knife = "You set to whittling {item:the} with your knife."
-will_not_come_apart = "It will not come apart."
-# `what`: the part, input, or stock a pick was for ("blade", "arrowheads", "metal").
+# `what`: the input a pick was for.
 will_not_do = "That will not do for the {what:bare}."
-will_not_take_your_will = "It will not take your will."
-wood_takes_knife = "The wood takes the knife well."
 # A clause of the craft dialog's plan and of what a recipe takes: `time` how long the work takes
-# (a `words.toml` span); `what` a thing (with its count: "3 steel ingots"), or what goes for each
+# (a `words.toml` span); `what` a thing (with its count: "3 billets"), or what goes for each
 # one made; `work_the` a stack named by its title ("the ruby").
 work_about = "about {time:bare}"
 work_counted = "{what:counted}"
 work_each = "{what:counted} for each made"
-work_goes_wrong = "The work goes wrong."
-work_goes_wrong_every_scrap = "The work goes wrong, but you save every scrap of it."
-work_goes_wrong_save = "The work goes wrong, and you save what you can of it."
-# `leave`: what the player does as the work is cut short (`put_down_work`, or a work's own).
-work_stopped = "{leave:Bare}."
-# `came`: what came; `leave`: as `work_stopped`'s.
-work_stopped_came = "{came:bare}; {leave:bare}."
 work_the = "{what:the}"
-you_hammer_damage_out = "You hammer the damage out."
 you_make = "You make {what:a}."
-# `what`: what was saved: a stack, a list of two or three, or a count of objects.
-you_save = "You save {what:a}."
-
-# `count`: the crystals gone dark.
-[crystals_go_dark]
-by = "count.number"
-one = "The crystal goes dark in your hands."
-other = "The crystals go dark in your hands."
-
-# Why an item cannot be enchanted: `n` how many the stack holds.
-[holds_all_it_can]
-by = "n.number"
-one = "It holds all it can."
-other = "They hold all they can."
-
-# `n`: as `holds_all_it_can`'s.
-[magic_in_it_already]
-by = "n.number"
-one = "There is magic in it already."
-other = "There is magic in them already."
-
-# `count`: the crystals the recipe takes.
-[must_choose_crystals]
-by = "count.number"
-one = "You must choose the crystal."
-other = "You must choose the crystals."
-
-# `n`: as `holds_all_it_can`'s.
-[must_know_first]
-by = "n.number"
-one = "You must know what is bound in it first."
-other = "You must know what is bound in them first."
-
-# `n`: as `holds_all_it_can`'s.
-[no_magic_in_it]
-by = "n.number"
-one = "There is no magic in it."
-other = "There is no magic in them."
-
-# What the seals take beyond the crystals the work names (`plan_uses`'s items): `n` how many more
-# of a crystal, `what` the crystal by its title.
-[plan_more]
-by = "n.number"
-one = "{n:num} more {what:bare}"
-other = "{n:num} more {what:plural}"
-
-# `n`: as `holds_all_it_can`'s.
-[rare_already]
-by = "n.number"
-one = "It is rare already: only a heart-crystal's Quicken adds to it."
-other = "They are rare already: only a heart-crystal's Quicken adds to them."
-
-# `n`: as `holds_all_it_can`'s.
-[rare_unbind_first]
-by = "n.number"
-one = "It is rare: unbind it, then imbue it anew."
-other = "They are rare: unbind them, then imbue them anew."
-
-# `what`: one taken apart by its title, several counted.
-[set_to_taking_apart]
-by = "what.number"
-one = "You set to taking {what:the} apart."
-other = "You set to taking {what:a} apart."
-
-# `what`: as `set_to_taking_apart`'s.
-[take_apart]
-by = "what.number"
-one = "You take {what:the} apart."
-other = "You take {what:a} apart."
-
-# What an enchanting recipe takes besides the item (`takes_listed`'s part): `n` its crystals.
-[takes_crystals]
-by = "n.number"
-one = "a crystal"
-other = "{n:bare} crystals"
-
-# `what`: what it left: a stack, or a list of two.
-[turns_to_glass]
-by = "what.number"
-one = "Its body turns to glass: where it fell lies {what:a}."
-other = "Its body turns to glass: where it fell lie {what:a}."

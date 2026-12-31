@@ -99,12 +99,7 @@ const FOUND: &[(&str, &str)] = &[
 /// Built-in content with [`MATERIALS`] as often found as [`FOUND`] says, these construction
 /// lists, and the level.
 fn variants() -> Scene {
-    let mut place = level().file(
-        // The hand-made dagger's stone is gone from this dagger's list: its bone alone.
-        "data/recipes/woodcraft/dagger_by_hand.toml",
-        "[[recipe]]\nid = \"dagger_by_hand\"\nresult = { object = \"dagger\" }\ndifficulty = 10\n\
-         seconds = 1800\nknife = true\n[recipe.parts]\nmain = { stock = [\"bone\"] }\n",
-    );
+    let mut place = level();
     for (id, fields) in MATERIALS {
         let found = (FOUND.iter()).find(|(m, _)| m == id).map_or("", |(_, f)| f);
         place = place.file(

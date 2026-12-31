@@ -358,7 +358,6 @@ mod tests {
             talents: like = "floor" -> like = "flor"
             talents: object = "angelica_root" -> object = "nothing"
             talents: fallback = "long_sword" -> fallback = "torch"
-            talents: "scroll_of_identify" -> "scroll_of_nothing"
             objects: outcomes = "trolls_blood" -> outcomes = "nothing"
             objects: armour_skill = "light_armour" ->
             room_effects: drink = "spring" -> drink = "nothing"

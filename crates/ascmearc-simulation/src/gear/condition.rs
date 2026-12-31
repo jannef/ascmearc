@@ -1,11 +1,11 @@
 //! The condition creature gear spawns in: a rolled piece of
 //! arms or armour is often damaged and rarely improved, by the creature's tribe
-//! (`data/gear_condition.toml`, [`crate::content::GearConditions`]). The states are the smith's
-//! ([`Worked`]): damaged, a point worse with its harm's word ("rusted"), or Fine, Marvellous,
+//! (`data/gear_condition.toml`, [`crate::content::GearConditions`]). The states are
+//! [`Worked`]'s: damaged, a point worse with its harm's word ("rusted"), or Fine, Marvellous,
 //! Masterwork. The creature fights with it as it is, and it drops as it is.
 //!
-//! - **Which pieces**: every single piece [`crate::gear::roll`] made that an anvil or a knife
-//!   could work (a weapon, a missile weapon, armour, or a shield with something to better; not a
+//! - **Which pieces**: every single piece [`crate::gear::roll`] made that can be bettered
+//!   (a weapon, a missile weapon, armour, or a shield with something to better; not a
 //!   stack of several, ammunition, or a ring), and that is not protected
 //!   ([`crate::magic::worked::protected`]: a unique, of Proof, or what any quest may ask for). A
 //!   fixed kit (a level file's placed gear, a vault's) is never rolled, so it stays as made.
@@ -13,8 +13,7 @@
 //!   creature's tribe (the first `[[tribe]]` whose tag it has, else `[default]`) with the
 //!   `[[item_level]]` row of the level's item level added ([`crate::content::Odds::with_row`]); for an improved
 //!   piece then one draw per improvement for its [`Aspect`](crate::magic::Aspect) among those its
-//!   base item has, as the anvil draws them. The improvements are capped at `rules/temper.toml`'s
-//!   `most`, and each counts as one attempt made on it.
+//!   base item has. The improvements are capped at `gear_condition.toml`'s `most`.
 //! - **The kind**: by its main part's material, among the kinds its material group lists
 //!   (`[kinds]`): the one the material withstands least (a tie: the first listed), never one it
 //!   always withstands (100). None left, or a group not listed: plainly "damaged". So iron and
@@ -87,14 +86,14 @@ pub(crate) fn kind(content: &Content, stack: &Stack) -> ItemHarm {
         .first()
         .map(|p| content.material(p.material))
     else {
-        return ItemHarm::Work;
+        return ItemHarm::Wear;
     };
     let resists = material.resists();
     let kinds = content.gear_condition().kinds(material.group.as_deref());
     (kinds.iter().copied())
         .filter(|&k| resists.of(k) < 100)
         .min_by_key(|&k| resists.of(k))
-        .unwrap_or(ItemHarm::Work)
+        .unwrap_or(ItemHarm::Wear)
 }
 
 // Tests: `gear/condition_tests.rs`.

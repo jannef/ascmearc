@@ -110,7 +110,6 @@ fn gated_effect(effect: Effect) -> bool {
             | Effect::Freshness
             | Effect::Identify
             | Effect::IdentifyPotion
-            | Effect::IdentifyMagic
             | Effect::Herbs
             | Effect::Disarm
             | Effect::Escape
@@ -153,7 +152,6 @@ fn effect_name(effect: Effect) -> &'static str {
         Effect::Freshness => "telling how fresh food and corpses are",
         Effect::Identify => "now and then telling something you carry for what it is",
         Effect::IdentifyPotion => "now and then telling a potion or flask you carry for what it is",
-        Effect::IdentifyMagic => "now and then telling a magic thing you carry for what it is",
         Effect::Herbs => "now and then a herb besides on a forage that finds something",
         Effect::Dig => "digging: more work a turn",
         Effect::Kick => "more Strength for kicking doors in",
@@ -178,10 +176,7 @@ fn effect_name(effect: Effect) -> &'static str {
         Effect::SongDegrees => "your songs last longer",
         Effect::SongCraft => "your songs are harder to shake off",
         Effect::Wedge => "a door you wedge shut is harder to kick in",
-        Effect::Craft => {
-            "its craft: making its recipes, tempering or whittling, and salvaging the materials it works"
-        }
-        Effect::EnchantLevel => "the item level your enchanting rolls its magic at",
+        Effect::Craft => "its craft: the check of each of its recipes",
         Effect::Wade => "wading through water and marsh is quicker",
         Effect::Footing => "walking over rough ground (bush, reeds, rubble, ice) is quicker",
         Effect::SteadyEase => "less time lost when you are staggered",
@@ -277,7 +272,6 @@ fn benefit_words(effect: Effect) -> &'static str {
         Effect::Freshness => "telling freshness, each hour",
         Effect::Identify => "identifying, each hour",
         Effect::IdentifyPotion => "telling potions, each hour",
-        Effect::IdentifyMagic => "telling magic, each hour",
         Effect::Herbs => "a herb besides",
         Effect::Dig => "digging",
         Effect::Kick => "kicking doors in",
@@ -301,7 +295,6 @@ fn benefit_words(effect: Effect) -> &'static str {
         Effect::SongCraft => "song's difficulty",
         Effect::Wedge => "wedged door's sturdiness",
         Effect::Craft => "craft",
-        Effect::EnchantLevel => "enchanting's item level",
         Effect::Wade => "wading's extra cost",
         Effect::Footing => "rough ground's extra cost",
         Effect::SteadyEase => "staggering's extra cost",
@@ -360,15 +353,12 @@ fn benefit_cell(b: &ascmearc_simulation::skills::Benefit, value: u16) -> String 
         Effect::Ward | Effect::Fall => format!("\u{2212}{n}"),
         Effect::Bargain => format!("{n}% better"),
         Effect::Forage => format!("+{n}%"),
-        Effect::Freshness
-        | Effect::Identify
-        | Effect::IdentifyPotion
-        | Effect::IdentifyMagic
-        | Effect::Herbs => format!("{n}%"),
+        Effect::Freshness | Effect::Identify | Effect::IdentifyPotion | Effect::Herbs => {
+            format!("{n}%")
+        }
         Effect::Dig => format!("+{n}%"),
         Effect::Speed | Effect::ManaRegen => format!("+{n}%"),
         Effect::MaxMana => format!("+{n} mana"),
-        Effect::EnchantLevel => format!("item level {n}"),
         Effect::Burden => {
             let slowed = |b: Burden| factor(b.slow_eased(100, n));
             format!(
@@ -911,8 +901,8 @@ pub(super) fn fletching(content: &Content) -> String {
     );
     let _ = writeln!(
         out,
-        "| Check | 2d12 + Dexterity modifier + talents + {skill}'s craft points, against {} \
-         and the head's work | the same, +{check} |",
+        "| Check | 2d12 + Dexterity modifier + talents + {skill}'s craft points, against {} | \
+         the same, +{check} |",
         arrows.difficulty
     );
     let _ = writeln!(

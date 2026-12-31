@@ -9,15 +9,8 @@ failed = { text = "Juoma samenee ja laskeutuu sakeaksi. Sitä et aikonut keittä
 fumbled = { text = "Juoma kuohuu ja muuttuu väriin, josta yksikään kirja ei kerro.", of = "b542bf" }
 verb = { text = "Keitä", of = "3f5e99" }
 
-[profession.enchanting]
-description = { text = "Työsi lumoajana.", of = "14aab4" }
-verb = { text = "Lumoa", of = "3a3869" }
-
 [profession.jewelcraft]
 description = { text = "Työsi kultaseppänä.", of = "42e522" }
 
-[profession.metalcraft]
-description = { text = "Ohjeesi seppänä.", of = "26e970" }
-
 [profession.woodcraft]
-description = { text = "Ohjeesi puuseppänä.", of = "6b7db7" }
+description = { text = "Nuolesi, varsijousen nuolesi ja muut ammuksesi.", of = "e6d08b" }

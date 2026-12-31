@@ -16,22 +16,19 @@
 //! ([`place_servant`], one line in `travel.rs::instantiate_level`), only in a run with the
 //! ability: its creature type (a butler for everyone) speaking the npc dialogue for their
 //! race.
-//! The same placing serves every class helper keyed by its class ability (a craftsperson's
-//! patron, `patron.rs`, whose ability comes at level 12 and who is placed as it is given when the town is made already, [`place_given`]). Chatting with
-//! anyone
+//! The same placing serves every class helper keyed by its class ability. Chatting with anyone
 //! whose dialogue has `[dialogue.stipend]` words ([`World::servant_chat`], one line in
-//! `talk.rs::chat`) hands over everything put by, with the `handover` line: the gold and the
-//! items into the pack, each set down at the player's feet instead if it would leave them
-//! Overloaded; with nothing put by, a one-liner. `{address}` in either becomes the dialogue's
-//! word for the player. Messages call the servant "your butler" (`talk.rs::called`).
+//! `talk.rs::chat`) hands over everything put by, with the `handover` line: the gold and the items
+//! into the pack, each set down at the player's feet instead if it would leave them Overloaded;
+//! with nothing put by, a one-liner. `{address}` in either becomes the dialogue's word for the
+//! player. Messages call the servant "your butler" (`talk.rs::called`).
 //!
 //! If the servant dies, no one else brings the stipend: it still grows, and is never handed
 //! over.
 
 use crate::action::Event;
 use crate::content::{
-    ActionKind, Content, CreatureSpawn, DialogueId, MAX_ITEM_LEVEL, StatUse, TalentId, TownServant,
-    View,
+    ActionKind, Content, CreatureSpawn, DialogueId, MAX_ITEM_LEVEL, StatUse, TownServant, View,
 };
 use crate::equipment::Equipment;
 use crate::geom::Pos;
@@ -111,26 +108,11 @@ pub(crate) fn of_level(
 }
 
 /// Places every town's class helper that waits on level `level` (just made) whose class ability
-/// the character holds: an aristocrat's servant, a craftsperson's patron (`patron.rs`). The
-/// module docs.
+/// the character holds: an aristocrat's servant. The module docs.
 pub(in crate::world) fn place_servant(state: &mut WorldState, content: &Content, level: &str) {
     let helpers = content.towns().iter().flat_map(|t| &t.servants);
     for servant in helpers.filter(|s| s.level == level) {
         place(state, content, servant);
-    }
-}
-
-/// Places the town helpers of class abilities `given`, just given (a patron's at level 12), whose
-/// town is made already; a town made later places them as it is made ([`place_servant`]).
-pub(super) fn place_given(state: &mut WorldState, content: &Content, given: &[TalentId]) {
-    let book = content.talents();
-    let helpers = content.towns().iter().flat_map(|t| &t.servants);
-    for servant in helpers {
-        let new = (book.id(&servant.talent)).is_some_and(|t| given.contains(&t));
-        let made = crate::world::levels::surface::level_at(state, content, &servant.level);
-        if new && made.is_some() {
-            place(state, content, servant);
-        }
     }
 }
 

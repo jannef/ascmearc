@@ -2,7 +2,7 @@
 
 Some [skills](skills.md) do more than add to a roll: they let you do something. This page explains those
 uses: staying unnoticed, stealing, feinting, threatening, treating wounds and
-poison, making arrows, whittling a better bow, foraging for food, looking things over, and marking a foe. Music's songs are on
+poison, making arrows, foraging for food, looking things over, and marking a foe. Music's songs are on
 [Songs](abilities.md#songs), and taming a beast with Handle animal on [Companions](companions.md#taming). Most are used from the
 [abilities menu](abilities.md) (`a`); a feint comes with your attacks. Where a section says "the benefits table", it means the table under
 [What skills give](skill-benefits.md).
@@ -200,39 +200,26 @@ gives (the benefits table), against the difficulty below.
 
 ## Professions
 
-[Alchemy](skills.md#skill-alchemy), [Metalcraft](skills.md#skill-metalcraft), and
+[Alchemy](skills.md#skill-alchemy), [Jewelcraft](skills.md#skill-jewelcraft), and
 [Woodcraft](skills.md#skill-woodcraft) are **professions**: crafts with a list of **recipes**, the
 things you can make or do with them. Each has one row in the
-[abilities menu](abilities.md#the-abilities-menu), under *Make and mend*:
-**[Alchemy…](abilities.md#ability-alchemy)**, **[Metalcraft…](abilities.md#ability-metalcraft)**,
-and **[Woodcraft…](abilities.md#ability-woodcraft)**. The row opens the profession's list.
-Alchemy's recipes are potions, brewed from herbs by those trained in it (see
-[Brewing potions](recipes-alchemy.md)).
+[abilities menu](abilities.md#the-abilities-menu), under *Make and mend*, which opens its list:
 
-You know a recipe by your skill, not by learning it. Every recipe needs its skill: if you are not
-trained in it, you have no list and can make none of its recipes. Among them:
+- **[Alchemy…](abilities.md#ability-alchemy)**: potions, brewed from herbs (see
+  [Brewing potions](recipes-alchemy.md)).
+- **[Jewelcraft…](abilities.md#ability-jewelcraft)**: **Cut**, which cuts a loose gem (see [Gem
+  cutting](gem-cutting.md)), and **Set**, which sets a cut gem in an item (see
+  [Setting a gem](gem-cutting.md#setting-a-gem)).
+- **[Woodcraft…](abilities.md#ability-woodcraft)**: **Arrows** and **Crossbow bolts** (see
+  [Fletching](#fletching)), **Sling stones**, and **Flaming arrows** (see
+  [Batches of ammunition](crafting.md#batches-of-ammunition)).
 
-- Metalcraft: **Temper**, a metal weapon or armour made finer at an anvil (see
-  [Forges](altars-forges-springs.md#forges)).
-- Woodcraft: **Arrows** and **Crossbow bolts** for your bow or crossbow (see
-  [Fletching](#fletching)), **Sling stones** (see
-  [Making things by hand](handcraft.md#batches-arrowheads-arrows-and-stones)), and **Whittle**, a wooden weapon
-  made finer with a knife (see [Whittling](#whittling)).
+You know a recipe by your skill, not by learning it. If you are not trained in it, you have no list
+and can make none of its recipes.
 
-Those trained in Metalcraft also forge weapons at an anvil from metal stock, and those trained in
-Woodcraft make knives, spears, clubs, staves, armour, and clothes by hand from wood, bone, flint,
-and hides (see
-[Crafting](crafting.md)).
-
-[Jewelcraft](skills.md#skill-jewelcraft) is a profession too, but only for those trained in it:
-its row, **[Jewelcraft…](abilities.md#ability-jewelcraft)**, holds **Cut**, which cuts a loose gem
-(see [Gem cutting](gem-cutting.md)), **Set**, which sets a cut gem in an item (see
-[Setting a gem](gem-cutting.md#setting-a-gem)), and rings and amulets (see
-[Making jewellery](jewellery.md)).
-
-Each row says what the recipe takes, such as "a metal weapon or armour, an anvil, about 10
-minutes". A recipe you cannot make now is greyed out with the reason: "no anvil beside you", "no
-knife", "no bow ready". Choose a recipe by its letter, or move to it and press Enter.
+Each row says what the recipe takes, such as "a wood billet, a knife, a bow ready, about 10
+minutes". A recipe you cannot make now is greyed out with the reason: "no knife", "no bow ready".
+Choose a recipe by its letter, or move to it and press Enter.
 
 ## Fletching
 
@@ -243,21 +230,12 @@ bolts** are recipes on the [Woodcraft…](abilities.md#ability-woodcraft) list (
   anything else of the [Daggers and knives](weapon-skills.md#weapon-skill-daggers) skill; a short
   sword will not.
 - a bow [ready](ranged.md#getting-ready) for arrows, a crossbow for bolts.
-- a billet of wood for the shafts, unless you are in a forest, a dense forest, or a swamp, where
-  you cut them from the trees.
-- a head for each arrow, if you want them to last (below).
+- a billet of wood, unless you are in a forest, a dense forest, or a swamp, where you cut the wood
+  from the trees.
 
-Without them the list greys the recipe out: "no knife", "no bow ready", "no wood to hand".
-
-You choose the head first:
-
-- **[Arrowheads](handcraft.md#batches-arrowheads-arrows-and-stones)** a smith has forged: one for
-  each arrow, and the arrow takes the arrowhead's metal.
-- **A bone shard or a block of flint** (or obsidian, horn, ivory, and the like): one heads a whole
-  batch, and the arrows take its material. Flint-headed arrows strike as flint does.
-- **None**: a sharpened shaft. These [brittle arrows](ammunition.md) fly, but break on any hit.
-
-Arrows of different heads and woods are different goods: they do not stack together.
+Without them the list greys the recipe out: "no knife", "no bow ready", "not enough wood billets".
+The heads are of the same wood, sharpened, and fly and strike as any plain arrow's. You need find no
+heads for them.
 
 A batch takes ten minutes. Something coming into view, or anything else that would wake you from
 a [rest](resting.md#how-resting-works), stops the work: the time is spent, and nothing else. A
@@ -268,36 +246,9 @@ enough check makes the whole batch Fine, Marvellous, or Masterwork (see
 Woodcraft, it earns training marks for every finished batch. Fletch as often as you like.
 
 A [ranger](class-ranger.md)'s [Fletcher](class-ranger.md#talent-fletcher) makes this far quicker and
-surer, and rangers start with a knife. But even a ranger's arrows need heads not to be brittle.
+surer, and rangers start with a knife.
 
 {{#include generated/fletching.md}}
-
-## Whittling
-
-With a knife carried, those trained in [Woodcraft](skills.md#skill-woodcraft) can improve a wooden
-weapon the way an [anvil](altars-forges-springs.md#forges) improves a metal one.
-**Whittle** is a recipe on the [Woodcraft…](abilities.md#ability-woodcraft) list, beside
-the arrows (see [Professions](#professions)). It is greyed out with "no knife" if you have none.
-
-Choose a weapon, a missile weapon, or a shield whose main part is wood: bows, crossbows, staves,
-clubs. An attempt takes ten minutes. Something coming into view stops it; then the item is
-untouched and the attempt does not count.
-
-The rules are those of [tempering](altars-forges-springs.md#forges), item for item:
-
-- A successful attempt gives one improvement (Fine, Marvellous, Masterwork) in something the item
-  has.
-- A failed one damages it and takes all its improvements away.
-- A damaged item is mended or destroyed.
-- Every attempt is harder than the last, for the item's whole life. So one item has one state,
-  however it was worked.
-
-The check is 2d12 plus your [Dexterity](stats.md) modifier, what Woodcraft gives (its
-[craft points](crafting.md#which-skill-makes-what): +8 at 100 and +12 at 200), and what talents
-add to Dexterity checks, against 13 plus 2 for every attempt ever made on the item, plus the
-[work](crafting.md#which-skill-makes-what) of the item's wood (wood −1, hardwood 0, ironwood +3).
-The odds are those of the [forge table](altars-forges-springs.md#forges), one better for plain
-wood. If you are trained in Woodcraft, it earns training marks for every finished attempt.
 
 ## Foraging
 

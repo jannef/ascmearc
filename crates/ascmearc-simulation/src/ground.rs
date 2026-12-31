@@ -80,7 +80,7 @@ pub(crate) fn roofed(
         || (def.on_ground() && under().is_some_and(|g| content.terrain(g).roofed))
 }
 
-/// Bare ground something may be put on (an anvil, a rigged trap, a web, a statue, a pit's mouth):
+/// Bare ground something may be put on (a rigged trap, a web, a statue, a pit's mouth):
 /// `terrain`, the cell `p`'s as the asker knows it, is plain ground, neither water nor ice, and
 /// the level holds no stairs, statue, or fire there. Each placer asks its own extras.
 pub(crate) fn bare(content: &Content, level: &LevelState, terrain: TerrainId, p: Pos) -> bool {

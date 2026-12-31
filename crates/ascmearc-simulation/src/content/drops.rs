@@ -1,29 +1,23 @@
-//! Material drops:
-//! what a creature's body leaves of crafting stock where it dies, by creature tag. One file per
-//! tag, `data/drops/<tag>.toml` (its file name is the tag), with `bodiless` and `[[drop]]` rows;
-//! a creature's own `[[creature.drops]]` rows add to its tags', and `drops_from_tags = false`
-//! switches its tags' rows off. The loader resolves every creature type's rows once
-//! ([`resolve`]): every tag file it carries in path order, then its own; a tag row only for a type
-//! that leaves a corpse unless its file is `bodiless`; each chance scaled by its size's `drops`
-//! (`sizes.toml`: a small one rolls at half). The roll is `world/items/material_drops.rs`.
+//! Material drops: what a creature's body leaves where it dies, by creature tag. One file per
+//! tag, `data/drops/<tag>.toml` (its file name is the tag), with `bodiless` and `[[drop]]` rows.
+//! The loader resolves every creature type's rows once ([`resolve`]): every tag file it carries in
+//! path order; a tag row only for a type that leaves a corpse unless its file is `bodiless`; each
+//! chance scaled by its size's `drops` (`sizes.toml`: a small one rolls at half). The roll is
+//! `world/items/material_drops.rs`.
 
 use super::PER_MILLE;
 use super::table::Ref;
-use super::{Content, ContentError, MaterialDef, MaterialId, ObjectDef, ObjectId};
+use super::{Content, ContentError, ObjectDef, ObjectId};
 use crate::content::Trait;
 use crate::dice::Dice;
 use serde::Deserialize;
 
-/// One drop row as written, in a tag file or a creature's own `[[creature.drops]]`.
+/// One drop row as written.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(super) struct DropSpec {
-    /// Stock of this material (a piece object, `piece.rs`): `count` pieces.
-    #[serde(default)]
-    material: Option<Ref<MaterialDef>>,
-    /// Or this object, `count` of it.
-    #[serde(default)]
-    object: Option<Ref<ObjectDef>>,
+struct DropSpec {
+    /// `count` of this object.
+    object: Ref<ObjectDef>,
     /// How many, as dice (`"1d2"`, `"1"`).
     count: Dice,
     /// The chance in percent, 1 to 100.
@@ -39,34 +33,15 @@ struct TagFileSpec {
     drop: Vec<DropSpec>,
 }
 
-/// What a row gives.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum DropGoods {
-    /// Pieces of a material (`piece::make`).
-    Material(MaterialId),
-    /// An object.
-    Object(ObjectId),
-}
-
-/// Where a creature's resolved row comes from.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum DropFrom {
-    /// A tag file's row.
-    Tag(String),
-    /// The creature's own `[[creature.drops]]`.
-    Own,
-}
-
 /// One drop row, resolved.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Drop {
-    pub goods: DropGoods,
+    pub object: ObjectId,
     /// How many of it, as dice; a roll below 1 gives nothing.
     pub count: Dice,
     /// The chance in per mille ([`PER_MILLE`]): as written × 10 in a tag file, and for a
     /// creature's resolved row scaled by its size.
     pub chance: u16,
-    pub from: DropFrom,
 }
 
 /// A tag file, resolved.
@@ -78,13 +53,6 @@ pub struct TagDrops {
     pub bodiless: bool,
     /// Its rows, chances as written (× 10, per mille).
     pub rows: Vec<Drop>,
-}
-
-/// A creature's own rows as written, and whether its tags' rows apply.
-#[derive(Clone, Debug, Default)]
-pub(super) struct OwnDrops {
-    pub rows: Vec<DropSpec>,
-    pub from_tags: bool,
 }
 
 /// The tag files of `data/drops/` (and the campaigns'), in path order.
@@ -106,7 +74,7 @@ pub(super) fn parse<'a>(
         }
         let spec: TagFileSpec = toml::from_str(text).map_err(|e| err(e.to_string()))?;
         let rows = (spec.drop.iter())
-            .map(|r| resolve_row(r, content, DropFrom::Tag(tag.clone())))
+            .map(resolve_row)
             .collect::<Result<Vec<_>, _>>()
             .map_err(err)?;
         out.push(TagDrops {
@@ -118,73 +86,38 @@ pub(super) fn parse<'a>(
     Ok(out)
 }
 
-/// `spec` resolved, from `from`: its chance per mille as written.
-fn resolve_row(spec: &DropSpec, content: &Content, from: DropFrom) -> Result<Drop, String> {
+/// `spec` resolved: its chance per mille as written.
+fn resolve_row(spec: &DropSpec) -> Result<Drop, String> {
     if !(1..=100).contains(&spec.chance) {
         return Err(format!("drop: chance {} is not 1 to 100", spec.chance));
     }
-    let goods = match (spec.material.map(Ref::id), spec.object) {
-        (Some(id), None) => {
-            let def = content.material(id);
-            let m = &def.id;
-            if def.gem.is_some() {
-                return Err(format!(
-                    "drop: `{m}` is a gem: gems come by the purses (data/purses.toml), never as a drop"
-                ));
-            }
-            if def.group.is_none() {
-                return Err(format!(
-                    "drop: `{m}` has no group, so no stock is made of it"
-                ));
-            }
-            DropGoods::Material(id)
-        }
-        (None, Some(o)) => DropGoods::Object(o.id()),
-        _ => return Err("drop: give `material` or `object`, one of them".into()),
-    };
     Ok(Drop {
-        goods,
+        object: spec.object.id(),
         count: spec.count,
         chance: u16::from(spec.chance) * 10,
-        from,
     })
 }
 
 /// Every creature type's resolved rows, in [`Content::every_creature`]'s order (the module docs):
 /// its tags' files' rows in path order (a corpse needed unless the file is bodiless; none for an
-/// animated thing, which breaks into its pieces already, or with `drops_from_tags = false`), then
-/// its own; each chance scaled by its size's `drops`.
-pub(super) fn resolve(
-    content: &Content,
-    tags: &[TagDrops],
-) -> Result<Vec<Vec<Drop>>, ContentError> {
-    let mut all = Vec::new();
-    for def in content.every_creature() {
-        let own = &def.drop_spec;
-        let mut rows: Vec<Drop> = Vec::new();
-        if own.from_tags && def.animated.is_none() {
-            for file in tags {
-                if content
-                    .trait_id(&file.tag)
-                    .is_some_and(|t| def.traits.has(t))
-                    && (!def.traits.has(Trait::NoCorpse) || file.bodiless)
-                {
-                    rows.extend(file.rows.iter().cloned());
-                }
-            }
-        }
-        for spec in &own.rows {
-            let row = resolve_row(spec, content, DropFrom::Own)
-                .map_err(|m| content.creature_err(def, m))?;
-            rows.push(row);
-        }
+/// animated thing), each chance scaled by its size's `drops`.
+pub(super) fn resolve(content: &Content, tags: &[TagDrops]) -> Vec<Vec<Drop>> {
+    let rows_of = |def: &super::CreatureDef| {
         let percent = u32::from(content.size(content.size_of(def)).drops);
-        for row in &mut rows {
-            let scaled = u32::from(row.chance) * percent / 100;
-            row.chance = u16::try_from(scaled.min(PER_MILLE)).unwrap_or(1000);
-        }
-        rows.retain(|r| r.chance > 0);
-        all.push(rows);
-    }
-    Ok(all)
+        (tags.iter())
+            .filter(|file| {
+                def.animated.is_none()
+                    && (content.trait_id(&file.tag)).is_some_and(|t| def.traits.has(t))
+                    && (!def.traits.has(Trait::NoCorpse) || file.bodiless)
+            })
+            .flat_map(|file| file.rows.iter().cloned())
+            .map(|mut row| {
+                let scaled = u32::from(row.chance) * percent / 100;
+                row.chance = u16::try_from(scaled.min(PER_MILLE)).unwrap_or(1000);
+                row
+            })
+            .filter(|row| row.chance > 0)
+            .collect()
+    };
+    content.every_creature().map(rows_of).collect()
 }

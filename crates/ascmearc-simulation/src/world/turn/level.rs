@@ -161,7 +161,7 @@ pub struct LevelState {
     #[serde(with = "by_pos")]
     pub(crate) scorch_memory: BTreeMap<Pos, Stain>,
     /// Walls dug into and still standing, by position: the work done on each,
-    /// in [`crate::world::crafting::dig::WORK_SCALE`]ths of the work its hardness counts.
+    /// in [`crate::world::fixtures::dig::WORK_SCALE`]ths of the work its hardness counts.
     #[serde(with = "by_pos")]
     pub(crate) dug: BTreeMap<Pos, u32>,
     /// Special rooms, none overlapping another, each with whether the

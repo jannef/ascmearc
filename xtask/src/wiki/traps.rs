@@ -90,7 +90,7 @@ pub(super) fn rigs(content: &Content) -> String {
         let trap = content.trap(rig.trap);
         let goes_off = match &rig.takes {
             RigTakes::Ammo { .. } => "once for each arrow".to_string(),
-            RigTakes::Stock { charges, .. } | RigTakes::DigTool { charges } => match charges {
+            RigTakes::Object { charges, .. } | RigTakes::DigTool { charges } => match charges {
                 1 => "once".to_string(),
                 2 => "twice".to_string(),
                 n => format!("{n} times"),

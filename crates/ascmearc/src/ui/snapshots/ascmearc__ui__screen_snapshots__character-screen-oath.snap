@@ -19,7 +19,7 @@ expression: shown
 │ St  Strength      14   Main hand  long sword                                                    │
 │ Dx  Dexterity      9              +3 to hit, 1d9+3 slashing or piercing                         │
 │ To  Toughness     17   Missile    crossbow                                                      │
-│ In  Intelligence  10              +1 to hit, 1d10+1 piercing, range 13                          │
+│ In  Intelligence  10              +0 to hit, 1d10+2 piercing, range 13                          │
 │ Wi  Willpower     12                                                                            │
 │ Pr  Presence       8                                                                            │
 │                                                                                                 │
@@ -31,7 +31,7 @@ expression: shown
 │     Stamina       13/13                                                                         │
 │     Alignment     Neutral                                                                       │
 │                                                                                                 │
-│ Carrying 23.1 kg (burdened)                                                                     │
+│ Carrying 23.3 kg (burdened)                                                                     │
 │ Burdened over 22.5 kg, strained over 45 kg, overloaded over 67.5 kg                             │
 │                                                                                                 │
 │ @ or Esc close   A skills                                                                       │

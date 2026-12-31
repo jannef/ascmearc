@@ -67,7 +67,7 @@
 #              its `>` goes down (the first's to the clearing's `<`); the traps, danger,
 #              population, loot, and chests as any level's. Refused beside it: the branch
 #              fields depth, below, bottom, endless, portal, and in the template or any row the
-#              level fields size, secret_doors, key, ores (nothing is mined: a tower has none), walls,
+#              level fields size, secret_doors, key, walls,
 #              temperature, vaults, hidden, and a generator of any other kind
 #   climbs = true  a castle that goes up (docs/dev/mapgen.md "The castle"; Heretogaburg): every
 #              level's generator is `{ kind = "castle" }`. Its first level stands on the square of
@@ -109,13 +109,10 @@
 #   locks_danger_percent  how much harder its locks are to pick, in percent of the floor's
 #              danger (rounded down), on top of the lock's own difficulty (14 unless a vault
 #              gives it one; default 0)
-#   ores       the only ores (metal ids, each with an ore row in data/mining.toml) its walls give
-#              a miner; `[]` none; stone and gems are found anyway (default:
-#              every ore of the table)
 #   walls      a wall terrain nothing breaks (solid, opaque, with no hardness and no burn:
 #              "adamant") the floor is built with in place of the generators' wall; such a
-#              floor has no veins and no sealed rooms (refused beside `ores`, or beside a
-#              favoured sealed room; default none). Refused in a tower
+#              floor has no sealed rooms (refused beside a favoured sealed room; default none).
+#              Refused in a tower
 #   no_teleport  true: everyone on the floor holds the teleport anchor (rules/tuning.toml
 #              `[teleport]`), so no teleport moves them
 #              (default false)

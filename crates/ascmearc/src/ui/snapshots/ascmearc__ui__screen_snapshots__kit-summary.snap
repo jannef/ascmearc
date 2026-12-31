@@ -16,11 +16,11 @@ expression: shown
         │                                                                                  │
         │   Age 41 · born 2 Harvestide 1403 · year of the Earth Kraken                     │
         │                                                                                  │
-        │   St  Strength       8    Bluff            10   Knowledge        17              │
-        │   Dx  Dexterity     12    Decipher script   9   Listen            7              │
-        │   To  Toughness     11    Handle animal     5   Spellcraft        9              │
-        │   In  Intelligence  11    Herbalism         3   Stealth           8              │
-        │   Wi  Willpower     12    Intimidate        9                                    │
+        │   St  Strength       8    Appraise        5   Knowledge      17                  │
+        │   Dx  Dexterity     12    Bluff          10   Listen          7                  │
+        │   To  Toughness     11    Handle animal   5   Spellcraft      9                  │
+        │   In  Intelligence  11    Herbalism       3   Stealth         8                  │
+        │   Wi  Willpower     12    Intimidate      9                                      │
         │   Pr  Presence      12                                                           │
         │                                                                                  │
         │   Kit       a rapier (wielded), a gold and garnet ring (magic) (on left hand),   │

@@ -29,11 +29,8 @@ fn of(id: &str, count: u32, quality: Option<Quality>) -> Stack {
 fn ammunition_is_what_has_the_ammo_kind() {
     let is = |id: &str| ammunition(CONTENT.object(object(id)));
     assert!(is("arrow") && is("bolt") && is("sling_stone"));
-    assert!(
-        !is("brittle_arrow") && !is("flaming_arrow"),
-        "no kind, no make"
-    );
-    assert!(!is("javelin") && !is("short_bow") && !is("arrowhead"));
+    assert!(!is("flaming_arrow"), "no kind, no make");
+    assert!(!is("javelin") && !is("short_bow"));
 }
 
 /// One quality is one make: Fine +1 to hit, Marvellous +1 to hit and +1 damage, Masterwork
@@ -53,7 +50,7 @@ fn one_quality_is_always_the_same_make() {
         [counts(1), counts(2), counts(3)],
         [(1, 1, 0), (2, 1, 1), (3, 2, 1)]
     );
-    assert_eq!(counts(9), counts(3), "at most the anvil's most");
+    assert_eq!(counts(9), counts(3), "at most the most");
     assert!(ammunition_make(arrow, 0, 3).is_none());
     let sword = CONTENT.object(object("long_sword"));
     assert!(ammunition_make(sword, 2, 3).is_none(), "only ammunition");
@@ -118,7 +115,11 @@ fn ammunition_takes_the_make_its_draw_falls_in() {
     for (first, last, n) in bands() {
         for draw in [first, last] {
             let (made, _) = arrows_made_on(draw);
-            let want = ammunition_make(CONTENT.object(made.object), n, CONTENT.temper().most);
+            let want = ammunition_make(
+                CONTENT.object(made.object),
+                n,
+                CONTENT.gear_condition().most,
+            );
             assert_eq!(made.worked(), want.as_ref(), "draw {draw}");
             assert_eq!(made.count, 12, "the whole stack");
         }

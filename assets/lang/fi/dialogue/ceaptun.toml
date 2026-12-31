@@ -207,7 +207,7 @@ greet_evil = [
 lines = [
     { text = "Rauta on tyyristä siitä asti, ku kaivokset suljettiin. Joka naulan mä teen jostain muusta.", of = "a432ea" },
     { text = "Tuo mulle sun katkenneet terät. Hyvä teräs ei mee hukkaan, se vaan odottaa.", of = "8c5d5b" },
-    { text = "Toi alasin on vanhempi ku mun mummo. Käytä vaan. Varo sormias.", of = "1d4761" },
+    { text = "Toi alasin on vanhempi ku mun mummo. Älä koske siihen. Varo sormias.", of = "cfefbe" },
     { text = "Sakki luulee, et takominen on pelkkää paukuttelua. Puolet on metallin kuuntelemista.", of = "26bd64" },
     { text = "Kääpiöt väittää keksineensä ahjon. Antaa niiden. Mä vaan teen kamaa.", of = "de48d6" },
     { text = "Terä, joka soi puhtaasti ku sitä näpäyttää, se on pitämisen arvonen.", of = "b13458" },
@@ -220,13 +220,8 @@ mutter = [
 mutter_verb = { text = "nurisee", of = "a967f2" }
 
 [ascmearc.eadric.topic]
-forge = { text = "Tuli, alasin, palkeet ja hyvä käsivarsi. Alasin on vapaasti kenen tahansa käytössä, jolla on taito: karkase terä, tao uus noista tangoista tossa. Ilman taitoa sä vaan seisot siinä ja tuijotat sitä.", of = "6cc370" }
-smithing = { text = "Metallityöks mun faija sitä sano. Kuumenna, tao, karkase, ja tiedä milloin lopettaa. Mä opetan sulle alun, jos haluut. Kaks tonnia kultaa, ja joka pennin arvonen. Tee kaupungille hyvä teko tai pari, ni mä mietin hintaa uudestaan.", of = "28d9e9" }
-mines = { text = "Rautaa tuli Fyrbeorgilta kärrykuormittain, ennen. Sit kaivokset hiljeni ja siihen se jäi. Nyt mä sulatan hevosenkenkiä ja kattiloita. Jos joku haluu avata ne kuilut uudestaan, mä ostan joka tangon, mitä ne tuo ylös.", of = "430dda" }
-
-[ascmearc.eadric.service.train_metalcraft]
-reply = { text = "Selvä. Ota vasarasta kiinni varren päästä, älä pään vierestä. Kuumenna, kunnes se on auringonlaskun värinen, ja lyö ku se on pehmee. Kuuletsä ton kilahduksen? Se sanoo kiitti. Mee nyt, äläkä polta paikkoja.", of = "dc8984" }
-nothing = { text = "Sä bonjaat jo alasinhommat, pomo. En mä ota sun fyrkkaa tyhjästä.", of = "1be230" }
+forge = { text = "Tuli, alasin, palkeet ja hyvä käsivarsi. Mä teen kaman, mä myyn sen, ja mä ostan takas sen, mitä sä raahaat niistä luolista. Vasara pysyy mulla.", of = "c564a8" }
+mines = { text = "Rautaa tuli Fyrbeorgilta kärrykuormittain, ennen. Sit kaivokset hiljeni ja siihen se jäi. Nyt mä sulatan hevosenkenkiä ja kattiloita. Jonkun pitäis avata ne kuilut uudestaan. Mä en oo se joku, en tällä selällä.", of = "9b2f10" }
 
 # Wat One-Eye of the Gildhalle.
 [ascmearc.wat]
@@ -325,11 +320,7 @@ identify = { text = "Tavaroiden arviointi", of = "c07ed8" }
 
 [ascmearc.eadric.topic_name]
 forge = { text = "Ahjo", of = "257c9d" }
-smithing = { text = "Sepäntyö", of = "1b5085" }
 mines = { text = "Kaivokset", of = "165180" }
-
-[ascmearc.eadric.service_name]
-train_metalcraft = { text = "Opeta minut takomaan", of = "2c8f2a" }
 
 [ascmearc.wat.topic_name]
 guild = { text = "Kilta", of = "aea884" }

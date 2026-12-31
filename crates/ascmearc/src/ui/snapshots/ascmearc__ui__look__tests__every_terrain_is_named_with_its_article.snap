@@ -6,6 +6,7 @@ void: Solid rock.
 floor: A stone floor.
 wall: A stone wall.
 bone_wall: A wall of bones.
+cracked_wall: A cracked wall.
 packed_earth: Packed earth.
 granite: Granite.
 door_closed: A closed door.
@@ -21,7 +22,6 @@ thigh_deep_water: Thigh-deep water.
 altar: An altar.
 spent_altar: A spent altar.
 anvil: An anvil.
-makeshift_anvil: A makeshift anvil.
 spring: A spring.
 dry_spring: A dry spring.
 weapon_rack: A weapon rack.
@@ -166,11 +166,3 @@ seal_gate_open: An open seal gate.
 seal_stone: A seal-stone.
 adamant: An adamant wall.
 stairwell: A stairwell wall.
-vein_iron: A vein of iron ore.
-vein_copper: A vein of copper ore.
-vein_tin: A vein of tin ore.
-vein_zinc: A vein of zinc ore.
-vein_silver: A vein of silver ore.
-vein_gold: A vein of gold ore.
-vein_mithril: A vein of mithril ore.
-vein_adamantium: A vein of adamantium ore.

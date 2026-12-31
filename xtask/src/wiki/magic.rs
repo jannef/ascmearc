@@ -246,9 +246,7 @@ fn effect_words(content: &Content, effect: ItemEffect) -> String {
         ItemEffect::Shield => "Shield".into(),
         ItemEffect::MaxDex => "Dexterity may add more to Defence".into(),
         ItemEffect::Weight => "lighter".into(),
-        ItemEffect::Proof => {
-            "nothing damages the item: acid, rust, fire, a spell's ruin, or a failed temper".into()
-        }
+        ItemEffect::Proof => "nothing damages the item: acid, rust, fire, or a spell's ruin".into(),
         ItemEffect::Dodge => "Dodge".into(),
         ItemEffect::Deflection => "Deflection".into(),
         ItemEffect::Natural => "natural armour".into(),

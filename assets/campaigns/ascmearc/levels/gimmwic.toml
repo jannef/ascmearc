@@ -13,14 +13,11 @@
 # gold beside the altar; and Kerensa's Stones, the gem dealer, who also appraises (identifies) what
 # the player carries for gold.
 #
-# South of the street: Jory's Outfitters, the makers' stock (ingots, billets, herbs, essences),
-# the deep's tools, and food; the cutting floor, the town's open workshop, with three anvils
-# (every Metalcraft and Jewelcraft recipe that asks for one is made here, Temper too), two
-# forge braziers, and the workbenches, where Old Tregear (T) teaches Jewelcraft for gold and
-# Morwenna (C), the crystal-reader, warms herself by a brazier and talks of what each magic
-# crystal binds (docs/dev/items.md); two houses with a gnome at home in one; the mushroom
-# garden and its pool, east; and down the lane
-# the fungus farm and a third house.
+# South of the street: Jory's Outfitters, herbs, essences, billets, the deep's tools, and
+# food; the cutting floor, the town's open workshop, with three anvils, two forge braziers, and
+# the workbenches, where Old Tregear (T) teaches Jewelcraft for gold; two houses with a gnome at
+# home in one; the mushroom garden and its pool, east; and down the lane the fungus farm and a
+# third house.
 #
 # The townsfolk (deep gnomes, 1-6) go about the street, the lane, the farm, and the garden.
 name = "Gimmwīc"
@@ -45,7 +42,7 @@ map = '''
 ###..........###................##::##=.....=##=.....=###.".....".."..##
 ###¤........¤###.A........SS..A.##::##.......##.......###.."..........##
 ##ŧ..........###B......T........##::##..sΠs..##..sΠs..###...6.......".##
-###¤........¤###............C..B##::##l....7.##......l###.............##
+###¤........¤###...............B##::##l....7.##......l###.............##
 ###..........###.A..............##::#####################...~~~~~~~...##
 ################....wwwwwwww....##:4#####################...~~~~~~~...##
 ##################################::#l......=############...~~~~~~~.."##
@@ -100,7 +97,6 @@ map = '''
 "P" = { terrain = "floor", light = "lamp", creature = "deep_gnome_headman", npc = "peran", faction = "gimmwic" }
 "M" = { terrain = "floor", creature = "deep_gnome_priest", npc = "senara", faction = "gimmwic" }
 "T" = { terrain = "floor", creature = "deep_gnome_jeweller", npc = "tregear", faction = "gimmwic" }
-"C" = { terrain = "floor", creature = "deep_gnome", npc = "morwenna", faction = "gimmwic" }
 # Ysella the Binder in the garden at the town's east edge, and beside her the crystal portal into
 # Meyn Bew, hidden (plain floor) until she gives her quest (data/quests/ysella.toml).
 "K" = { terrain = "floor", creature = "deep_gnome_binder", npc = "ysella", faction = "gimmwic" }
@@ -196,8 +192,8 @@ at = [66, 6]
 object = "silver_ring"
 parts = [{ part = "setting", of = "amethyst", size = "tiny", cut = "fine" }]
 
-# Jory's Outfitters: the makers' stock (ingots of iron, steel, copper, silver, and gold; billets;
-# herbs and essences), the deep's tools and light, and food for the climb back.
+# Jory's Outfitters: billets, herbs, and essences, the deep's tools and light, and food for the
+# climb back.
 [[shop]]
 kind = "outfitter"
 keeper = "Jory"
@@ -207,28 +203,8 @@ area = [3, 11, 12, 15]
 post = [7, 11]
 
 [[pile]]
-at = [3, 11]
-objects = ["piece:iron*8"]
-
-[[pile]]
-at = [4, 11]
-objects = ["piece*6"]
-
-[[pile]]
-at = [5, 11]
-objects = ["piece:copper*6"]
-
-[[pile]]
-at = [9, 11]
-objects = ["piece:silver*4"]
-
-[[pile]]
-at = [10, 11]
-objects = ["piece:gold*2"]
-
-[[pile]]
 at = [12, 11]
-objects = ["piece:wood*8"]
+objects = ["billet*8"]
 
 [[pile]]
 at = [3, 13]

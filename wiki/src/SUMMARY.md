@@ -36,8 +36,6 @@
     - [Thief](class-thief.md)
     - [Aristocrat](class-aristocrat.md)
     - [Commoner](class-commoner.md)
-    - [Craftsperson](class-craftsperson.md)
-      - [The patron](patron.md)
     - [Merchant](class-merchant.md)
   - [Resources: rage, stamina, and more](resources.md)
   - [Horoscope](horoscope.md)
@@ -50,7 +48,7 @@
 
 - [Experience and levelling up](experience.md)
 - [Talents](talents.md)
-  - [Heritage, trades, and racial talents](talents-origins.md)
+  - [Heritage and racial talents](talents-origins.md)
   - [Body talents](talents-body.md)
   - [Fighting talents](talents-fighting.md)
   - [Exploring talents](talents-exploring.md)
@@ -120,16 +118,9 @@
 # Making things
 
 - [Crafting](crafting.md)
-  - [Forging at the anvil](forging.md)
-  - [Making things by hand](handcraft.md)
-  - [Making jewellery](jewellery.md)
-  - [Salvage](salvage.md)
   - [Brewing potions](recipes-alchemy.md)
     - [Herbs](herbs.md)
   - [Gem cutting](gem-cutting.md)
-  - [Enchanting](enchanting.md)
-    - [Magic crystals](crystals.md)
-  - [Mining](mining.md)
 
 # The world
 
@@ -145,7 +136,7 @@
     - [Hellegeat, the Pits](pits.md)
 - [Special rooms](special-rooms.md)
   - [Teeming dens](teeming-dens.md)
-  - [Altars, forges, and springs](altars-forges-springs.md)
+  - [Altars and springs](altars-springs.md)
   - [Cursed rooms](cursed-and-hallowed.md)
 - [Terrain](terrain.md)
   - [Digging and walls](digging.md)

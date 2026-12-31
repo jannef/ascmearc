@@ -47,7 +47,7 @@ fn the_last_shot_readies_the_next_stack_the_bow_shoots_for_no_time() {
 fn a_stack_of_what_was_used_up_comes_before_the_rest() {
     let mut w = armed(OPEN, "\"bow\", \"sh_arrow\", \"sh_flaming_arrow*2\"", false);
     let content = w.content.clone();
-    // Another stack of arrows, after the flaming ones: an anvil's work keeps it apart.
+    // Another stack of arrows, after the flaming ones: its make keeps it apart.
     let arrow = w.content().object_id("sh_arrow").expect("sh_arrow");
     let mut worked = Stack::new(arrow, 4);
     worked.set_worked(Worked::default());
@@ -106,7 +106,6 @@ fn fine_arrows(w: &World, count: u32) -> Stack {
     let mut stack = Stack::new(w.content().object_id("sh_arrow").expect("sh_arrow"), count);
     // The test world's arrow has no aspects of its own, so the make is built by hand.
     let mut worked = Worked::default();
-    worked.attempted();
     worked.improve(crate::magic::Aspect::ToHit);
     stack.set_worked(worked);
     stack

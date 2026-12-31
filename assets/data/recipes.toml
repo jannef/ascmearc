@@ -1,96 +1,58 @@
 # Recipes (professions; docs/dev/items.md): what
 # the professions make, one file a recipe under `recipes/<skill>/`, the directory the profession.
 # A skill with a directory of recipes is a profession: the abilities menu lists one row for it,
-# "Metalcraft…", which opens its screen of recipes. Recipes are known by skill value, never
-# learned.
+# "Alchemy…", which opens its screen of recipes. Recipes are known by skill value, never learned.
 #
-# This file holds what the professions share. Each profession's line
-# in the abilities menu (a profession without one shows its skill's description):
+# This file holds what the professions share. Each profession has a row:
 #
 #   [[profession]]
 #     skill        the skill (skills/) whose directory it is
 #     description  the abilities menu's line for its row
-#     stat         the check's stat, over the one stock.toml gives the skill (a recipe's stat is
-#                  its profession's, its directory's, whatever stock is chosen: a gold ring is
-#                  Jewelcraft's Dexterity); for a skill that works no stock (herbs are none, so
-#                  Alchemy names Intelligence here). Enchanting's checks are
-#                  rules/enchanting.toml's `stat`, never this
-#     verb         the confirming dialog's verb when no chosen stock names one ("Brew")
+#     stat         the stat of its checks
+#     verb         the confirming dialog's verb ("Brew"; without one "Make")
 #     failed       said when a recipe with a `failure` object fails
-#     fumbled      said when a recipe with a `fumble` object fails by `fumble_by`
+#     fumbled      said when it fails by `fumble_by`
 #                  (both lines of data, said by their keys, naming no role;
 #                  docs/dev/localization.md "Lines of data")
 #
-# and the bands the making reads (each above the last; used from the phases that make things):
+# and the bands the making reads (each above the last):
 #
-#   fine, marvellous, masterwork  the check's margin from which a made item is Fine, Marvellous,
-#                a Masterwork (below `fine` it is plain)
-#   cut_step     the margin a gem's cut rises by, a cut a step (§5)
+#   fine, marvellous, masterwork  the check's margin from which a batch of ammunition is Fine,
+#                Marvellous, a Masterwork (below `fine` it is plain)
+#   cut_step     the margin a gem's cut rises by, a cut a step
 #   half_within  how far below the difficulty a counted recipe (arrows) still makes half its count
 #   one_within   ... still makes one
-#   yield        the percent of the stock and object inputs a failure gives back
-#   fumble_by    how far below the difficulty a recipe with a `fumble` object makes it (failed by
-#                this much or more; at least 1)
+#   fumble_by    how far below the difficulty a brew makes its `fumble` object (failed by this
+#                much or more; at least 1)
 #   cut_shatters_by  how far below the difficulty a Cut shatters the gem (at least 1)
 #   set_shatters_by  how far below the difficulty a Set shatters the gem (at least 1)
 #                A check has no sure ends: a natural 2 or 24 is read like any other roll.
-#   free_wood    the landscapes where wood is free: a `count = "fletch"` recipe's `"stock"` part
-#                of wood (the arrows' and bolts' shaft) has no step and takes no billet there
+#   free_wood    the landscapes where wood is free: a `count = "fletch"` recipe takes no input there
 #
 # A recipe file, `recipes/<skill>/<id>.toml`, holds one [[recipe]]:
 #
 #   id          its file name (unique across professions); `craft:ID` names it
-#   name        the row's name (default: the result's name, or the action's for a `use` recipe)
-#   use         a built-in recipe: `temper`, `whittle`, `cut`, or `set` (Jewelcraft's
-#               two), or `enchant` (Enchanting's, with its `enchant` kind). Its row runs that
-#               action, with its own list and rules; it takes no result, parts, inputs,
-#               ornament, failure, fumble, or brittle, and a `difficulty` and `seconds` only for
-#               `cut`, `set`, and `enchant`, which must give both (the others keep theirs in
-#               rules/temper.toml)
-#   enchant     an `enchant` recipe's kind: `kindle`, `quicken`, `recast`, `imbue`,
-#               `ennoble`, or `unbind` (each once;
-#               docs/dev/items.md "Enchanting recipes")
-#   crystals    the crystals an `enchant` recipe takes, 0 to 3: at least one for a kind that
-#               rolls affixes, none for `unbind`; only on an `enchant` recipe
-#   result      { object = "long_sword", count = 1 }: what is made (`count` dice, or "fletch" for
-#               the arrows' count, fletch.toml's with Woodcraft's share and the ranger's
+#   name        the row's name (default: the result's name, or the use's)
+#   use         a built-in recipe: `cut` or `set` (Jewelcraft's two), with its own rules; it takes
+#               no result, inputs, failure, or fumble
+#   result      { object = "flaming_arrow", count = 10 }: what is made (`count` dice, or "fletch"
+#               for the arrows' count, fletch.toml's with Woodcraft's share and the ranger's
 #               Fletcher; above 1 only for a stackable object). A count above 1 (or "fletch")
-#               makes the recipe counted: no grades, the check's margin scales the count
-#               (`half_within`, `one_within`), its stock is priced by the batch's weight, and an
-#               input `per_made` caps the batch at what the stack chosen holds
-#   [recipe.parts]  the result's parts the maker chooses (`main` is the first part; a part not
-#               listed is the base item's material):
-#                 blade = "stock"    a stack of stock of the profession whose material the part
-#                                    may be made of
-#                 head = { input = "arrowhead", stock = ["bone", "stone"], optional = true }
-#                                    one step offering, in order, the stacks of that input (an
-#                                    input of the recipe, its material on the part's list), then
-#                                    stock of the listed groups or materials (any profession's;
-#                                    each on the part's list: a recipe narrows, never widens),
-#                                    then None if `optional`; `input` or `stock` or both
-#                 setting = { gem = true }   a cut loose gem, required (the part may be a gem)
-#   inputs      used up (nothing on the result is made of the stock ones): `{ object =
-#               "arrowhead", count = 20, per_made = true }`, `{ material = "sinew", count = 1 }`,
-#               or `{ group = "metal", count = 1 }` (any one material of the group; never a gem)
-#   ornament    true: an optional gem for the result's ornament part
-#   verb        the dialog's verb where it is not the profession's (stock.toml): "Make" for a
-#               ring, which Jewelcraft makes rather than cuts
+#               makes the recipe counted: the check's margin scales the count (`half_within`,
+#               `one_within`), and a batch of nothing spends nothing
+#   inputs      used up: `{ object = "arrow", count = 1, per_made = true }`. A `per_made` input (one
+#               at most, of a counted recipe) is spent for each one made, and its stack is chosen;
+#               the others are taken from the pack
 #   difficulty  the check's base
 #   seconds     the work's time (1 or more)
-#   station     a terrain that must stand beside the maker (`anvil`)
 #   knife       true: a knife carried
 #   launcher    true: a launcher ready that shoots the result (its `ammo`, fletch.toml's
 #               [[makes]])
 #   from        the trained value the recipe is listed from (default 0)
-#   failure     { object = "murky_draught" }: what a failed check makes instead of nothing (a
-#               stackable object; the inputs are then spent whole)
+#   failure     { object = "murky_draught" }: what a failed check makes (a stackable object; the
+#               inputs are then spent)
 #   fumble      { object = "brewers_blunder" }: what a check failed by `fumble_by` or more makes
-#               (a stackable object)
-#   brittle     the object made when an `optional` part is None; a recipe with an `optional`
-#               part names one, and only such a recipe
-#
-# Alchemy's recipes (recipes/alchemy/) take herbs only and choose nothing: no part, no ornament,
-# their inputs taken from the pack; the dialog confirms what they use.
+#               (a stackable object). A recipe that makes one thing has both, no other either
 
 fine = 6
 marvellous = 12
@@ -98,7 +60,6 @@ masterwork = 20
 cut_step = 5
 half_within = 3
 one_within = 6
-yield = 50
 fumble_by = 10
 cut_shatters_by = 10
 set_shatters_by = 10
@@ -113,18 +74,11 @@ failed = "The brew clouds over and settles murky. That was not what you meant to
 fumbled = "The brew seethes and turns a colour no book speaks of."
 
 [[profession]]
-skill = "enchanting"
-description = "Your work as an enchanter."
-verb = "Enchant"
-
-[[profession]]
 skill = "jewelcraft"
 description = "Your work as a jeweller."
-
-[[profession]]
-skill = "metalcraft"
-description = "Your recipes as a smith."
+stat = "dexterity"
 
 [[profession]]
 skill = "woodcraft"
-description = "Your recipes as a woodworker."
+description = "Your arrows and bolts, and your other ammunition."
+stat = "dexterity"

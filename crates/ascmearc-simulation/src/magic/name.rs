@@ -13,7 +13,7 @@
 //! the Bear"); a rare item keeps its two-word name ("Grim Bite, an emerald-pommelled long
 //! sword").
 //!
-//! What an anvil's work calls it (`worked.rs`) comes ahead of the rest of its name, whatever is
+//! The word for its make (`worked.rs`) comes ahead of the rest of its name, whatever is
 //! identified: "a Fine long sword", "a Marvellous Sharp long sword of the Bear", "a damaged long
 //! sword (magic)", "Grim Bite, a Masterwork long sword".
 
@@ -23,7 +23,7 @@ use crate::lang::{Modifier, Note, Phrase, Word};
 
 /// `count` of an item made as `made` (its phrase as made, [`crate::object::Stack::made_phrase`])
 /// with `magic`, as the player knows it: with `known` false (not identified) only its rarity
-/// shows; `word` is what an anvil's work calls it; `cursed` marks a curse the player knows of.
+/// shows; `word` is its make's; `cursed` marks a curse the player knows of.
 pub(crate) fn phrase(
     made: Phrase,
     word: Option<&'static str>,
@@ -82,7 +82,7 @@ pub(crate) fn name_phrase(name: &str, unique: bool) -> Phrase {
     }
 }
 
-/// `phrase` with what an anvil's work calls it ahead of the rest ([`super::Worked::word`], a word
+/// `phrase` with the word for its make ahead of the rest ([`super::Worked::word`], a word
 /// set in code: `word:fine`).
 pub(crate) fn ahead(word: Option<&'static str>, phrase: Phrase) -> Phrase {
     match word {
@@ -97,7 +97,7 @@ pub(crate) fn ahead(word: Option<&'static str>, phrase: Phrase) -> Phrase {
     }
 }
 
-/// A magic item's prefix before its name as made (after an anvil's word) and its suffix after.
+/// A magic item's prefix before its name as made (after its make's word) and its suffix after.
 fn affixed(base: Phrase, magic: &Magic, content: &Content) -> Phrase {
     let rolled = magic.rolled(content);
     let affix = |kind: AffixKind| {

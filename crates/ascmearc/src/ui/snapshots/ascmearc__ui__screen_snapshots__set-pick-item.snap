@@ -1,9 +1,10 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+expression: shown
 ---
- You pick up a medium fine sapphire, an uncut tiny garnet, and 25 gold coins.
- You put away a hand axe.
+ Welcome to level 2.
+ Your jewelcraft improves. (×2)
+
 
 
 
@@ -16,10 +17,8 @@ expression: "render(case, content.clone())"
                   │ Set                                                          │
                   │                                                              │
                   │ Melee weapons                                                │
-                  │ > a - a hand axe (+0 hit, 1d6, range 4)               uses 1 │
-                  │   b - a knife (+0 hit, 1d3)                           uses 1 │
+                  │ > a - a long sword (+0 hit, 1d9)                             │
                   │                                                              │
                   │                                                              │
-                  │                                                              │
-                  │ a-b or Enter choose   Esc back                               │
+                  │ a or Enter choose   Esc back                                 │
                   └──────────────────────────────────────────────────────────────┘

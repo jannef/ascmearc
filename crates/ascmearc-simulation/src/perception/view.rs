@@ -5,7 +5,6 @@
 
 use super::{AllyView, CellView, Perception, Progress, SeenActor, SeenGear, SeenLight};
 use crate::character::Character;
-use crate::content::TreeId;
 use crate::content::{
     Content, DamageTypeId, Factor, ItemClassId, SlotDef, SlotId, StatusId, VisionProfile,
 };
@@ -50,8 +49,6 @@ pub struct PerceptionView<'a> {
     pub(crate) progress: &'a crate::world::Progress,
     /// The player's quests, which they know.
     pub(crate) quests: &'a crate::world::Quests,
-    /// The patron's open commission, which the player knows (`world/crafting/patron.rs`).
-    pub(crate) patron: &'a crate::world::crafting::patron::Patron,
     /// Everything the player was told, which they know.
     pub(crate) messages: &'a crate::messages::MessageLog,
     /// What the player knows of scroll types: how they name what they see.
@@ -81,12 +78,6 @@ impl<'a> PerceptionView<'a> {
     /// perception snapshot").
     pub fn unseen_casters(&self) -> &'a [super::UnseenCaster] {
         &self.snapshot.unseen_casters
-    }
-
-    /// Whether `stack` is a magic crystal, one the Consume list (`e`) offers beside food and
-    /// potions (`data/crystals.toml`; the rare materials are not; `world/crafting/crystal.rs`).
-    pub fn is_crystal(&self, stack: &crate::object::Stack) -> bool {
-        (self.content.crystals().colour_of_object(stack.object)).is_some()
     }
 
     /// What the player knows of scroll types: every name presentation shows
@@ -302,13 +293,6 @@ impl<'a> PerceptionView<'a> {
     /// turn are one sequence on the level-up screen).
     pub fn dues(&self) -> &[Due] {
         &self.progress.due
-    }
-
-    /// The trees the bonus pick due now is of: the class's `creation_bonus` trees, the only
-    /// bonus picks there are (level 1's); `None` without one.
-    pub fn bonus_trees(&self) -> Option<Vec<TreeId>> {
-        let class = self.character?.spec.class(self.content).ok()?;
-        class.creation_trees(self.content.talents())
     }
 
     /// The player's oath kills (the dwarves' oath table, `docs/dev/character.md`), once they hold an

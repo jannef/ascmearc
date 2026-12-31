@@ -77,7 +77,7 @@ Five potions do one thing at once:
 ### Gambles
 
 Three potions are a gamble even once you know them: each time you drink one, one outcome is
-drawn by chance from its own table, as at a [healing spring](altars-forges-springs.md). It may
+drawn by chance from its own table, as at a [healing spring](altars-springs.md). It may
 do good, nothing, or harm. The tables below give every outcome and its exact chance per
 draught; the game only tells you what happens, in words.
 

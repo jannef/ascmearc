@@ -100,7 +100,7 @@ pub(super) fn text(content: &Content, effect: &MagicEffect) -> String {
         }
         MagicEffect::Hole => {
             "you cast nothing, magic items do nothing for you, and [no magic touches \
-             you](altars-forges-springs.md#bargains)"
+             you](altars-springs.md#bargains)"
                 .to_string()
         }
         MagicEffect::Echoes => "each spell you cast goes off a second time for no more mana, with \

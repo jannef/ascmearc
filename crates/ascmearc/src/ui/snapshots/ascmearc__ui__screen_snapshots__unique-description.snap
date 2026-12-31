@@ -5,6 +5,7 @@ expression: shown
  You pick up a dagger (unique).
  This is Stonebiter, a dagger!
 
+
                   ┌─ Item ───────────────────────────────────────────────────────┐
                   │                                                              │
                   │ ) Stonebiter                                                 │
@@ -21,7 +22,6 @@ expression: shown
                   │                                                              │
                   │ Prefix  Sharp: +2 damage                                     │
                   │ Suffix  Ox: +2 to Toughness                                  │
-                  │ It would not come apart.                                     │
                   │ Power   Its bearer sees in the gloom.                        │
                   │                                                              │
                   │ Notched from a hundred quarry walls, and none of them won.   │

@@ -1068,8 +1068,6 @@ impl World {
                 && !self.content.kind_has(creature, Trait::Everlasting);
             // A business partner takes the stake with them (`invest.rs`).
             self.partner_dies(id);
-            // A patron's open commission is off (`patron.rs`).
-            self.patron_dies(id);
             // Under the player's gold touch it is coins, whatever else it would have been.
             let gold = (by.filter(|&b| b == player))
                 .and_then(|b| self.state.actors.get(&b))
@@ -1086,7 +1084,6 @@ impl World {
     /// Creature `id` dies: it leaves the world, and what it carried (worn and wielded things
     /// too) falls on its cell, on top of what lies there, in the order it carried them, and its
     /// corpse on top of that; `stoned`, it is a statue instead (`statue.rs`);
-    /// struck dead by Soulglass, crystals take the corpse's and its stock's place (`crystal.rs`);
     /// with `gold`, coins take the place of it all ([`World::turns_to_gold`]).
     /// Returns the lines for an animated thing's components that
     /// broke as they fell, if the player saw it ([`World::break_lines`]).
@@ -1123,16 +1120,8 @@ impl World {
         }
         // A keeper's goods are no shop's now, wherever they fall (`goods.rs`).
         dropped.iter_mut().for_each(|s| s.set_for_sale(false));
-        // Struck dead by Soulglass, its body is crystals (`crystal.rs`).
-        let glass = (!stoned && gold.is_none())
-            .then(|| self.crystals_left(&actor))
-            .flatten();
-        // Its body's crafting stock, unless it is stone or glass now (`material_drops.rs`).
-        let glassed = glass.is_some();
-        if let Some((crystals, line)) = glass {
-            dropped.extend(crystals);
-            lines.extend(line);
-        } else if !stoned {
+        // What its body leaves, unless it is stone now (`material_drops.rs`).
+        if !stoned {
             dropped.extend(self.drops_of(&actor));
         }
         if let Some(dice) = gold {
@@ -1151,7 +1140,7 @@ impl World {
             object::add_to_pile(&mut pile, &dropped, &self.content);
             level.set_pile(actor.pos, pile);
         }
-        if !stoned && !glassed && gold.is_none() {
+        if !stoned && gold.is_none() {
             self.leave_corpse(&actor);
             // In a cursed room the dead rise (`curse.rs`).
             lines.extend(self.curse_corpse(&actor));

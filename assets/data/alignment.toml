@@ -39,8 +39,6 @@
 #   consecrate         every use of Consecrate: an unholy place lifted or an altar made old;
 #                      default 0
 #   desecrate          every use of Defile: ground cursed or an altar made old; default 0
-#   consume_crystal    consuming a magic crystal (from the Consume list, `e`; crystals.toml), a
-#                      crystal; default 0
 #   make_peace         making peace: a thinking creature holding its hand under your Parley
 #                      (the Friþwebbe, a unique amulet), an overworld party talked past (Bluff),
 #                      or a beast tamed (Handle animal); once per act; default 0
@@ -112,7 +110,6 @@ craving_threshold = -100
 craving_gift = -300
 consecrate = 50
 desecrate = -50
-consume_crystal = -20
 make_peace = 5
 prayed_good = 5
 prayed_evil = -10

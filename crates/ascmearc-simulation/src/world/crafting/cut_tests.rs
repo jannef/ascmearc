@@ -1,9 +1,8 @@
 //! Cutting a gem (`world/crafting/cut.rs`):
 //! the bands at their margin edges, a failure by enough shattering it, a finer cut keeping the
 //! size and a failure or a cut no finer losing one, the refusals with no time, an interruption,
-//! the marks, Master's hand, and a replay.
+//! the marks, and a replay.
 
-use super::rigged::{at_bench, natural_for, rig_naturals};
 use crate::content::{CutId, Cutting, Gems};
 use crate::item_parts::ItemPart;
 use crate::object::Stack;
@@ -13,6 +12,7 @@ use crate::test_support::{
     CONTENT, Scene, gives, gives_stack, plain_marks, refuses, replays_and_saves, scene, texts,
     times_said, trained,
 };
+use crate::world::turn::rigged::{at_bench, natural_for, rig_naturals};
 use crate::world::*;
 
 /// A hall with a large rough ruby on the floor east of the player, and at `k` a kobold, when
@@ -228,12 +228,7 @@ fn rig_cut(w: &mut World, item: usize, margin: i32) {
     let (gem, _) = w.state.player().inventory[item].gem(&c).expect("a gem");
     let (modifier, against) = w.gem_check(def, gem);
     let natural = natural_for(margin, modifier, against);
-    rig_naturals(
-        w,
-        u64::from(w.craft_seconds(def.seconds)),
-        "cut/player",
-        [natural],
-    );
+    rig_naturals(w, u64::from(def.seconds), "cut/player", [natural]);
 }
 
 /// An uncut large ruby (against 16) cut at Jewelcraft 100 and Dexterity 1 (+3), its check
@@ -330,33 +325,6 @@ fn a_recut_no_finer_takes_stone_and_says_so() {
         .gem(&w.content)
         .expect("a gem");
     assert_eq!(gem.1, cutting("small", "fair"));
-}
-
-/// Master's hand eases a made cut by its grade: a margin short of the fine band by that much
-/// is cut fine, and one more short is not (a small fair ruby, "a ruby"); a failure, which eased
-/// would be a crude cut, stays one.
-#[test]
-fn masters_hand_cuts_a_gem_finer() {
-    let master = || {
-        let mut w = world(false, 0);
-        w.player_takes("masters_hand", None);
-        w
-    };
-    let ease = master()
-        .state
-        .player()
-        .talent_mods(&CONTENT)
-        .craft
-        .grade_ease;
-    assert!(ease > 0);
-    for (size, cut, margin, left) in [
-        ("medium", "fair", 10 - ease, "a medium fine ruby"),
-        ("medium", "fair", 9 - ease, "a ruby"),
-        ("large", "uncut", -1, "an uncut medium ruby"),
-    ] {
-        let w = recut_by(master(), "ruby", size, cut, margin);
-        assert_eq!(pack(&w), [left], "margin {margin}");
-    }
 }
 
 /// A tiny cut gem re-cut no finer has no size to lose: it crumbles.

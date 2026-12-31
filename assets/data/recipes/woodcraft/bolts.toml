@@ -1,18 +1,10 @@
-# Crossbow bolts, the arrows' twin for a crossbow ready (docs/dev/items.md "Counted recipes"): a
-# metal arrowhead each, a bone shard or a stone block
-# a batch, or none (the brittle bolt); a billet of wood for about four bolts, free on wooded
-# ground.
+# Crossbow bolts, the arrows' twin for a crossbow ready.
 [[recipe]]
 id = "bolts"
 name = "Crossbow bolts"
 result = { object = "bolt", count = "fletch" }
-inputs = [{ object = "arrowhead", count = 1, per_made = true }]
+inputs = [{ object = "billet", count = 1 }]
 difficulty = 12
 seconds = 600
 knife = true
 launcher = true
-brittle = "brittle_bolt"
-
-[recipe.parts]
-head = { input = "arrowhead", stock = ["bone", "stone"], optional = true }
-shaft = "stock"

@@ -42,7 +42,6 @@ mod craving;
 mod creature;
 mod creature_rarity;
 mod creature_spells;
-mod crystal;
 mod damage_type;
 pub mod danger;
 pub mod data_line;
@@ -90,8 +89,6 @@ mod flow;
 mod foes;
 mod folk;
 mod forage;
-#[cfg(test)]
-mod forge_tests;
 mod form;
 #[cfg(test)]
 mod form_tests;
@@ -140,11 +137,9 @@ mod magic_word;
 mod magic_worth;
 mod mark;
 mod material;
-mod mend;
 pub mod mimic;
 #[cfg(test)]
 mod mimic_roster_tests;
-mod mining;
 mod miscast;
 mod mods;
 mod monster_pool;
@@ -160,7 +155,6 @@ mod outcome;
 mod overworld;
 mod parsed;
 pub(crate) mod part;
-mod patron;
 mod piety;
 mod pipe;
 pub mod place_word;
@@ -212,7 +206,6 @@ mod room_treasury;
 #[cfg(test)]
 mod room_treasury_tests;
 mod ruin;
-mod salvage;
 mod scenario;
 mod scorch;
 mod scroll;
@@ -254,7 +247,6 @@ mod stat_training;
 mod status;
 mod steal;
 mod stipend;
-mod stock;
 mod summon;
 #[cfg(test)]
 mod summoner_roster_tests;
@@ -262,7 +254,6 @@ mod surprise;
 mod swim;
 mod table;
 mod talent;
-mod temper;
 mod template;
 mod terrain;
 #[cfg(test)]
@@ -346,18 +337,17 @@ pub use creature::{
 };
 pub use creature_rarity::{COMMON, CreatureRarity};
 pub use creature_spells::{castable, harms_an_area};
-pub use crystal::{CrystalColour, Crystals, EnchantingRules, RareMaterials};
 pub use damage_type::{CharColors, DamageTypeDef, DamageTypeId};
 pub use danger::{Count, DangerRule, PlayerScale, Spawning};
 pub use decipher::DecipherRules;
 pub use dialogue::{
-    AfterLines, Dialogue, DialogueId, EconomyLines, Mutter, PartnerWords, PatronWords,
-    ServantWords, Service, ServiceKind, ServiceTraining, Speaker, Topic,
+    AfterLines, Dialogue, DialogueId, EconomyLines, Mutter, PartnerWords, ServantWords, Service,
+    ServiceKind, ServiceTraining, Speaker, Topic,
 };
 pub use dialogue_line::{DIALOGUE_FORMS, DialogueLine};
 pub use difficulty_curve::DifficultyCurve;
 pub use disease::{DiseaseDef, DiseaseId, SOURCES, Wading};
-pub use drops::{Drop, DropFrom, DropGoods, TagDrops};
+pub use drops::{Drop, TagDrops};
 pub use dummy::DummyTraining;
 pub use dungeon::{
     ChestOdds, DungeonDef, Endless, LayerBoss, LevelPlan, Portal, RoomOdds, ShopOdds,
@@ -432,8 +422,6 @@ pub use mark::MarkingRules;
 pub use material::{
     ANY, Fit, Fits, Found, ItemHarm, MaterialDef, MaterialId, ODD, POOR, Resists, VERY_RARE,
 };
-pub use mend::MendRules;
-pub use mining::{Mined, MiningBand, MiningFind, MiningRules, Vein, Veins};
 pub use miscast::{BackfireDice, Miscast, MiscastRules, WHO as MISCAST_WHO};
 pub use mods::{ModStamp, describe as describe_mods, is_text_path, merges_by_id};
 #[cfg(test)]
@@ -451,7 +439,6 @@ pub use outcome::{
 };
 pub use overworld::{Landscape, LocalArea, local_area_id, parse_local_area};
 pub use part::{MAX_OBJECT_PARTS, Part, PartDef, PartId, PartRole};
-pub use patron::PatronRules;
 pub use piety::{
     DeedTable, FaithPiety, FaithTable, KillTable, PietyBand, PietyRules, PietyWords,
     SacrificeRules, WorshipRules,
@@ -482,8 +469,8 @@ pub use rage::RageRules;
 pub use ranged::{RangeBand, RangedRules};
 pub use rank::Ranked;
 pub use recipe::{
-    EnchantKind, InputKind, MOST_CRYSTALS, PartSource, ProfessionText, RecipeCount, RecipeDef,
-    RecipeId, RecipeInput, RecipePart, RecipeResult, RecipeSettings, RecipeUse, Recipes,
+    ProfessionText, RecipeCount, RecipeDef, RecipeId, RecipeInput, RecipeResult, RecipeSettings,
+    RecipeUse, Recipes,
 };
 pub use required::RequiredIds;
 pub use resource::{Build, MAX_RESOURCE, MaxFrom, OverTime, ResourceDef, ResourceId};
@@ -499,7 +486,6 @@ pub use room_lore::RoomLoot;
 pub(crate) use room_treasury::breach_fault;
 pub use room_treasury::{Sealed, SecretDoors, Treasury};
 pub use ruin::{RuinOf, RuinRow, RuinRules};
-pub use salvage::SalvageRules;
 pub use scenario::ScenarioDef;
 pub use scorch::CharRules;
 pub use scroll::{Cleansing, Reading, SpellScroll};
@@ -539,7 +525,6 @@ pub use status::{
 };
 pub use steal::{ShopTheft, StealRules, Theft};
 pub use stipend::StipendRules;
-pub use stock::{Profession, Stock, StockGroup, StockMaterial};
 pub use summon::Summon;
 pub use surprise::{HeardRules, NoticeRules, SurpriseRules};
 pub use swim::SwimRules;
@@ -547,7 +532,6 @@ pub use talent::{
     AnyWeaponSkill, Choice, FreeBlowTrigger, Need, Needs, ResourceCost, SongOn, SystemDef,
     SystemId, TalentActive, TalentBook, TalentDef, TalentEffect, TalentId, TreeDef, TreeId,
 };
-pub use temper::TemperRules;
 pub use template::{TREE as TEMPLATE_TREE, TemplateDef, TemplateTable};
 pub use terrain::{
     Breakable, Burn, BurnSpec, Catch, Form, Freeze, FreezeSpec, GroundNoise, Noun, Seasons,
@@ -592,7 +576,6 @@ pub use parsed::Parsed;
 pub use registry::Content;
 pub use table::{Record, Ref, Table, TableId, duplicate_id};
 
-use crate::skills::SkillId;
 use level::{LegendEntry, legend_char};
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};

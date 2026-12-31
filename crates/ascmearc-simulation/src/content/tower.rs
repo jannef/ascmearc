@@ -24,8 +24,8 @@
 //! ([`Tower::stairs`]) and the floors are made in any order. Refused beside `kind = "tower"`
 //! (`content/dungeon.rs`): the branch fields `depth` (it is `floors − 2`), `bottom`, `below`,
 //! `endless`, and `portal`, and in the template or any row the level fields `size` (the
-//! clearing's), `vaults`, `hidden`, `secret_doors`, `key`, `ores` (nothing is mined: a tower
-//! has none), `temperature` (a tower is an outdoor level), and a `generator` of any other kind.
+//! clearing's), `vaults`, `hidden`, `secret_doors`, `key`,
+//! `temperature` (a tower is an outdoor level), and a `generator` of any other kind.
 
 use super::{Content, DungeonDef, LevelKind, StairsDir};
 use crate::geom::Pos;

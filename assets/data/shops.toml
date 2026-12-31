@@ -148,11 +148,6 @@ never = [
     "bog_myrtle", "comfrey", "essence_of_air", "essence_of_earth", "essence_of_fire",
     "essence_of_ice", "essence_of_lightning", "essence_of_water", "eyebright", "feverfew",
     "glowcap", "henbane", "mandrake", "moonwort", "vervain",
-    # Magic crystals and the rare materials: caught in salvage, never sold.
-    "crystal_black", "crystal_blue", "crystal_gold", "crystal_green", "crystal_red",
-    "crystal_white", "heart_crystal", "soul_fetter",
-    # Scrap: what salvage leaves of a material too little for stock, worth nothing.
-    "scrap",
 ]
 buys = [
     "melee_weapons", "missile_weapons", "missiles", "shields", "body_armour", "helmets",
@@ -178,11 +173,6 @@ never = [
     "elixir_of_might", "elixir_of_presence", "elixir_of_vigour", "elixir_of_will",
     "elixir_of_wit", "flask_of_fire", "flask_of_frost", "flask_of_thunder", "pitch_fire",
     "trolls_blood",
-    # Magic crystals and the rare materials: caught in salvage, never sold.
-    "crystal_black", "crystal_blue", "crystal_gold", "crystal_green", "crystal_red",
-    "crystal_white", "heart_crystal", "soul_fetter",
-    # Scrap: what salvage leaves of a material too little for stock, worth nothing.
-    "scrap",
 ]
 buys = [
     "cloaks", "clothing", "light_sources", "tools", "household", "materials", "food", "potions",
@@ -199,7 +189,7 @@ id = "weaponsmith"
 name = "weaponsmith"
 title = "{keeper:poss} Forge"
 stock = ["melee_weapons", "missiles"]
-buys = ["melee_weapons", "missiles", "materials"]
+buys = ["melee_weapons", "missiles"]
 items = [5, 9]
 markup = 130
 pays = 40
@@ -210,33 +200,25 @@ id = "armourer"
 name = "armourer"
 title = "{keeper:poss} Armoury"
 stock = ["shields", "body_armour", "helmets", "cloaks", "gloves", "boots"]
-buys = ["shields", "body_armour", "helmets", "cloaks", "gloves", "boots", "materials"]
+buys = ["shields", "body_armour", "helmets", "cloaks", "gloves", "boots"]
 items = [5, 9]
 markup = 130
 pays = 40
 purse = { first = 400, per_level = 150 }
 
 # Cēaptūn's smithy: arms, missiles, and armour, the weaponsmith's and the armourer's trades under
-# one roof (cloaks are the general store's), and ingots to forge with. A town's own kind: no
-# generated level has one.
+# one roof (cloaks are the general store's). A town's own kind: no generated level has one.
 [[shop]]
 id = "smithy"
 name = "smithy"
 title = "{keeper:poss} Smithy"
 stock = [
     "melee_weapons", "missile_weapons", "missiles", "shields", "body_armour", "helmets", "gloves",
-    "boots", "materials",
-]
-never = [
-    # Magic crystals and the rare materials: caught in salvage, never sold.
-    "crystal_black", "crystal_blue", "crystal_gold", "crystal_green", "crystal_red",
-    "crystal_white", "heart_crystal", "soul_fetter",
-    # Scrap: what salvage leaves of a material too little for stock, worth nothing.
-    "scrap",
+    "boots",
 ]
 buys = [
     "melee_weapons", "missile_weapons", "missiles", "shields", "body_armour", "helmets", "gloves",
-    "boots", "materials",
+    "boots",
 ]
 items = [5, 9]
 markup = 130
@@ -244,22 +226,22 @@ pays = 40
 purse = { first = 400, per_level = 150 }
 generated = false
 
-# Gimmwīc's gem dealer: loose gems, cut and uncut, and rings and amulets, and it buys them all, and
-# stock for setting. A town's own kind: no generated level has one.
+# Gimmwīc's gem dealer: loose gems, cut and uncut, and rings and amulets, and it buys them all.
+# A town's own kind: no generated level has one.
 [[shop]]
 id = "gem_dealer"
 name = "gem dealer"
 title = "{keeper:poss} Stones"
 stock = ["gems", "rings", "amulets"]
-buys = ["gems", "rings", "amulets", "materials"]
+buys = ["gems", "rings", "amulets"]
 items = [5, 9]
 markup = 125
 pays = 45
 purse = { first = 500, per_level = 200 }
 generated = false
 
-# Gimmwīc's outfitters: the makers' stock (ingots, billets, herbs, and essences), the tools of the
-# deep (picks, lanterns, rope), and food for the climb back. A town's own kind: no generated level
+# Gimmwīc's outfitters: billets, herbs, and essences, the tools of the deep
+# (picks, lanterns, rope), and food for the climb back. A town's own kind: no generated level
 # has one.
 [[shop]]
 id = "outfitter"
@@ -294,7 +276,7 @@ purse = { first = 200, per_level = 50 }
 
 # The alchemist sells potions, healing first, and the two common herbs; an
 # elixir (frequency 2 among the potions' hundreds) lies there very rarely. It buys potions and
-# materials: herbs, essences, and stock.
+# materials: herbs, essences, and billets.
 [[shop]]
 id = "alchemist"
 name = "alchemist"

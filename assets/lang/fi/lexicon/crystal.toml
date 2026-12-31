@@ -1,8 +1,0 @@
-# A crystal by its colour (`crystal:<colour>`, `data/crystals.toml`), an agreeing adjective
-# ("punaiseen kristalliin").
-black = "musta/10"
-blue = "sininen/38"
-gold = "kultainen/38"
-green = "vihreä/15"
-red = "punainen/38"
-white = "valkoinen/38"

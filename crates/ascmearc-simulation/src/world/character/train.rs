@@ -37,9 +37,8 @@ impl World {
         self.train_some(used, None);
     }
 
-    /// [`World::train`] for skill `only` alone: a use that practises one skill of several that
-    /// mark it (a salvage's check practises the profession that worked the material,
-    /// `world/crafting/salvage.rs`).
+    /// [`World::train`] for skill `only` alone: a recipe practises its own profession, of all
+    /// that mark a craft.
     pub(in crate::world) fn train_skill(&mut self, used: Use, only: SkillId) {
         self.train_some(used, Some(only));
     }

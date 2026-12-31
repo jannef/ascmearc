@@ -36,8 +36,6 @@ loot = [6, 10]
 purse = { gems = { chance = 40 } }
 chests = { chance = 100, count = [1, 2] }
 temperature = 9
-# Between the deep's silver and gold and the mountain's foot's common ores.
-ores = ["copper", "tin", "silver"]
 # Danger 14, Dēopgang's first floor: the gnomes' own cut way, as their galleries are, between the
 # starter cave above (Lytelscræf, danger 1 to 3) and the deep town below. The way opens only to a
 # player who has walked Dēopgang to its bottom (danger 24 there), so it is no trap for a

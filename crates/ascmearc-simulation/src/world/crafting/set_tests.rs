@@ -1,20 +1,17 @@
-//! Setting a gem and making jewellery (`world/crafting/set.rs`): a cut gem
+//! Setting a gem (`world/crafting/set.rs`): a cut gem
 //! set and the name following, the wizard's steps (no uncut gem, no item set already), a failure
 //! chipping the gem and leaving the item, a failure by `set_shatters_by` shattering it, the refusals with no time,
-//! the twenty minutes and the mark, each ring and amulet made of its own material and never
-//! graded, the gold amulet's required gem, the bone amulet by Woodcraft, and a replay.
+//! the twenty minutes and the mark, and a replay.
 
-use super::craft_make::make_out_for_test;
-use super::rigged::{at_bench, natural_for, rig_naturals};
 use super::set::set_out_for_test;
 use crate::item_parts::ItemPart;
 use crate::object::Stack;
-use crate::skills::SkillId;
 use crate::stats::{PerStat, Stats};
 use crate::test_support::{
-    Scene, gives, gives_pieces, last_text as last, pack_names, plain_marks, recipe, refuses,
-    replays_and_saves, run as apply, scene, skill_marks, texts, times_said, trained,
+    Scene, gives, pack_names, plain_marks, recipe, refuses, replays_and_saves, run as apply, scene,
+    skill_marks, texts, times_said, trained,
 };
+use crate::world::turn::rigged::{at_bench, natural_for, rig_naturals};
 use crate::world::*;
 
 /// A hall, a long sword and a medium fine ruby on the floor east of the player, and at `k` a
@@ -38,18 +35,12 @@ fn bench() -> Scene {
     )
 }
 
-/// A hall, alone or watched. The player is a human commoner carrying nothing, Jewelcraft and
-/// Woodcraft 100 with no marks, every score 10 (a modifier of 0), `seed` their fate.
+/// A hall, alone or watched. The player is a human commoner carrying nothing, Jewelcraft 100
+/// with no marks, every score 10 (a modifier of 0), `seed` their fate.
 fn world(kobold: bool, seed: u64) -> World {
     let mut w = at_bench(bench(), kobold, seed);
-    for id in ["jewelcraft", "woodcraft"] {
-        trained(&mut w, id, Some(100));
-    }
+    trained(&mut w, "jewelcraft", Some(100));
     w
-}
-
-fn skill(w: &World, id: &str) -> SkillId {
-    w.content.skill_id(id).expect(id)
 }
 
 /// A loose `gem` cut as `size` and `cut`, at the end of the pack.
@@ -109,7 +100,7 @@ fn a_set_gem_becomes_the_ornament_and_the_name_follows() {
     assert_eq!(pack_names(&w), ["a silver and sapphire ring"]);
 }
 
-/// What a chip leaves of each gem is `salvage::chipped`'s; of a tiny crude stone, nothing.
+/// What a chip leaves of each gem is `chipped`'s; of a tiny crude stone, nothing.
 #[test]
 fn a_gem_with_nothing_left_to_chip_shatters() {
     let mut w = world(false, 1);
@@ -142,7 +133,8 @@ fn the_steps_offer_unset_items_and_cut_gems_only() {
     let steps = w.perception().craft_steps(recipe(&w, "set"));
     let at = |n: usize| -> Vec<usize> { steps[n].options.iter().map(|o| o.at).collect() };
     assert_eq!(steps.len(), 2);
-    assert_eq!((steps[0].label_en(), steps[1].label_en()), ("item", "gem"));
+    let labels = [0, 1].map(|n: usize| w.content.english_of(&steps[n].label, "bare"));
+    assert_eq!(labels, ["item", "gem"]);
     assert_eq!(at(0), [0, 5], "the sword and the plain silver ring");
     assert_eq!(at(1), [2], "the cut garnet, never the uncut ruby");
     assert_eq!(steps[1].options[0].short, "garnet");
@@ -211,7 +203,7 @@ fn set_ruby(margin: i32) -> World {
     let ruby = content.material_id("ruby").expect("ruby");
     let (modifier, against) = w.gem_check(def, ruby);
     let natural = natural_for(margin, modifier, against);
-    let seconds = u64::from(w.craft_seconds(def.seconds));
+    let seconds = u64::from(def.seconds);
     rig_naturals(&mut w, seconds, "set/player", [natural]);
     apply(&mut w, "craft:set:a,b");
     w
@@ -281,70 +273,6 @@ fn an_interrupted_setting_spends_nothing() {
         texts(&w)
     );
     assert_eq!(pack_names(&w), ["a long sword", "a medium fine ruby"]);
-}
-
-#[test]
-fn a_ring_is_made_of_its_own_metal_and_never_graded() {
-    let mut w = world(false, 1);
-    gives_pieces(&mut w, "iron", 2);
-    let planned = |w: &World, id| (w.perception()).craft_plan_en(recipe(w, id), &[Some(0)]);
-    let gold = planned(&w, "gold_ring");
-    assert_eq!(gold, Err("That will not do for the metal.".into()));
-    let plan = planned(&w, "iron_ring").expect("a plan");
-    assert_eq!([plan.verb, plan.uses], ["Make", "an iron ingot"]);
-    // A margin of 20 would be a Masterwork weapon; jewellery has no aspect.
-    make_out_for_test(&mut w, "iron_ring", &[Some(0)], 20);
-    assert_eq!(last(&w), "You have made an iron ring.");
-    assert_eq!(pack_names(&w), ["an iron ingot", "an iron ring"]);
-    assert_eq!(w.state.player().inventory[1].worked(), None);
-}
-
-#[test]
-fn the_gold_amulet_must_have_a_cut_gem() {
-    let mut w = world(false, 1);
-    gives_pieces(&mut w, "gold", 1);
-    gem(&mut w, "ruby", "medium", "uncut");
-    let row = |w: &World| {
-        let jewel = skill(w, "jewelcraft");
-        let rows = w.perception().recipes(jewel);
-        let row = rows.iter().find(|r| r.id == recipe(w, "gold_amulet"));
-        row.and_then(|r| r.unavailable)
-            .map(|u| crate::test_support::english_of(&w.content, &u.reason(&w.content)))
-    };
-    assert_eq!(row(&w).as_deref(), Some("no gem to hand"));
-    refuses(&mut w, "craft:gold_amulet:a,b", "You have no gem to hand.");
-
-    gem(&mut w, "sapphire", "small", "fine");
-    assert_eq!(row(&w), None);
-    let steps = w.perception().craft_steps(recipe(&w, "gold_amulet"));
-    let labels: Vec<(&str, bool)> = (steps.iter()).map(|s| (s.label_en(), s.optional)).collect();
-    assert_eq!(labels, [("chain", false), ("setting", false)]);
-    assert_eq!(
-        (steps[1].options.iter()).map(|o| o.at).collect::<Vec<_>>(),
-        [2]
-    );
-    make_out_for_test(&mut w, "gold_amulet", &[Some(0), Some(2)], 0);
-    assert_eq!(last(&w), "You have made a gold and sapphire amulet.");
-    assert_eq!(
-        pack_names(&w),
-        ["an uncut medium ruby", "a gold and sapphire amulet"]
-    );
-}
-
-#[test]
-fn the_bone_amulet_is_woodcrafts_by_hand() {
-    let mut w = world(false, 1);
-    plain_marks(&mut w);
-    let id = recipe(&w, "bone_amulet");
-    assert_eq!(w.content.recipe(id).skill, skill(&w, "woodcraft"));
-    gives_pieces(&mut w, "bone", 1);
-    let rows = w.perception().recipes(skill(&w, "woodcraft"));
-    let row = rows.iter().find(|r| r.id == id).expect("listed");
-    assert_eq!(row.unavailable, Some(RecipeLack::Knife));
-    gives(&mut w, "knife", 1);
-    apply(&mut w, "craft:bone_amulet:a");
-    assert!(skill_marks(&w, "woodcraft") > Some(0));
-    assert_eq!(skill_marks(&w, "jewelcraft"), Some(0));
 }
 
 #[test]

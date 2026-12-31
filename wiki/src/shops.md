@@ -10,7 +10,7 @@ square:
 - Ælfric's General Store sells everything but arms and armour: food for the road, angelica root,
   candles, rope, a pick-axe, potions, scrolls, and cloaks.
 - Eadric's Smithy sells weapons, bows and slings, arrows and bolts, armour, helms, shields,
-  gloves, and boots. The smith's [anvil](altars-forges-springs.md#forges) stands in its corner.
+  gloves, and boots. The smith's anvil stands in its corner.
 
 These two kinds of shop are found only in the town. The table below lists them as the town store
 and the smithy.
@@ -120,8 +120,8 @@ beyond), against 24. You are told how it went:
 "Ælfric is in a mood to deal." or "Ælfric drives a hard bargain today." That holds until the shop
 gets [new goods](#new-goods), when you gain a level. Opening the window again does not roll again.
 
-An item worked at an [anvil](altars-forges-springs.md#forges) is worth more for each
-improvement, and half as much while it is damaged. So is
+A better-made item is worth more for each
+[improvement](equipment.md#improvements), and half as much while it is damaged. So is
 [Fine or better ammunition](ammunition.md#fine-marvellous-and-masterwork-ammunition), each arrow.
 
 Rotten food is worth nothing (see [Food](food.md#food-spoils)). A keeper sniffs at it and will
@@ -341,7 +341,7 @@ only what you know:
 
 Identifying an item before you sell it gets you a better offer.
 
-The share is added first, then the affixes' gold, then a [maker's mark](class-craftsperson.md#makers-mark)'s half again on top. A dagger is worth 30 gold. As a magic item it is
+The share is added first, then the affixes' gold. A dagger is worth 30 gold. As a magic item it is
 worth 45 unidentified, and 45 + 60 = 105 once you know it is Sharp with its first tier.
 
 The first table gives the share by rarity. The second gives the gold each identified affix adds,

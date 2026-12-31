@@ -185,7 +185,7 @@ id = "scholars_child"
 tier = "uncommon"
 weight = 1
 text = "Your mother was a scholar of old enchantments, and you grew up among books that hummed when they were opened."
-effects = [{ skill = { enchanting = "2d4" } }]
+effects = [{ skill = { spellcraft = "2d4" } }]
 set = { guardian = "your mother", trade = "her books" }
 
 [[line]]

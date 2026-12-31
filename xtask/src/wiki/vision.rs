@@ -91,8 +91,9 @@ pub(super) fn fallen_torches(content: &Content) -> String {
 }
 
 /// What a player calls a light: the terrain that gives it ("Wall torch"), what carries it ("Torch
-/// carried by a kobold"), their own lantern (a carried light ready in the Tool slot), a crystal by its color ("Light crystal (red)" for a
-/// `crystal_red` the levels place on crystal pedestals), else its id in words ("Lamp").
+/// carried by a kobold"), their own lantern (a carried light ready in the Tool slot), a crystal by
+/// its color ("Light crystal (red)" for the `crystal_red` the levels place on crystal pedestals),
+/// else its id in words ("Lamp").
 pub(super) fn light_name(content: &Content, id: LightId) -> String {
     let preset = &content.light_presets()[usize::from(id.0)];
     let words = |id: &str| id.replace('_', " ").replace("uv", "UV");

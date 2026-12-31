@@ -90,8 +90,8 @@ pub struct MaterialDef {
     /// `good` by default.
     #[serde(default)]
     pub fit: Fits,
-    /// How hard it is to work, a signed modifier on the check of every salvage and recipe that
-    /// works it (steel 0, the default; tin −3, adamantium +8).
+    /// How hard a gem is to cut and set, added to the difficulty of the check (0 by default; ruby
+    /// 4).
     #[serde(default)]
     pub work: i32,
     /// How it withstands each kind of item damage, in percent (`world/combat/item_damage.rs`):
@@ -99,7 +99,7 @@ pub struct MaterialDef {
     /// nothing.
     #[serde(default)]
     pub(super) resists: Option<Resists>,
-    /// Never damaged by anything (`world/combat/item_damage.rs`): acid, rust, heat, a failed working,
+    /// Never damaged by anything (`world/combat/item_damage.rs`): acid, rust, heat,
     /// a spell's ruin, and never found damaged in a creature's gear (adamantium; default false).
     #[serde(default)]
     pub proof: bool,
@@ -118,7 +118,8 @@ pub struct MaterialDef {
 super::table::record!(MaterialDef: MaterialId = "material");
 
 /// A kind of item damage (`world/combat/item_damage.rs`): what leaves an item
-/// damaged, the smith's one state ([`crate::magic::Worked`]), and destroys one damaged already.
+/// damaged (one state, whatever did it: [`crate::magic::Worked`]), and destroys one damaged
+/// already.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ItemHarm {
@@ -128,12 +129,9 @@ pub enum ItemHarm {
     Rust,
     /// Heat scorching it.
     Fire,
-    /// A failed attempt at the anvil or with the knife (`world/crafting/temper.rs`): no material
-    /// withstands it, being the craft's own blunder.
-    Work,
-    /// An enchanting recipe failed by `warps_by` (`world/crafting/enchant.rs`): magic bound wrong warps the thing;
-    /// no material withstands it.
-    Enchant,
+    /// Wear with no kind of its own ("damaged"), as gear is found (`gear/condition.rs`): no
+    /// material withstands it.
+    Wear,
 }
 
 impl ItemHarm {
@@ -146,8 +144,7 @@ impl ItemHarm {
             ItemHarm::Acid => "acid",
             ItemHarm::Rust => "rust",
             ItemHarm::Fire => "fire",
-            ItemHarm::Work => "work",
-            ItemHarm::Enchant => "enchant",
+            ItemHarm::Wear => "wear",
         }
     }
 
@@ -157,8 +154,7 @@ impl ItemHarm {
             ItemHarm::Acid => "corroded",
             ItemHarm::Rust => "rusted",
             ItemHarm::Fire => "scorched",
-            ItemHarm::Work => crate::magic::worked::DAMAGED,
-            ItemHarm::Enchant => "warped",
+            ItemHarm::Wear => crate::magic::worked::DAMAGED,
         }
     }
 }
@@ -174,13 +170,13 @@ pub struct Resists {
 }
 
 impl Resists {
-    /// The chance to withstand `harm`: 0 for [`ItemHarm::Work`] and [`ItemHarm::Enchant`].
+    /// The chance to withstand `harm`: 0 for [`ItemHarm::Wear`].
     pub const fn of(&self, harm: ItemHarm) -> u8 {
         match harm {
             ItemHarm::Acid => self.acid,
             ItemHarm::Rust => self.rust,
             ItemHarm::Fire => self.fire,
-            ItemHarm::Work | ItemHarm::Enchant => 0,
+            ItemHarm::Wear => 0,
         }
     }
 }

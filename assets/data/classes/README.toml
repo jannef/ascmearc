@@ -51,15 +51,12 @@
 #                 moves), then its dice, added to the race's. None is one of `skills` so far.
 #                 They are pleasant surprises, not the class's core (default none)
 #   skill_choice  one skill a new character always starts with, picked at random from a few:
-#                 `{ skills = ["alchemy", "metalcraft"], dice = "2d4+4" }`, two or more skills,
+#                 `{ skills = ["alchemy", "woodcraft"], dice = "2d4+4" }`, two or more skills,
 #                 none of them one of `skills`, the pick and then its dice rolled from their own
 #                 stream after the optional skills, so no other roll moves; added to the race's
 #                 (the commoner's one profession; default none)
 #   creation_talents  talent picks at creation beyond everyone's (experience.toml `[levels]`
 #                 `creation_talents`; default 0): the bard, the lucky class, has 1
-#   creation_bonus  `{ count = 2, trees = ["crafts"] }`: that many bonus talent picks at
-#                 creation (1 to 8), from those trees, spent before the ordinary ones (the
-#                 craftsperson's two trades; default none)
 #   weapon_skills starting values in weapon skills, by skill id in
 #                 weapon_skills.toml, a number or dice (every result within 0 to 255, 100 a
 #                 master), added to the race's (at most 255); the armour skills
@@ -86,6 +83,8 @@
 #                                      fighting style: the class's weapon_skills or styles, or
 #                                      the set of its choice that was picked (the berserker's great axe with
 #                                      axes, the thief's second dagger with Twin Blades)
+#                   trade = "id"       only if the class's skill_choice picked that skill (the
+#                                      commoner's knife with Woodcraft)
 #                   magic = "any"      a base item (one with a `kind`) made as loot makes it, its
 #                                      rarity rolled: "any" (perhaps magic), "magic" (magic or
 #                                      rare), or "rare"; unidentified

@@ -6,6 +6,8 @@ expression: shown
  and flees from you. (×2) Your throat is raw from the howl.
 
 
+
+
               ┌─ Abilities ──────────────────────────────────────────────────────────┐
               │                                                                      │
               │ Strike                                                               │
@@ -17,13 +19,10 @@ expression: shown
               │   d  Vigour                                                          │
               │ Explore                                                              │
               │   e  Merchant's eye  on something you carry                          │
-              │ Make and mend                                                        │
-              │   f  Salvage         on something you carry                          │
               │                                                                      │
               │ Rush a foe you see along the straight way and strike it as you come  │
               │ (an ability): a point of stamina, and 1, 2, 3… for the paces in      │
               │ turn. Nobody you pass gets a blow in.                                │
               │                                                                      │
-              │                                                                      │
-              │ a-f or Enter use   Esc close                                         │
+              │ a-e or Enter use   Esc close                                         │
               └──────────────────────────────────────────────────────────────────────┘

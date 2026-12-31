@@ -23,7 +23,7 @@
 //!   anywhere).
 //! - **The boon** ([`World::binding_boon`], one term of `World::craft_check`): while a bound
 //!   creature stands on the player's level, the binding's `boon.bonus` adds to every crafting
-//!   check of `boon.skill` (Jewelcraft's recipes, Cut and Set, and salvage's gems in Gimmwīc).
+//!   check of `boon.skill` (Jewelcraft's recipes, Cut and Set, in Gimmwīc).
 //!   Killed, it is gone, and so is the boon; the quest stays done.
 //!
 //! Nothing here draws from any stream; what is saved is the actor itself (its status, faction,

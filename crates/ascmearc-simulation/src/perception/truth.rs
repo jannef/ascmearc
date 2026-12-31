@@ -11,7 +11,7 @@
 //! `self.player` goes in this file, so `view.rs` and `shop.rs` keep to the snapshot. Features
 //! that extend the view in their own modules and read ground truth too: `casters.rs` (what cells
 //! not seen give the drawing of the cells seen), `beside.rs` (`ways`),
-//! `world/crafting/rig.rs` (`rigged`, `rigs`), `world/crafting/patron.rs` (`commission`), `world/classes/rite.rs`
+//! `world/fixtures/rig.rs` (`rigged`, `rigs`), `world/classes/rite.rs`
 //! (`rite_turns_town`), and `world/people/quest.rs` (`quests`).
 
 use super::{
@@ -627,26 +627,13 @@ impl<'a> PerceptionView<'a> {
         }
     }
 
-    /// Whether the player reads `stack`'s make: they are trained in the profession that works
-    /// its main material (`data/stock.toml`; #2805 §3).
-    fn reads_make(&self, stack: &Stack) -> bool {
-        let content = self.content;
-        (stack.parts(content).first())
-            .and_then(|p| content.stock().profession_of(content, p.material))
-            .is_some_and(|p| self.player.skills.get(p.skill).is_some())
-    }
-
     /// `stack`'s description as the player knows it:
     /// [`crate::magic::describe::appraised`] with their eye for worth, a wand whose type they
     /// know saying what it does in their hands ([`PerceptionView::wand_does`]).
-    /// To one trained in its main material's profession, what they read of the item's make follows
-    /// ([`crate::magic::describe::make_lines`]), before a unique's
-    /// power and lore.
     pub fn describe_item(&self, stack: &Stack) -> Vec<crate::magic::describe::Line> {
         use crate::magic::describe::{self, LineKind};
-        let maker = self.character.map(|c| c.name.as_str());
         let mut lines =
-            describe::appraised_for(stack, self.lore, self.appraisal(), Some(self.player), maker);
+            describe::appraised_for(stack, self.lore, self.appraisal(), Some(self.player));
         // What a unique weapon keeps of the blows the player took, after its power (`tally.rs`).
         let level = self.own_experience().level;
         let kept = self.player.tally_lines(self.content, stack, level);
@@ -659,15 +646,6 @@ impl<'a> PerceptionView<'a> {
                 msg,
             });
             lines.splice(at..at, kept);
-        }
-        if self.reads_make(stack) {
-            let percent = crate::world::salvage_percent(self.content, self.player);
-            let protected = crate::world::protected_in(self.content, self.quests, stack);
-            let make = describe::make_lines(stack, self.lore, percent, protected);
-            let at = (lines.iter())
-                .rposition(|l| !matches!(l.kind, LineKind::Power | LineKind::Lore))
-                .map_or(lines.len(), |i| i + 1);
-            lines.splice(at..at, make);
         }
         // A Wakes power's rage, asleep in what the player wears, says so after its power
         // (`world/health/wakes.rs`).
@@ -932,7 +910,7 @@ impl<'a> PerceptionView<'a> {
         match ability {
             Ability::Drink => (crate::geom::Dir::ALL.iter())
                 .filter_map(|&d| self.level.offer_at(self.content, self.player.pos.step(d)))
-                .any(|offer| Ability::offered(offer) == Some(ability)),
+                .any(|offer| Ability::offered(offer) == ability),
             // An order needs someone on the level to hear it.
             Ability::Heel | Ability::Hold | Ability::SetOn => allies_here.next().is_some(),
             // Give needs the beast at hand (`world/allies/collar.rs`).
@@ -949,11 +927,9 @@ impl<'a> PerceptionView<'a> {
             // Decipher needs a scroll of an unidentified type (`world/magic/decipher.rs`).
             Ability::Decipher => (self.player.inventory.iter())
                 .any(|stack| crate::world::undeciphered(self.content, &self.lore(), stack)),
-            // Make do and mend needs a damaged thing carried, not worn (`world/crafting/make_do.rs`).
-            Ability::MakeDo => crate::world::mends_any(self.player),
             // Someone's ailment to tend, the player's or an ally's beside them.
             Ability::Heal => !self.own_ailments().is_empty(),
-            // A trap is rigged on a level, never the overworld (`world/crafting/rig.rs`).
+            // A trap is rigged on a level, never the overworld (`world/fixtures/rig.rs`).
             Ability::Rig => self.level.kind() != crate::content::LevelKind::Overworld,
             // Foraging asks for the wild underfoot.
             Ability::Forage => crate::world::forage_ground(
@@ -1156,37 +1132,13 @@ impl<'a> PerceptionView<'a> {
     }
 
     /// The choices of generic recipe `recipe`, in order, each with the stacks carried that it may
-    /// take (`world/crafting/craft_make.rs`): the forging wizard's steps. Empty for a recipe with none
-    /// (or one not made yet).
+    /// take (`world/crafting/craft_make.rs`): the wizard's steps. Empty for a recipe with none.
     pub fn craft_steps(&self, recipe: crate::content::RecipeId) -> Vec<crate::world::CraftStep> {
-        crate::world::craft_steps(
-            self.content,
-            self.lore,
-            ((self.campaign, self.seed), self.level),
-            self.player,
-            recipe,
-        )
+        crate::world::craft_steps(self.content, self.lore, self.player, recipe)
     }
 
-    /// [`Self::craft_steps`] as the picks made so far (in step order) narrow them: an
-    /// Enchanting recipe's seals follow its crystals and item, its affix kept its item.
-    pub fn craft_steps_given(
-        &self,
-        recipe: crate::content::RecipeId,
-        picks: &[Option<usize>],
-    ) -> Vec<crate::world::CraftStep> {
-        crate::world::craft_steps_given(
-            self.content,
-            self.lore,
-            ((self.campaign, self.seed), self.level),
-            self.player,
-            recipe,
-            picks,
-        )
-    }
-
-    /// What `recipe` made with `picks` (inventory positions in step order, `None` a skipped
-    /// optional) would make and use, in words; or why it cannot, as the rules would say it.
+    /// What `recipe` made with `picks` (inventory positions in step order) would make and use, in
+    /// words; or why it cannot, as the rules would say it.
     pub fn craft_plan(
         &self,
         recipe: crate::content::RecipeId,

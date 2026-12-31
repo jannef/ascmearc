@@ -5,6 +5,7 @@ expression: shown
  Fugol, your hound, pads at your heel.
  You search the land about you for something to eat. You gather 2 handfuls of hazelnuts.
 
+
                     ┌─ Abilities ──────────────────────────────────────────────┐
                     │                                                          │
                     │ Hinder a foe                                             │
@@ -12,19 +13,17 @@ expression: shown
                     │ Explore                                                  │
                     │   b  Forage                                              │
                     │ Make and mend                                            │
-                    │   c  Salvage            on something you carry           │
-                    │   d  Woodcraft…                                          │
+                    │   c  Woodcraft…                                          │
                     │ Deal with others                                         │
-                    │   e  Come to heel                                        │
-                    │   f  Give               on something you carry           │
-                    │   g  Hold here                                           │
-                    │   h  Set on             at a place you see               │
+                    │   d  Come to heel                                        │
+                    │   e  Give               on something you carry           │
+                    │   f  Hold here                                           │
+                    │   g  Set on             at a place you see               │
                     │                                                          │
                     │ The basilisk's stare: a foe nearby that sees you slows   │
                     │ to a crawl a moment; your eyes then rest two hours.      │
                     │                                                          │
                     │                                                          │
                     │                                                          │
-                    │                                                          │
-                    │ a-h or Enter use   Esc close                             │
+                    │ a-g or Enter use   Esc close                             │
                     └──────────────────────────────────────────────────────────┘

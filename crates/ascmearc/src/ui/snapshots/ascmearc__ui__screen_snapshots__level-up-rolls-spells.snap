@@ -24,10 +24,10 @@ expression: shown
             │   g  Knowledge           20  ────  +1                                    │
             │ Senses                                                                   │
             │   h  Spot                 9  ────  +1                                    │
+            │ People                                                                   │
+            │   i  Appraise             6  ────  +1                                    │
             │ Wilds                                                                    │
-            │   i  Heal                 3  ────  +1                                    │
-            │ Crafts                                                                   │
-            │   j  Enchanting           6  ────  +1                                    │
+            │   j  Heal                 3  ────  +1                                    │
             │ Weapons                                                                  │
             │   k  Staves              10  ────  +1                                    │
             │ Fighting styles                                                          │

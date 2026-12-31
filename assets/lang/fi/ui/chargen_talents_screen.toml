@@ -42,10 +42,6 @@ text = "{name:bare} ei ole vielä otettavissa."
 of = "54aafb"
 text = "Valitse lahjaksi {names:or} (3/4): {left:bare} jäljellä"
 
-[title_trade]
-of = "6108d2"
-text = "Valitse ammatti (3/4): {left:bare} jäljellä"
-
 [title_talents]
 of = "68c5c4"
 text = "Valitse kyvyt (3/4): {left:bare} jäljellä"

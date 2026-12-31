@@ -47,7 +47,7 @@ reply = "Made it from the river's gold, aa did. The lasses guarded it an' laughe
 [[dialogue.topic]]
 id = "mining"
 name = "Mining"
-reply = "Rock's like a purse, hinny. Hit it reet an' it opens. Ore, stone, a bit gem if ye're lucky. Ye'll want a pick, an' some arm on ye, an' ye'll want teachin'. Five hundred gold, near enough."
+reply = "Rock's like a purse, hinny. Hit it reet an' it opens, an' there's a way through where there was nowt but wall. Ye'll want a pick, an' some arm on ye, an' ye'll want teachin'. Five hundred gold, near enough."
 
 [[dialogue.service]]
 id = "train_mining"

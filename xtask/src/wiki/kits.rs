@@ -114,6 +114,9 @@ pub(super) fn line_text(content: &Content, line: &KitItem) -> String {
             content.weapon_skills().skill(skill).name
         ));
     }
+    if let Some(skill) = line.trade {
+        notes.push(format!("with {}", content.skill(skill).name));
+    }
     if line.fill {
         notes.push("if the slot is free".into());
     }

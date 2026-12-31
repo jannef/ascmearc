@@ -48,7 +48,6 @@ ruby = "rubiini/6"
 sapphire = "safiiri/6"
 silk = { word = "silkkinen/38", forms = { compound = "silkki" } }
 silver = { word = "hopeinen/38", forms = { compound = "hopea" } }
-sinew = { word = "jänteinen/38", forms = { compound = "jänne" } }
 smokestone = "savu|kivi/7"
 steel = { word = "teräksinen/38", forms = { compound = "teräs" } }
 stone = { word = "kivinen/38", forms = { compound = "kivi" } }

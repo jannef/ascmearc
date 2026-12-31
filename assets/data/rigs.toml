@@ -1,8 +1,7 @@
-# Rigs (the craftsperson design §7.6; docs/dev/world.md): the
-# traps anyone trained in `skill` (Disable device: thieves, kobolds, anyone who trains it) rigs on a
-# cell beside them, from the abilities menu through the rig list and a direction
-# (`rig:tripwire:E`; the rules are `world/crafting/rig.rs`). The file is optional: without it nobody
-# rigs.
+# Rigs (docs/dev/world.md): the traps anyone trained in `skill` (Disable device: thieves, kobolds,
+# anyone who trains it) rigs on a cell beside them, from the abilities menu through the rig list and
+# a direction (`rig:tripwire:E`; the rules are `world/fixtures/rig.rs`). The file is optional:
+# without it nobody rigs.
 #
 # The cell is beside the rigger on a level (never the overworld): walkable floor with nobody on
 # it, and no trap, chest, door, stairs, shop floor, water, ice, or glowing fungus. The work takes
@@ -34,8 +33,7 @@
 #     ammo       ammunition of this kind (objects' `ammo`): the stack readied in the missile
 #                slot if it is of the kind, else the first such stack carried; up to `most` of
 #                it are spent, and the trap has a charge for each
-#     stock      one piece of stock of this material group (stock.toml: "wood", a billet),
-#                spent; the trap has `charges`
+#     object     one of this object, spent; the trap has `charges`
 #     dig_tool   true: a digging tool ready in the Tool slot, kept; the trap has `charges`
 #   most         with `ammo`: the most it takes (1 to 100)
 #   charges      without `ammo`: how often the trap goes off before it is spent (1 to 100)
@@ -70,7 +68,7 @@ id = "stakes"
 name = "Stakes"
 trap = "rigged_stakes"
 seconds = 600
-stock = "wood"
+object = "billet"
 charges = 2
 knife = true
 made = "You set sharpened stakes in the ground."

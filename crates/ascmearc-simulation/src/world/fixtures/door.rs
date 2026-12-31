@@ -27,7 +27,7 @@ use crate::geom::{Dir, Pos};
 use crate::lang::{Msg, Phrase};
 use crate::msg;
 use crate::noise::Act;
-use crate::object::add_to_pile;
+use crate::object::{Stack, add_to_pile};
 use crate::rng::draw;
 use crate::skills::{Effect, Use};
 use crate::stats::Stat;
@@ -36,7 +36,7 @@ use crate::world::{ActorId, AttackSkills, Spent, World};
 impl World {
     /// The closed door at `p` breaks, whatever broke it (a kick, a creature's at a wedge, a
     /// force blast): it is gone, its cell the ground it stood on (`LevelState::ground_at`, else
-    /// the open door's own default), and its `pieces` of stock lie there, a count drawn by the
+    /// the open door's own default), and its `pieces` of wood lie there, a count drawn by the
     /// cell (`door/pieces/x,y`). Its lock, trap, and wedge go with it (`set_terrain`). Pushes
     /// `Event::DoorBroken`.
     pub(in crate::world) fn break_door(&mut self, p: Pos, events: &mut Vec<Event>) {
@@ -60,7 +60,7 @@ impl World {
         let stack = u32::try_from(count)
             .ok()
             .filter(|n| *n > 0)
-            .and_then(|n| crate::piece::make(&content, pieces.material, n));
+            .map(|n| Stack::new(pieces.object, n));
         if let Some(stack) = stack {
             let level = self.state.current_mut();
             add_to_pile(level.objects.entry(p).or_default(), &[stack], &content);

@@ -20,7 +20,7 @@ use super::race::{RaceDef, Races};
 use super::skill::{OptionalSkill, OptionalSpec};
 use super::table::{Keyed, Ref, Table};
 use super::weapon_skill::Ranked;
-use super::{ActionKind, Content, ContentError, TalentBook, TalentId, TreeId, WeaponSkillId};
+use super::{ActionKind, Content, ContentError, TalentBook, TalentId, WeaponSkillId};
 use super::{SkillDef, WeaponSkillDef};
 use crate::dice::Dice;
 use crate::skills::{self, SkillId};
@@ -55,7 +55,6 @@ struct ClassSpec {
     skill_choice: Option<SkillChoiceSpec>,
     #[serde(default)]
     creation_talents: u8,
-    creation_bonus: Option<CreationBonus>,
     #[serde(default)]
     weapon_skills: WeaponsSpec,
     #[serde(default)]
@@ -88,7 +87,7 @@ struct WeaponsSpec {
     named: Keyed<WeaponSkillDef, Dice>,
 }
 
-/// `{ skills = ["alchemy", "metalcraft"], dice = "2d4+4" }`: one of the skills, picked at
+/// `{ skills = ["alchemy", "woodcraft"], dice = "2d4+4" }`: one of the skills, picked at
 /// random, by the dice.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -118,18 +117,6 @@ pub(super) struct AbilitySpec {
     talent: String,
     #[serde(default, deserialize_with = "Ref::<RaceDef>::some_names")]
     races: Option<Vec<String>>,
-}
-
-/// `{ count = 2, trees = ["crafts"] }`: that many bonus talent picks at creation, from those
-/// trees (the craftsperson's two trades; the craftsperson design §4).
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct CreationBonus {
-    /// How many (1 to 8).
-    pub count: u8,
-    /// The trees they come from, by id (at least one).
-    #[serde(deserialize_with = "Ref::<super::TreeDef>::names")]
-    pub trees: Vec<String>,
 }
 
 /// The `abilities` rows of a class, by level, lowest first (stable: a level's
@@ -179,9 +166,6 @@ pub struct ClassDef {
     pub skill_choice: Option<SkillChoice>,
     /// Talent picks at creation beyond everyone's (the bard's one more).
     pub creation_talents: u8,
-    /// Bonus talent picks at creation, from its own trees (the craftsperson's two trades):
-    /// level 1's `Due::bonus` (`world/character/creation.rs`).
-    pub creation_bonus: Option<CreationBonus>,
     /// Starting ranks in weapon skills, in skill order: added to the
     /// race's.
     pub weapon_skills: Vec<(WeaponSkillId, Dice)>,
@@ -323,17 +307,6 @@ impl ClassDef {
                 }
             })
             .collect::<Result<_, _>>()?;
-        if let Some(b) = &spec.creation_bonus {
-            if !(1..=8).contains(&b.count) {
-                return Err(err(format!(
-                    "class `{id}`: creation_bonus: count {} is not 1 to 8",
-                    b.count
-                )));
-            }
-            if b.trees.is_empty() {
-                return Err(err(format!("class `{id}`: creation_bonus names no tree")));
-            }
-        }
         Ok(ClassDef {
             id: spec.id,
             name: spec.name,
@@ -345,7 +318,6 @@ impl ClassDef {
             optional_skills,
             skill_choice,
             creation_talents: spec.creation_talents,
-            creation_bonus: spec.creation_bonus,
             weapon_skills,
             attack_skill: spec.weapon_skills.attack,
             weapon_skill_choice,
@@ -376,7 +348,6 @@ impl ClassDef {
             ("weapon_skill_choice", !self.weapon_skill_choice.is_empty()),
             ("style_choice", !self.style_choice.is_empty()),
             ("creation_talents", self.creation_talents != 0),
-            ("creation_bonus", self.creation_bonus.is_some()),
             ("kit", !self.kit_spec.is_empty()),
             ("random_scrolls", self.random_scrolls_spec.is_some()),
             ("school_dice", self.school_dice.is_some()),
@@ -486,17 +457,6 @@ impl ClassDef {
             .filter(|(_, id)| self.gives(id, race))
             .filter_map(|(_, id)| book.id(id))
             .collect()
-    }
-
-    /// The trees of `book` its creation bonus picks come from, in display order; `None` for a
-    /// class without them.
-    pub fn creation_trees(&self, book: &TalentBook) -> Option<Vec<TreeId>> {
-        let bonus = self.creation_bonus.as_ref()?;
-        let mut trees: Vec<TreeId> = (bonus.trees.iter())
-            .filter_map(|t| book.tree_id(t))
-            .collect();
-        trees.sort();
-        Some(trees)
     }
 }
 

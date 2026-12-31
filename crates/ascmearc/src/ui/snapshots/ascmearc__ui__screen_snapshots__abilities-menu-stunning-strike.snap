@@ -8,20 +8,18 @@ expression: shown
 
 
 
+
+
                     ┌─ Abilities ──────────────────────────────────────────────┐
                     │                                                          │
                     │ Hinder a foe                                             │
                     │ > a  Transfixing stare  at a place you see               │
                     │ Ready yourself                                           │
                     │   b  Step of the wind                                    │
-                    │ Make and mend                                            │
-                    │   c  Salvage            on something you carry           │
                     │                                                          │
                     │ The basilisk's stare: a foe nearby that sees you slows   │
                     │ to a crawl a moment; your eyes then rest two hours.      │
                     │                                                          │
                     │                                                          │
-                    │                                                          │
-                    │                                                          │
-                    │ a-c or Enter use   Esc close                             │
+                    │ a-b or Enter use   Esc close                             │
                     └──────────────────────────────────────────────────────────┘

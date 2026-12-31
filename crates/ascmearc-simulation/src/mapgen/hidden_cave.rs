@@ -35,8 +35,10 @@
 //! pocket's of magic grade, the further ones' rare), the dead ([`fill_dead`], from this step's
 //! stream after the population: per cave a count, then per creature its type by weight among
 //! those at or under the floor's danger and its cell), and in the last pocket of a chain its
-//! treasure ([`fill_treasure`], from this step's stream, `treasury::lay`'s draws). The veins
-//! that lead to the breach and those in the cave's walls are the vein step's (`vein.rs`).
+//! treasure ([`fill_treasure`], from this step's stream, `treasury::lay`'s draws). Last,
+//! cracks lead to each breach ([`crack`], from its own stream `cracks/<level id>`: per cave how
+//! many cells, `cave.cracks`, then each cell): the main cave's wall beside the breach, on away from
+//! it, so whoever follows the cracks ends at the hollow wall.
 
 use super::connect;
 use super::place::Thing;
@@ -74,30 +76,25 @@ pub(super) struct Hollows {
 }
 
 /// One hidden cave.
-pub(super) struct Hollow {
+struct Hollow {
     /// Its pockets' floor, the first with its arm, each later one with the squeeze to it.
     pockets: Vec<Vec<Pos>>,
     /// The wall that opens it.
-    pub breach: Pos,
+    breach: Pos,
     /// Its walls (the room's cells that are not floor), the breach too.
-    pub walls: Vec<Pos>,
+    walls: Vec<Pos>,
 }
 
 impl Hollow {
     /// Its floor: every pocket's cells.
-    pub(super) fn floor(&self) -> impl Iterator<Item = Pos> + '_ {
+    fn floor(&self) -> impl Iterator<Item = Pos> + '_ {
         self.pockets.iter().flatten().copied()
     }
 }
 
 impl Hollows {
-    /// The caves placed, in order.
-    pub(super) fn caves(&self) -> &[Hollow] {
-        &self.caves
-    }
-
     /// What the caves hold besides their dead.
-    pub(super) fn cave(&self, content: &Content) -> Option<Cave> {
+    fn cave(&self, content: &Content) -> Option<Cave> {
         content.room_effect(self.effect).cave
     }
 }
@@ -487,6 +484,59 @@ fn free(template: &LevelTemplate, cells: &[Pos]) -> Vec<Pos> {
         .collect();
     free.sort();
     free
+}
+
+/// Cracks the walls that lead to each cave's breach (the module docs), never one of a vault's
+/// (`stamped`), a secret door's, or another room's.
+pub(super) fn crack(
+    template: &mut LevelTemplate,
+    content: &Content,
+    (seed, pal): (u64, Palette),
+    hollows: &Hollows,
+    stamped: &Grid<bool>,
+) {
+    let (Some(cave), Some(cracked)) = (hollows.cave(content), content.terrain_id("cracked_wall"))
+    else {
+        return;
+    };
+    let mut rng = Rng::stream(seed, &format!("cracks/{}", template.id));
+    let (w, h) = (template.terrain.width(), template.terrain.height());
+    for hollow in &hollows.caves {
+        let breach = hollow.breach;
+        let inside = |p: Pos| hollow.walls.contains(&p) || hollow.floor().any(|q| q == p);
+        // A wall of the main cave: it touches walkable ground that is not this cave's.
+        let faces = |t: &LevelTemplate, p: Pos| {
+            let near = |r: &SpecialRoom| {
+                r.breach != Some(breach)
+                    && p.x >= r.min.x - 1
+                    && p.x <= r.max.x + 1
+                    && p.y >= r.min.y - 1
+                    && p.y <= r.max.y + 1
+            };
+            t.terrain.get(p) == Some(&pal.wall)
+                && p.x > 0
+                && p.y > 0
+                && p.x < w - 1
+                && p.y < h - 1
+                && !stamped[p]
+                && !t.secrets.contains_key(&p)
+                && !t.rooms.iter().any(near)
+                && (Dir::ALL.iter().map(|d| p.step(*d))).any(|q| {
+                    !inside(q) && (t.terrain.get(q)).is_some_and(|&id| content.terrain(id).walkable)
+                })
+        };
+        let steps = |p: Pos| (p.x - breach.x).abs() + (p.y - breach.y).abs();
+        let mut tip = breach;
+        let [least, most] = cave.cracks;
+        for _ in 0..rng.range(i32::from(least), i32::from(most)) {
+            let on: Vec<Pos> = (CARDINALS.iter().map(|d| tip.step(*d)))
+                .filter(|&p| steps(p) > steps(tip) && faces(template, p))
+                .collect();
+            let Some(&next) = rng.pick(&on) else { break };
+            template.terrain[next] = cracked;
+            tip = next;
+        }
+    }
 }
 
 /// Lays the caves' finds (module docs) from the level's loot stream, for the finder `visit`

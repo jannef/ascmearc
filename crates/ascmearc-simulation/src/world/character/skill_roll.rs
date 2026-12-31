@@ -101,7 +101,6 @@ pub struct Affinity {
     pub race: i32,
     /// The birth sign's, of the animal and the element.
     pub sign: i32,
-    pub trade: i32,
 }
 
 impl Affinity {
@@ -112,12 +111,12 @@ impl Affinity {
 
     /// The parts' sum, before it is held.
     pub fn sum(&self) -> i32 {
-        self.class + self.race + self.sign + self.trade
+        self.class + self.race + self.sign
     }
 }
 
 /// How easily `player` of `character` with talents `mods` learns `skill`: the affinities of
-/// their class (a creature's calling), race, and birth sign, a trade's, and what a template teaches.
+/// their class (a creature's calling), race, and birth sign, and what a template teaches.
 pub fn affinity(
     content: &Content,
     (player, character): (&Actor, Option<&Character>),
@@ -139,7 +138,6 @@ pub fn affinity(
         sign: sign.map_or(0, |(animal, element)| {
             animal.affinity.of(content, skill) + element.affinity.of(content, skill)
         }),
-        trade: given(&mods.craft.trades, rules.trade),
     }
 }
 

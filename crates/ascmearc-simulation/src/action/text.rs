@@ -115,12 +115,7 @@ impl fmt::Display for Action {
                 write!(f, "craft:{recipe}:{}", picks.join(","))
             }
             Action::Decipher { item } => write!(f, "decipher:{}", position_text(*item)),
-            Action::Temper { item } => write!(f, "temper:{}", position_text(*item)),
-            Action::Whittle { item } => write!(f, "whittle:{}", position_text(*item)),
-            Action::Salvage { item } => write!(f, "salvage:{}", position_text(*item)),
             Action::MerchantsEye(item) => used(f, "merchants_eye", item.map(position_text)),
-            Action::MakeDo(item) => used(f, "make_do_and_mend", item.map(position_text)),
-            Action::FieldForge(dir) => used(f, "field_forge", *dir),
             Action::BareRig => f.write_str("use:rig"),
             Action::Rig { rig, dir: None } => write!(f, "rig:{rig}"),
             Action::Rig { rig, dir: Some(d) } => write!(f, "rig:{rig}:{d}"),
@@ -320,9 +315,6 @@ pub(super) static VERBS: &[(&str, Shape)] = &[
     ("gather", Shape::Dir(Action::Gather)),
     ("craft", Shape::Own(craft)),
     ("decipher", Shape::Item(|item| Action::Decipher { item })),
-    ("temper", Shape::Item(|item| Action::Temper { item })),
-    ("whittle", Shape::Item(|item| Action::Whittle { item })),
-    ("salvage", Shape::Item(|item| Action::Salvage { item })),
     ("rig", Shape::Own(rig)),
     ("give", Shape::Own(give)),
     ("use", Shape::Own(use_ability)),
@@ -747,16 +739,13 @@ fn use_ability(words: &Words) -> Result<Action, String> {
             Some(_) => Err(format!("`use:{id}` takes no argument")),
         };
     }
-    // A skill's use on a stack the player carries, `use:merchants_eye:c`, or toward a direction
+    // A skill's use on a stack the player carries, `use:merchants_eye:c`
     // (bare, the rules ask for it).
     let stack = |aim| {
         parse_position(aim).ok_or_else(|| format!("`use:{id}` needs a stack, e.g. `use:{id}:c`"))
     };
-    match id {
-        "merchants_eye" => return Ok(Action::MerchantsEye(aim.map(stack).transpose()?)),
-        "make_do_and_mend" => return Ok(Action::MakeDo(aim.map(stack).transpose()?)),
-        "field_forge" => return Ok(Action::FieldForge(aim.map(str::parse).transpose()?)),
-        _ => {}
+    if id == "merchants_eye" {
+        return Ok(Action::MerchantsEye(aim.map(stack).transpose()?));
     }
     // A birth sign's gift aims at a cell, `use:transfixing_stare:12,5`.
     if let Some(gift) = SignActive::from_id(id) {
@@ -1433,11 +1422,8 @@ mod tests {
                 Action::Blood,
                 |at| Action::Order(Command::SetOn(at)),
             ];
-            let by_item: [fn(usize) -> Action; 6] = [
+            let by_item: [fn(usize) -> Action; 3] = [
                 |item| Action::Decipher { item },
-                |item| Action::Temper { item },
-                |item| Action::Whittle { item },
-                |item| Action::Salvage { item },
                 |i| Action::Eat(Meal::Pack(i)),
                 |i| Action::Eat(Meal::Floor(i)),
             ];
@@ -1529,12 +1515,6 @@ mod tests {
                     .boxed(),
                 (proptest::option::of(item()))
                     .prop_map(Action::MerchantsEye)
-                    .boxed(),
-                (proptest::option::of(item()))
-                    .prop_map(Action::MakeDo)
-                    .boxed(),
-                (proptest::option::of(dir()))
-                    .prop_map(Action::FieldForge)
                     .boxed(),
                 (item(), proptest::option::of(dir()))
                     .prop_map(|(item, ally)| Action::Give { item, ally })
