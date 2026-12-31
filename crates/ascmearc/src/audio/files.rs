@@ -35,7 +35,7 @@ pub fn load(files: &ContentFiles, content: &Content) -> Result<(Sounds, Pieces),
         if named.silence > 0 && named.repeats == 0 {
             return Err("`music` has a `silence` and no `repeats`: it never comes".into());
         }
-        if let Some(id) = (named.pieces.iter()).find(|id| music.scene_of_a_troupe(id)) {
+        if let Some(id) = (named.pieces.iter()).find(|id| music.is_a_troupes(id)) {
             return Err(format!(
                 "`music` names the piece `{id}`, which is a troupe's"
             ));
