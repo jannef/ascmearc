@@ -483,6 +483,7 @@ scroll_of_curse_of_sloth = { word = "laiskuuden kirouksen käärö/1", forms = {
 grimoire_of_curse_of_sloth = { word = "laiskuuden kirouksen loitsu|kirja/9", forms = { material = "paperinen" } }
 scroll_of_defile = { word = "häpäisyn käärö/1", forms = { material = "paperinen" } }
 grimoire_of_defile = { word = "häpäisyn loitsu|kirja/9", forms = { material = "paperinen" } }
+scroll_of_ennobling = { word = "jalostuksen käärö/1", forms = { material = "paperinen" } }
 scroll_of_evil_eye = { word = "pahan silmän käärö/1", forms = { material = "paperinen" } }
 grimoire_of_evil_eye = { word = "pahan silmän loitsu|kirja/9", forms = { material = "paperinen" } }
 scroll_of_fear = { word = "pelon käärö/1", forms = { material = "paperinen" } }
@@ -513,10 +514,12 @@ scroll_of_grave_spear = { word = "hautakeihään käärö/1", forms = { material
 grimoire_of_grave_spear = { word = "hautakeihään loitsu|kirja/9", forms = { material = "paperinen" } }
 scroll_of_haste = { word = "kiidon käärö/1", forms = { material = "paperinen" } }
 grimoire_of_haste = { word = "kiidon loitsu|kirja/9", forms = { material = "paperinen" } }
+scroll_of_heightening = { word = "korotuksen käärö/1", forms = { material = "paperinen" } }
 scroll_of_hex_of_weakness = { word = "heikkouden kirouksen käärö/1", forms = { material = "paperinen" } }
 grimoire_of_hex_of_weakness = { word = "heikkouden kirouksen loitsu|kirja/9", forms = { material = "paperinen" } }
 scroll_of_identify = "tunnistuksen käärö/1"
 grimoire_of_identify = { word = "tunnistuksen loitsu|kirja/9", forms = { material = "paperinen" } }
+scroll_of_kindling = { word = "sytytyksen käärö/1", forms = { material = "paperinen" } }
 scroll_of_knock = { word = "avaussanan käärö/1", forms = { material = "paperinen" } }
 grimoire_of_knock = { word = "avaussanan loitsu|kirja/9", forms = { material = "paperinen" } }
 scroll_of_leech = { word = "juotikkaan käärö/1", forms = { material = "paperinen" } }
@@ -541,10 +544,12 @@ scroll_of_phantasm = { word = "harhanäyn käärö/1", forms = { material = "pap
 grimoire_of_phantasm = { word = "harhanäyn loitsu|kirja/9", forms = { material = "paperinen" } }
 scroll_of_pitch_fire = { word = "pikitulen käärö/1", forms = { material = "paperinen" } }
 grimoire_of_pitch_fire = { word = "pikitulen loitsu|kirja/9", forms = { material = "paperinen" } }
+scroll_of_quickening = { word = "elävöityksen käärö/1", forms = { material = "paperinen" } }
 scroll_of_ray_of_frost = { word = "pakkassäteen käärö/1", forms = { material = "paperinen" } }
 grimoire_of_ray_of_frost = { word = "pakkassäteen loitsu|kirja/9", forms = { material = "paperinen" } }
 scroll_of_rebuke = { word = "karkotuksen käärö/1", forms = { material = "paperinen" } }
 grimoire_of_rebuke = { word = "karkotuksen loitsu|kirja/9", forms = { material = "paperinen" } }
+scroll_of_recasting = { word = "uudelleenvalun käärö/1", forms = { material = "paperinen" } }
 scroll_of_reek = { word = "löyhkän käärö/1", forms = { material = "paperinen" } }
 grimoire_of_reek = { word = "löyhkän loitsu|kirja/9", forms = { material = "paperinen" } }
 scroll_of_remove_disease = { word = "puhdistuksen käärö/1", forms = { material = "paperinen" } }
@@ -579,6 +584,7 @@ scroll_of_spark = { word = "kipinän käärö/1", forms = { material = "paperine
 grimoire_of_spark = { word = "kipinän loitsu|kirja/9", forms = { material = "paperinen" } }
 scroll_of_sunfire = { word = "auringon tulen käärö/1", forms = { material = "paperinen" } }
 grimoire_of_sunfire = { word = "auringon tulen loitsu|kirja/9", forms = { material = "paperinen" } }
+scroll_of_tempering = { word = "karkaisun käärö/1", forms = { material = "paperinen" } }
 scroll_of_thunderclap = { word = "jyrähdyksen käärö/1", forms = { material = "paperinen" } }
 grimoire_of_thunderclap = { word = "jyrähdyksen loitsu|kirja/9", forms = { material = "paperinen" } }
 scroll_of_unbinding = { word = "vapautuksen käärö/1", forms = { material = "paperinen" } }

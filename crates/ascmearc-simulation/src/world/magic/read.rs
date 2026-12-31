@@ -30,6 +30,10 @@
 //! **The scroll of restoration** casts no spell ([`Reading::Cleanse`], `restore.rs`): read on
 //! oneself, it mends every point of stat damage and gives back every point drains took.
 //!
+//! **The scrolls that work on an item** (tempering, kindling, recasting, ennobling, quickening,
+//! heightening; `rework.rs`, [`Reading::Rework`]) cast no spell either: read on an item the reader
+//! carries. An unknown one is read with no item, makes itself known, and is kept.
+//!
 //! **A creature's reading** is all of this, by its own talents and check, and it trains nothing.
 //! The player who sees the reader is told that it reads, and learns the scroll's type, as they
 //! are told the name of a spell they see cast; or that it fails to make the writing out. Out of
@@ -98,7 +102,12 @@ impl World {
             Err(why) => self.refuse(why),
             Ok(at) => {
                 let plan = Plan::Read { item, at };
-                Spent::Turn(self.carry_out(self.state.player, plan, events))
+                let price = self.carry_out(self.state.player, plan, events);
+                // The time passes once the player has picked a result (`rework.rs`).
+                match self.state.offered {
+                    Some(_) => Spent::NoTime,
+                    None => Spent::Turn(price),
+                }
             }
         }
     }
@@ -113,6 +122,7 @@ impl World {
     ) -> Result<ReadTarget, Msg> {
         let (content, me) = (&self.content, self.state.player());
         let scroll = match (reading, target) {
+            (&Reading::Rework(work), target) => return self.may_read_work(item, work, target),
             (Reading::Cleanse(_), Some(_)) => return Err(msg::magic::READ_ON_YOURSELF.into()),
             (&Reading::Cleanse(cleansing), None) => {
                 return match self.needs_cleansing(me.id, cleansing) {
@@ -160,6 +170,10 @@ impl World {
                 w.say_cannot_make_out(by, &scroll);
                 return;
             }
+            if reading.rework().is_some() && !matches!(at, ReadTarget::Item(_)) {
+                w.learn_work(by, item, &scroll, events);
+                return;
+            }
             let own = by == w.state.player;
             let stacks = w.state.actors[&by].inventory.len();
             let kept = w.use_up(by, item);
@@ -176,6 +190,7 @@ impl World {
                 (&Reading::Cleanse(cleansing), ..) => {
                     w.restore(by, cleansing, events);
                 }
+                (&Reading::Rework(work), _, Some(ReadTarget::Item(on))) => w.rework(work, on),
                 (_, Some(cast), Some(at)) => w.goes_off(cast, at, events),
                 _ => {}
             }
@@ -348,7 +363,7 @@ impl World {
     /// What reading a scroll costs actor `by`: the `read` action's price, scaled by its
     /// talents (Scroll savant: half; the wizard's Scroll adept: half), never below a quarter
     /// (the `[read]` floor of `data/rules/tuning.toml`: both together), at least 1.
-    fn read_price(&self, by: ActorId) -> i64 {
+    pub(super) fn read_price(&self, by: ActorId) -> i64 {
         let price = self.price_of(by, ActionKind::Read);
         let mods = self.state.actors[&by].talent_mods(&self.content);
         match mods.magic.read_percent {

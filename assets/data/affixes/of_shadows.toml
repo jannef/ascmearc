@@ -5,6 +5,7 @@ effect = "skill"
 category = "stealth"
 skill = "stealth"
 bases = ["cloak", "gloves", "boots", "amulet"]
+weight = 0
 tiers = [
   { level = 1, min = 5, max = 10 },
   { level = 4, min = 7, max = 12 },

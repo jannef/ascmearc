@@ -16,8 +16,8 @@ tiers = [
   { level = 16, min = 4, max = 5 },
   { level = 20, min = 5, max = 6 },
   { level = 24, min = 6, max = 6 },
-  { level = 28, min = 6, max = 8 },
-  { level = 32, min = 8, max = 10 },
-  { level = 36, min = 12, max = 12 },
-  { level = 40, dice = 2, min = 8, max = 8 },
+  { level = 28, min = 8, max = 10 },
+  { level = 32, min = 12, max = 12 },
+  { level = 36, dice = 2, min = 8, max = 8 },
+  { level = 40, dice = 3, min = 8, max = 8 },
 ]

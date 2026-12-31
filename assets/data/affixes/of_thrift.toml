@@ -6,11 +6,15 @@ category = "mana_cost"
 bases = ["helmet", "cloak", "ring", "amulet"]
 weight = 60
 tiers = [
-  { level = 2, min = 4, max = 5 },
-  { level = 8, min = 6, max = 7 },
-  { level = 14, min = 8, max = 9 },
-  { level = 20, min = 10, max = 11 },
-  { level = 26, min = 12, max = 13 },
-  { level = 32, min = 14, max = 16 },
-  { level = 40, min = 18, max = 22 },
+  { level = 2, min = 5, max = 5 },
+  { level = 4, min = 5, max = 5 },
+  { level = 8, min = 5, max = 5 },
+  { level = 12, min = 5, max = 5 },
+  { level = 16, min = 10, max = 10 },
+  { level = 20, min = 10, max = 10 },
+  { level = 24, min = 10, max = 10 },
+  { level = 28, min = 15, max = 15 },
+  { level = 32, min = 15, max = 15 },
+  { level = 36, min = 15, max = 15 },
+  { level = 40, min = 22, max = 22 },
 ]

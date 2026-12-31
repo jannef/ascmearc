@@ -130,7 +130,7 @@ fn treasure_hunter_finds_a_rare_on_a_magic_drops_draw_that_was_magic() {
             rarity,
             ..loot::Finder::NONE
         };
-        loot::make_unfinished(&BUILTIN, &spec, sword, 1, &finder, &mut rng.clone()).rarity()
+        loot::make(&BUILTIN, &spec, sword, 1, &finder, &mut rng.clone()).rarity()
     };
     assert_eq!((found(0), found(50)), (Rarity::Magic, Rarity::Rare));
 }

@@ -6,8 +6,8 @@
 //! [`roll`] goes through the lines in order. Per line: one draw for its `chance`; one to pick
 //! among its alternatives when it has several; for a line with a `magic` chance, one draw for
 //! it; for a spell scroll one draw for its grimoire ([`Content::grimoire_or`]); for a magic
-//! piece the loot draws that make it ([`loot::make_unfinished`]: at least magic, at
-//! the floor's item level, with nobody's luck; finished after its condition, [`finish`]) with its material; for a plain one only its
+//! piece the loot draws that make it ([`loot::make`]: at least magic, at
+//! the floor's item level, with nobody's luck) with its material; for a plain one only its
 //! material, by the materials' `gear` weights at the creature's level and its type's faction's
 //! favoured materials ([`variant::draw`]; none
 //! for a placement that names its material). A piece that would overload the creature (what it
@@ -121,7 +121,7 @@ fn make_piece(
             Source::Loot => spec,
         };
         let (object, count) = (stack.object, stack.count);
-        return loot::make_unfinished(content, &spec, object, count, &Finder::NONE, rng);
+        return loot::make(content, &spec, object, count, &Finder::NONE, rng);
     }
     if stack.own_parts().is_some() {
         return stack.clone();
@@ -133,19 +133,8 @@ fn make_piece(
     }
 }
 
-/// Finishes every piece of `pack`, gear [`roll`] made and its condition drew
-/// ([`loot::finished`]: the trim to its capacity, the very last step), from the gear's own
-/// stream `rng`, in pack order: no draw for a piece that fits.
-pub fn finish(content: &Content, rng: &mut Rng, pack: &mut Pack) {
-    for piece in &mut pack.items {
-        let made = std::mem::replace(piece, Stack::new(piece.object, piece.count));
-        *piece = loot::finished(content, rng, made);
-    }
-}
-
-/// The gear of a creature of type `creature` on a level of item level `level`, with every last
-/// step, in order: [`roll`] from `rng`, its condition from `condition`
-/// (`gear/condition.rs`), then [`finish`] from `rng` again. Every creature's rolled gear
+/// The gear of a creature of type `creature` on a level of item level `level`, [`roll`]
+/// from `rng`, then its condition from `condition` (`gear/condition.rs`). Every creature's rolled gear
 /// is made here, a generated level's ([`arm`]) and a placed creature's alike.
 pub fn equip(
     content: &Content,
@@ -155,7 +144,6 @@ pub fn equip(
 ) -> Pack {
     let mut pack = roll(content, rng, creature, level);
     condition::apply(content, condition, (creature, level, campaign), &mut pack);
-    finish(content, rng, &mut pack);
     pack
 }
 

@@ -5,6 +5,7 @@ effect = "skill"
 category = "dodging"
 skill = "dodging"
 bases = ["body", "cloak", "boots", "amulet"]
+weight = 0
 tiers = [
   { level = 1, min = 10, max = 15 },
   { level = 4, min = 12, max = 18 },

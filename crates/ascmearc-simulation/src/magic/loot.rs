@@ -4,8 +4,7 @@
 //! content, a [`Spec`] (the source's [`Origin`], the item level, the least grade, the classes it
 //! is drawn from, how many), the [`Finder`]'s modifiers, the drop pool's uniques found so far,
 //! and the stream. Nothing inside reads the world. [`find`] makes one item, [`finds`] the spec's
-//! count of them; [`make`] (and [`make_unfinished`], creature gear's, short of the trim) makes a
-//! base chosen already from step 3 on; [`heirloom`] and [`favoured`] make one with a fixed count of affixes. What differs
+//! count of them; [`make`] makes a base chosen already from step 3 on; [`heirloom`] and [`favoured`] make one with a fixed count of affixes. What differs
 //! between sources is their row of the source table ([`Origin::rule`], `data/loot_sources.toml`):
 //! the grade when the caller's data gives none, whether the finder counts, whether a rare find
 //! may be a unique of the drop pool, whether a curse may roll, how the material is drawn, and
@@ -49,8 +48,8 @@
 //!    a `category` the item has no affix of yet; a curse, only for a row that `curses`:
 //!    what is found, never a shop's goods, a kit, an heirloom, a trader's offer, or enchanting),
 //!    weighted by their `weight`; one draw for the tier, evenly among all those the item level
-//!    reaches ([`tiers_rolled`]: tier 1 to the highest whose level is at most the item level, so
-//!    a find of level 40 or more may roll any tier of the ladder; the flat roll);
+//!    reaches ([`tiers_rolled`]: tier 1 to the highest whose level is at most the item level, and
+//!    never above `tiers.rolled`; the flat roll);
 //!    one draw for the value in the tier's range (none when the
 //!    range is a single value). With nothing left to roll, the item has fewer affixes; with
 //!    none at all it is normal;
@@ -67,10 +66,7 @@
 //!    make: arms and armour are Fine, Marvellous, or Masterwork by the `[[item_level]]` row of
 //!    `data/gear_condition.toml` at the item level (one draw, then one per improvement; none
 //!    where the row gives nothing or for what takes no make: [`super::make::make`]); the same
-//!    row adds its `ornament` percent to step 7's chance;
-//! 10. **the trim** ([`finished`], the very last step of every path that completes an item,
-//!     creature gear's after its condition): an item with more affixes than its capacity
-//!     ([`super::capacity()`]) loses them one at a time, one `index` draw each; none when it fits.
+//!    row adds its `ornament` percent to step 7's chance.
 //!
 //! What is found is unidentified (its gems and material show at once: materials are not
 //! hidden). A find is always an item: coins and loose gems are each source's purse
@@ -81,7 +77,7 @@ use super::drop_pool;
 pub use super::finder::Finder;
 use super::{Affix, AffixKind, Magic, Quality, Rarity, may_roll};
 use crate::content::{
-    AffixDef, Content, FactionId, ItemClassId, ItemKind, ObjectDef, ObjectId, View,
+    AffixDef, Affixes, Content, FactionId, ItemClassId, ItemKind, ObjectDef, ObjectId, View,
 };
 use crate::gem;
 use crate::ident::Ident;
@@ -410,8 +406,7 @@ pub fn find(
             return Some(unique);
         }
     }
-    let made = made(content, spec, (object, count), rarity, rng);
-    Some(finished(content, rng, made))
+    Some(made(content, spec, (object, count), rarity, rng))
 }
 
 /// Step 0 of [`find`]: the item level a find of `spec` is made at. For a row that says
@@ -487,24 +482,9 @@ pub(crate) fn bases(content: &Content, spec: &Spec) -> Vec<(ObjectId, u32)> {
 }
 
 /// `count` of `object` made as `spec`'s row makes it, from step 3 on: the rarity, the affixes,
-/// a rare item's name, an ornament, the material, a wand's rung, the make, and the trim,
-/// unidentified. What is never magic (no `kind`) draws no rarity and stays normal. A kit's magic
-/// items, a shop's goods, and a room's loot are made so.
+/// a rare item's name, an ornament, the material, a wand's rung, and the make, unidentified. What is never magic (no `kind`) draws no rarity and stays normal. A kit's magic
+/// items, a creature's magic gear, a shop's goods, and a room's loot are made so.
 pub fn make(
-    content: &Content,
-    spec: &Spec,
-    object: ObjectId,
-    count: u32,
-    finder: &Finder,
-    rng: &mut Rng,
-) -> Stack {
-    let made = make_unfinished(content, spec, object, count, finder, rng);
-    finished(content, rng, made)
-}
-
-/// [`make`] short of its trim: creature gear's ([`crate::gear`]), which draws its condition
-/// first and then finishes each piece ([`finished`]).
-pub fn make_unfinished(
     content: &Content,
     spec: &Spec,
     object: ObjectId,
@@ -536,7 +516,7 @@ fn rarity(
     }
 }
 
-/// Steps 4 to 9: `count` of `object` of `rarity` made as `spec`'s row makes it, short of the trim.
+/// Steps 4 to 9: `count` of `object` of `rarity` made as `spec`'s row makes it.
 fn made(
     content: &Content,
     spec: &Spec,
@@ -580,12 +560,6 @@ fn made(
     stack
 }
 
-/// `stack` finished: trimmed to its capacity from `rng` ([`super::capacity::trim`]; no draw
-/// when it fits). The very last step of every path that makes an item (the module docs' 10).
-pub fn finished(content: &Content, rng: &mut Rng, stack: Stack) -> Stack {
-    super::capacity::trimmed(content, rng, stack)
-}
-
 /// A rarity by the weights in content, leaving out those below `grade`; the weights of those
 /// better than the least it allows `luck` percent more (the finder's `rarity`, Treasure hunter:
 /// magic and rare for any find, rare for a find that is magic at least), rounded down.
@@ -625,8 +599,8 @@ fn roll_magic(
     let affixes = content.affixes();
     let (prefixes, suffixes) = match rarity {
         Rarity::Rare => {
-            let count = i32::from(*pick_weighted(rng, &affixes.rare_counts).unwrap_or(&3));
-            rare_split(content, rng, count)
+            let count = rare_count(content, rng);
+            rare_split(content, rng, count as i32)
         }
         _ => {
             let [prefix, suffix, both] = affixes.magic_affixes;
@@ -652,6 +626,11 @@ fn roll_magic(
         rarity,
         (prefixes, suffixes),
     )
+}
+
+/// How many affixes a rare item rolls, by `rare.affixes`' weights (one draw).
+pub(crate) fn rare_count(content: &Content, rng: &mut Rng) -> usize {
+    usize::from(*pick_weighted(rng, &content.affixes().rare_counts).unwrap_or(&3))
 }
 
 /// How many of a rare item's `count` affixes are prefixes and how many suffixes: one draw,
@@ -706,7 +685,7 @@ fn affixed(
 /// level `level`, from `rng`: two are a magic item's prefix and suffix, one a prefix, and more a
 /// rare item's, split as a rare item's are and named (fewer when nothing more may roll on it).
 /// Unidentified, like any loot; no ornament and no other material; of `quality` if given
-/// ([`Quality::worked`]); then [`finished`].
+/// ([`Quality::worked`]).
 pub fn heirloom(
     content: &Content,
     rng: &mut Rng,
@@ -728,7 +707,7 @@ pub fn heirloom(
     if let Some(worked) = quality.and_then(|q| q.worked(def)) {
         stack.set_worked(worked);
     }
-    finished(content, rng, stack)
+    stack
 }
 
 /// A favoured find (the pedlar's offer): a base item
@@ -861,7 +840,7 @@ fn pick(
     let affixes = content.affixes();
     let candidates = candidates(content, def, level, kind, rolled, families, curses);
     let a = &affixes.all()[*pick_weighted(rng, &candidates)?];
-    let tier = rng.index(tiers_rolled(a, level).len());
+    let tier = rng.index(tiers_rolled(affixes, a, level).len());
     let t = &a.tiers[tier];
     Some(Affix {
         id: a.id.as_str().into(),
@@ -870,12 +849,12 @@ fn pick(
     })
 }
 
-/// The tiers of `a` loot may roll at item level `level`, each as likely, as indices into its
-/// tiers (0 the first): every one the item level reaches, from the first to the highest whose
-/// level is at most it (the flat roll). Past the last tier's
-/// level, the whole ladder. Empty when none is found there.
-pub fn tiers_rolled(a: &AffixDef, level: u8) -> Range<usize> {
-    0..a.tiers_at(level)
+/// The tiers of `a` whatever rolls it may give it at item level `level`, each as likely, as
+/// indices into its tiers (0 the first): every one the item level reaches, from the first to the
+/// highest whose level is at most it (the flat roll), and never one above `affixes`'
+/// [`rolled_tiers`](Affixes::rolled_tiers). Empty when none is found there.
+pub fn tiers_rolled(affixes: &Affixes, a: &AffixDef, level: u8) -> Range<usize> {
+    0..a.tiers_at(level).min(affixes.rolled_tiers.into())
 }
 
 /// A rare item's two-word name: a first word, and a second for its kind of item.

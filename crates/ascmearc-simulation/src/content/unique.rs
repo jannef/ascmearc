@@ -507,7 +507,7 @@ struct UniqueSpec {
     #[serde(default)]
     parts: Vec<ItemPartSpec>,
     level: Option<u8>,
-    /// Its make (`"fine"`, `"marvellous"`, `"masterwork"`), so its capacity holds its affixes.
+    /// Its make (`"fine"`, `"marvellous"`, `"masterwork"`); none: plain.
     quality: Option<Quality>,
     power: Option<PowerSpec>,
     /// Kinds of damage its bearer is immune to.
@@ -784,7 +784,7 @@ fn resolve(spec: UniqueSpec, content: &Content) -> Result<UniqueDef, String> {
         item_parts::check(def, &own, content)?;
         stack = stack.with_parts(own);
     }
-    let stack = hand_made(stack, spec.quality, &spec.id, content)?;
+    let stack = hand_made(stack, spec.quality, content)?;
     if spec.power.is_some() && spec.phrase.is_some() {
         return Err("`phrase` belongs in its `power` when it has one".into());
     }

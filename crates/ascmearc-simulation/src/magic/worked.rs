@@ -13,8 +13,7 @@
 //!
 //! A craftsperson's work may also bear their **mark** (Maker's mark, `world/crafting/craft_make.rs`):
 //! saved with the rest, never lost to damage or repair, worth more ([`Worked::value`]), and
-//! read by the patron (`world/crafting/patron.rs`) and the capacity (`super::capacity`). A plain marked
-//! item carries a `Worked` with nothing else on it.
+//! read by the patron (`world/crafting/patron.rs`). A plain marked item carries a `Worked` with nothing else on it.
 //!
 //! The numbers are read in two places: to hit, plus damage, Defence, and Protection through
 //! [`super::Mods::local`], the dice through [`Stack::attack`](crate::object::Stack::attack).
@@ -97,8 +96,7 @@ pub enum Aspect {
     /// +1 Protection.
     Protection,
     /// The make alone, no number: what a pipe (a [`ItemKind::Pipe`]) is made better in, having
-    /// nothing else to better. It counts for its name, its worth, and the affixes it may hold
-    /// (`super::capacity`).
+    /// nothing else to better. It counts for its name and its worth.
     Make,
 }
 
@@ -151,6 +149,20 @@ pub fn arms(content: &Content, stack: &Stack) -> bool {
     content.object(stack.object).kind.is_some_and(|k| {
         matches!(k, ItemKind::Weapon | ItemKind::Launcher | ItemKind::Shield) || k.is_armour()
     })
+}
+
+/// Whether an improvement would better `stack`, or mend it: arms or armour with an aspect to
+/// better, no unique, and not at its last improvement.
+pub(crate) fn improvable(content: &Content, stack: &Stack) -> bool {
+    !stack.is_unique()
+        && arms(content, stack)
+        && !aspects(content.object(stack.object)).is_empty()
+        && !finished(content, stack)
+}
+
+/// Whether `stack` has all the improvements it can take.
+pub(crate) fn finished(content: &Content, stack: &Stack) -> bool {
+    (stack.worked()).is_some_and(|w| w.finished(content.temper().most))
 }
 
 /// Whether base item `def` is ammunition that takes a make (`kind = "ammo"`: arrows, bolts,

@@ -183,6 +183,7 @@ pub(super) fn track(
             | Event::Talked(_)
             | Event::Barter { .. }
             | Event::Identified { .. }
+            | Event::AsksItem { .. }
             | Event::Used { .. }
             | Event::Driven { .. }
             | Event::Slammed { .. }

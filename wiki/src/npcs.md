@@ -159,7 +159,7 @@ anything at an anvil.
 **Ceolred** is Eadric's apprentice. He stands beside the smith's fire in the smithy and sells
 nothing. Talk to him and he recites what his master has drilled into him about the
 [materials](materials.md): which are hard or soft, light or heavy, which hold an edge, which rust,
-which take a spell well or badly, and which are hard to work. He tells it in words, never numbers;
+and which are hard to work. He tells it in words, never numbers;
 the exact figures are in the tables on that page.
 
 ### Old Tregear
@@ -198,7 +198,8 @@ with **Buy it** and **Leave it**. The item is already
 [identified](magic-items.md#unidentified-items), since a pedlar knows what he sells.
 
 - **What it is**: a [rare](magic-items.md#rarity) item of any kind loot holds, but no ammunition.
-  It has **four affixes (half the time), five (35%), or six (15%)**, and is made at an
+  It has **four affixes** (a pick-axe has only two or three, [all it can
+  hold](magic-items.md#rarity)), and is made at an
   [item level](magic-items.md#finding-them) of **your level plus four**, at least 4. Loot is rare
   one time in fifty, most often with three affixes, and at the depth's level, so his is much
   better.

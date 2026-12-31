@@ -14,4 +14,3 @@ value = 600
 rarity = { weight = 10 }
 gear = { weight = 5 }
 work = -3
-binding = -1

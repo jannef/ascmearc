@@ -75,6 +75,7 @@ impl fmt::Display for Action {
             Action::Rest => f.write_str("rest"),
             Action::Encounter(choice) => write!(f, "encounter:{}", choice.id()),
             Action::Parting(choice) => write!(f, "parting:{}", choice.id()),
+            Action::Keep(n) => write!(f, "keep:{n}"),
             Action::Chat(d) => write!(f, "chat:{d}"),
             Action::Ask { dir, topic } => write!(f, "ask:{dir}:{topic}"),
             Action::Steal(d) => write!(f, "steal:{d}"),
@@ -293,6 +294,7 @@ pub(super) static VERBS: &[(&str, Shape)] = &[
     ("rest", Shape::Bare(|| Action::Rest)),
     ("encounter", Shape::Own(encounter)),
     ("parting", Shape::Own(parting)),
+    ("keep", Shape::Own(keep)),
     ("chat", Shape::Dir(Action::Chat)),
     ("ask", Shape::Own(ask)),
     ("steal", Shape::Dir(Action::Steal)),
@@ -518,6 +520,14 @@ fn encounter(words: &Words) -> Result<Action, String> {
         .ok_or_else(|| {
             "`encounter` needs a choice: ambush, evade, fight, hail, hunt, or pass".into()
         })
+}
+
+/// `keep:N`.
+fn keep(words: &Words) -> Result<Action, String> {
+    (words.arg)
+        .and_then(|n| n.parse().ok())
+        .map(Action::Keep)
+        .ok_or_else(|| "`keep` needs which result, from 1, e.g. `keep:2`".into())
 }
 
 /// `parting:CHOICE`.
@@ -1485,6 +1495,7 @@ mod tests {
                 ])
                 .prop_map(Action::Parting)
                 .boxed(),
+                any::<u8>().prop_map(Action::Keep).boxed(),
                 (dir(), "[a-z0-9_-]{1,10}")
                     .prop_map(|(dir, topic)| Action::Ask { dir, topic })
                     .boxed(),

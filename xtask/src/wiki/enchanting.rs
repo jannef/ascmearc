@@ -88,8 +88,8 @@ pub(super) fn recipes_enchanting(content: &Content) -> String {
             EnchantKind::Recast => {
                 "a magic item: its affixes rolled anew (one kept with a soul-fetter)"
             }
-            EnchantKind::Imbue => "a plain item of capacity 3+: rare, 3 to 6 affixes",
-            EnchantKind::Ennoble => "a magic item of capacity 3+: rare, one affix more",
+            EnchantKind::Imbue => "a plain item: rare, as many affixes as a found rare",
+            EnchantKind::Ennoble => "a magic item: rare, its affixes kept, the rest rolled",
             EnchantKind::Unbind => "a magic or rare item: every affix off",
         };
         let odds: Vec<String> = (ODDS_AT.iter())

@@ -103,9 +103,6 @@ fn joined(items: Vec<Arg>, join: MessageId) -> Option<Arg> {
 pub struct Appraisal {
     /// What each gem in it is worth.
     pub gems: bool,
-    /// How many enchantments it can bear (docs/dev/items.md): for a character trained in
-    /// Appraise.
-    pub capacity: bool,
 }
 
 /// [`lines`] for a player with an eye for worth: each gem's worth after its line (`Pommel: small
@@ -126,15 +123,6 @@ pub(crate) fn appraised_for(
 ) -> Vec<Line> {
     let content = lore.content;
     let mut out = lines_named(stack, content, lore.names_phrase(stack), maker);
-    if appraisal.capacity
-        && let Some(said) = capacity_line(stack, content)
-    {
-        // After the affixes, before a unique's power and lore.
-        let at = (out.iter())
-            .rposition(|l| !matches!(l.kind, LineKind::Power | LineKind::Lore))
-            .map_or(out.len(), |i| i + 1);
-        out.insert(at, said);
-    }
     out.extend(grimoire_lines(stack, lore, user));
     out.extend(wand_lines(stack, lore, user));
     out.extend(rod_lines(stack, lore));
@@ -157,25 +145,6 @@ pub(crate) fn appraised_for(
     out
 }
 
-/// How many enchantments `stack` can bear, in words (docs/dev/items.md), for a base item
-/// (one with a `kind`): what it can bear while it is plain or its magic unidentified (`It can
-/// bear two enchantments.`), else what it bears against that (`It bears one enchantment and
-/// could bear one more.`, `It bears all it can.`, `It bears more than its make should hold.`).
-fn capacity_line(stack: &Stack, content: &Content) -> Option<Line> {
-    content.object(stack.object).kind?;
-    let room = usize::from(super::capacity(stack, content));
-    let said = match stack.known_magic().map(|m| m.affixes.len()) {
-        None => Msg::new(msg::describe::CAPACITY_CAN).role("room", enchantments(room)),
-        // A unique holds what its table sets, past its make's capacity too.
-        Some(n) if n > room && !stack.is_unique() => msg::describe::CAPACITY_OVER.into(),
-        Some(n) if n > room => msg::describe::CAPACITY_ALL.into(),
-        Some(n) if n == room => msg::describe::CAPACITY_ALL.into(),
-        Some(n) => (Msg::new(msg::describe::CAPACITY_MORE).role("has", enchantments(n)))
-            .role("n", num(room - n)),
-    };
-    Some(line(LineKind::Stat, said))
-}
-
 /// Whose mark `stack` bears (Maker's mark, the craftsperson's): "It bears Brakka's mark.", the
 /// maker being the player (no one else makes marked work); "It bears its maker's mark." where
 /// no name is known. `None` for an unmarked item.
@@ -186,11 +155,6 @@ fn mark_line(stack: &Stack, maker: Option<&str>) -> Option<Line> {
         None => msg::describe::MARK_UNKNOWN.into(),
     };
     Some(line(LineKind::Stat, said))
-}
-
-/// `n` enchantments in words: "one enchantment", "two enchantments".
-fn enchantments(n: usize) -> Msg {
-    Msg::new(msg::describe::ENCHANTMENTS).role("n", num(n))
 }
 
 /// What a grimoire teaches: its spell and level, then
@@ -425,7 +389,7 @@ fn boosted(stat: crate::stats::Stat) -> MessageId {
 /// The description of `stack`, as the player knows it: what it is (`Magic long sword · steel
 /// blade, leather grip · 1.8 kg`: every part, as materials show identified or not), each gem in
 /// it with its size and cut (`Pommel: small emerald, fine cut`; a loose gem's `Gem: tiny
-/// garnet, uncut`), its base stats, and its affixes if identified (`Sharp: +2 damage`) or a note
+/// garnet, uncut`), its base stats, and its affixes if identified (`Sharp II: +2 damage`) or a note
 /// that its magic is unknown.
 pub fn lines(stack: &Stack, content: &Content) -> Vec<Line> {
     lines_named(stack, content, stack.made_phrase(content), None)
@@ -532,12 +496,29 @@ fn lines_named(stack: &Stack, content: &Content, name: Phrase, maker: Option<&st
     out
 }
 
-/// An affix's line: its name and what it does on an item of `kind` ([`phrase`]): "Sharp: +2
-/// damage"; with no kind, its name alone before the colon. The enchanting choice's too.
+/// An affix by its name and its tier's numeral, in every place that says the tier: "Keen II",
+/// "Evasion I"; a unique's by its name alone.
+pub(crate) fn affix_name(rolled: &Rolled<'_>) -> Msg {
+    let affix = Phrase::id(format!("affix:{}", rolled.def.id));
+    match rolled.tier {
+        Some(tier) => (Msg::new(msg::describe::AFFIX_TIER).role("affix", affix))
+            .role("tier", Arg::notation(numeral(tier))),
+        None => Msg::new(msg::describe::AFFIX_NAME).role("affix", affix),
+    }
+}
+
+/// `n` in Roman numerals, as an affix's tier is written: 4 is "IV".
+pub fn numeral(n: u8) -> String {
+    let ones = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"];
+    "X".repeat(usize::from(n / 10)) + ones[usize::from(n % 10)]
+}
+
+/// An affix's line: its name with its tier ([`affix_name`]) and what it does on an item of `kind`
+/// ([`phrase`]): "Sharp II: +2 damage"; with no kind, its name alone before the colon. The
+/// enchanting choice's too.
 pub fn affix_line(rolled: &Rolled<'_>, kind: Option<ItemKind>, content: &Content) -> Msg {
     let does: Arg = kind.map_or_else(Arg::empty, |k| phrase(rolled, k, content).into());
-    (Msg::new(msg::describe::AFFIX).role("affix", Phrase::id(format!("affix:{}", rolled.def.id))))
-        .role("does", does)
+    (Msg::new(msg::describe::AFFIX).role("affix", affix_name(rolled))).role("does", does)
 }
 
 /// The creatures a bane affix is the bane of, said `plural`: `orcs`, `undead`.
