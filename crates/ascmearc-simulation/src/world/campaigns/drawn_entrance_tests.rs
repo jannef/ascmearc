@@ -81,28 +81,22 @@ fn a_hidden_drawn_entrance_is_found_by_the_sight_of_its_paving() {
             (square.cells()).any(|p| CONTENT.is_paved(&id, p) && w.perception.is_visible(p))
         };
         let found = |w: &World| w.state.revealed.contains(&hidden.id);
-        for night in [false, true] {
+        let sides = [Dir::N, Dir::E, Dir::S, Dir::W].into_iter();
+        for (night, came) in sides.flat_map(|side| [(false, side), (true, side)]) {
             let mut w = quiet("ascmearc");
             stand_at(&mut w, at);
             act(&mut w, if night { "skip:14h" } else { "skip:4h" });
             assert_eq!(w.perception().sun().is_some_and(|s| s.is_night()), night);
+            w.state.last_step = Some(came);
             act(&mut w, "descend");
             assert_ne!(w.player_pos(), start, "{id}: as on any square");
             alone(&mut w);
-            // From the corner farthest from it, all of it out of sight.
-            let square = w.state.current().place_area(start);
-            let level = w.state.current();
-            let corner = (square.cells())
-                .filter(|p| level.is_walkable(&w.content, *p))
-                .max_by_key(|p| (p.chebyshev(start), p.x, p.y));
             let mut seen = paved(&w);
-            assert_eq!(found(&w), seen, "{id}: night {night}");
-            for p in [corner.expect("open land"), start] {
-                missed += i32::from(!seen);
-                stand_and_look(&mut w, p);
-                seen |= paved(&w);
-                assert_eq!(found(&w), seen, "{id}: night {night}, at {p}");
-            }
+            assert_eq!(found(&w), seen, "{id}: night {night}, on the {came:?} way");
+            missed += i32::from(!seen);
+            stand_and_look(&mut w, start);
+            seen |= paved(&w);
+            assert_eq!(found(&w), seen, "{id}: night {night}, before it");
             assert!(night || seen, "{id}: seen by day");
             by_night += i32::from(night && seen);
             if seen {
