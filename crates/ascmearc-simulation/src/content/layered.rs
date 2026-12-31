@@ -294,7 +294,6 @@ impl Changes {
             (spec.regen, spec.grade_words, spec.on_eat) = (100, None, None);
             (spec.splits, spec.dies_into) = (None, None);
         }
-        if now.has(Trait::NoCorpse) {}
         Ok(())
     }
 }

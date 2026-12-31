@@ -8,7 +8,7 @@
 //! `[[item_level]]` row of their item level: Fine, Marvellous, or Masterwork by its chances, never
 //! damaged. One draw below [`PER_MILLE`] from the loot stream, after the wand's rung and before
 //! the trim, then one draw per improvement for its [`Aspect`](super::Aspect) among those its base
-//! item has, as the anvil draws them; none where the row gives nothing (the low item levels,
+//! item has; none where the row gives nothing (the low item levels,
 //! whose draws are as before) or for what takes no make ([`improvable`]).
 //!
 //! **Ammunition** (a stack of arrows, bolts, or sling stones; [`ammunition`]) takes its make the

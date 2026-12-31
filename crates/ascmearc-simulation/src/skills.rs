@@ -284,7 +284,7 @@ pub enum Effect {
     /// Points added to the Strength score a kick at a closed door is rolled against
     /// (`world/fixtures/door.rs`).
     Kick,
-    /// Percent more work a turn of digging does (Mining; `world/crafting/dig.rs`),
+    /// Percent more work a turn of digging does (Mining; `world/fixtures/dig.rs`),
     /// added to the talents' and items' `dig_percent`.
     Dig,
     /// Points added to the check against bonds (`world/health/hold.rs`); a

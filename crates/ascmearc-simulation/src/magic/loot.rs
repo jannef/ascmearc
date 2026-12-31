@@ -181,7 +181,7 @@ pub enum Origin {
     Gear,
     /// A shop's goods (`content/shop.rs`).
     Goods,
-    /// A kit's magic line: a starting kit, a trade's, a background's gift; its grade is the
+    /// A kit's magic line: a starting kit, a background's gift; its grade is the
     /// line's.
     Kit,
     /// An animated thing's piece (`animated.rs`); its grade is the line's.

@@ -58,8 +58,8 @@ use std::borrow::Cow;
 /// the player knows of them (`None` for a wand as it is made: full, its charges unknown;
 /// presentation reads them only through [`Stack::known_charges`]); a wand's rung on its spell's
 /// damage ladder (the spell scaling design §7.4, [`Stack::draw_wand_rung`]); a carried light's
-/// mode, kept with the item wherever it goes (`WorldState::carried_light`); what an anvil's work
-/// has done to it ([`Worked`]), or the make of a stack of ammunition (a worked item is
+/// mode, kept with the item wherever it goes (`WorldState::carried_light`); how it is made and
+/// worn ([`Worked`]), or the make of a stack of ammunition (a worked item is
 /// like no other and never stacks, but for ammunition of one make); and the scars a unique with
 /// the Scars power took from its wearers' critical hits ([`crate::magic::scars`]).
 #[derive(Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -247,12 +247,12 @@ impl Stack {
         self.rare.as_deref_mut()?.magic.as_deref_mut()
     }
 
-    /// What an anvil's work has done to it, if any: ground truth, for the rules and dev tools.
+    /// How it is made and worn, if it is not plain: ground truth, for the rules and dev tools.
     pub(crate) fn worked(&self) -> Option<&Worked> {
         self.rare().worked.as_deref()
     }
 
-    /// Sets what an anvil's work has done to it (`world/crafting/temper.rs`).
+    /// Sets how it is made and worn.
     pub(crate) fn set_worked(&mut self, worked: Worked) {
         self.rare_mut().worked = Some(Box::new(worked));
     }
@@ -270,14 +270,14 @@ impl Stack {
             .add(scar);
     }
 
-    /// What its anvil work calls it, ahead of the rest of its name, whatever is identified:
+    /// The word for its make, ahead of the rest of its name, whatever is identified:
     /// "Fine", "damaged".
     fn worked_word(&self) -> Option<&'static str> {
         self.worked().and_then(Worked::word)
     }
 
     /// What it does when it attacks, if it can: its object's attack, its dice as its material
-    /// ([`variant::dice`]) and an anvil's work left them (the one place they are read; to hit and
+    /// ([`variant::dice`]) and its make leave them (the one place they are read; to hit and
     /// plus damage are [`Mods::local`]'s).
     pub fn attack(&self, content: &Content) -> Option<Attack> {
         let def = content.object(self.object);
@@ -297,7 +297,7 @@ impl Stack {
         self.magic().map_or(Rarity::Normal, |m| m.rarity)
     }
 
-    /// Whether it is a unique item: never harmed, never crafted, never spent.
+    /// Whether it is a unique item: never harmed, never changed, never spent.
     pub fn is_unique(&self) -> bool {
         self.rarity() == Rarity::Unique
     }
@@ -781,7 +781,7 @@ impl Stack {
             && (self.scars().is_none() || self.is_unique())
     }
 
-    /// The same goods as `other`: the same object made the same way, and as worked at an anvil
+    /// The same goods as `other`: the same object made the same way, and of the same make
     /// (whatever the magic or age).
     pub fn same_goods(&self, other: &Stack) -> bool {
         self.object == other.object

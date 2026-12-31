@@ -722,7 +722,7 @@ impl Ability {
         use Tag::{Area, Craft, Dealings, Explore, Flee, Guard, Heal, Hinder, Magic, Melee};
         use Tag::{Ranged, Strengthen};
         // The reasons `player_only` is said for more than once.
-        const MAKING: &str = "no AI can choose what to make, mend, or take apart";
+        const MAKING: &str = "no AI can choose what to make";
         const LOOKING: &str = "no AI has a use for doors, locks, and traps yet";
         const LEADS: &str = "only the player leads allies";
         const SIGNLESS: &str = "no creature is born under a sign";

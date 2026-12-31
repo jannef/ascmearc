@@ -9,8 +9,8 @@ slowly, and [see across](sight.md#line-of-sight).
 
 1. **Learn to mine.** Only someone trained in the [Mining](skills.md#skill-mining) skill can dig.
    Every [dwarf](races.md#race-dwarf), [duergar](races.md#race-duergar), and
-   [kobold](races.md#race-kobold) knows it, and some craftspeople and commoners do. Anyone else
-   can learn it from [Alberich](npcs.md#alberich) in Fyrdelf, for gold.
+   [kobold](races.md#race-kobold) knows it, and so do some commoners and a miner's
+   child. Anyone else can learn it from [Alberich](npcs.md#alberich) in Fyrdelf, for gold.
 2. **Get a digging tool.** A pick-axe or a mattock goes in the Tool slot of your
    [equipment](equipment.md): press `i`, then `m` ([Tool](equipment.md#what-fits-where)), then the
    tool's letter. Ælfric's General Store in Cēaptūn sells a pick-axe.

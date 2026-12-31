@@ -2873,12 +2873,11 @@ mod tests {
     #[test]
     fn single_stacks_and_empty_hands_need_no_screen() {
         use ascmearc_simulation::Positions;
-        // The quarry's start, the trades' tools dropped and left behind: the player carries
-        // nothing (no lantern either).
+        // A step into the quarry: the player carries nothing (no lantern either).
         let content = CONTENT.clone();
         let mut world =
             ascmearc_simulation::World::new(content.clone(), "quarry", None).expect("run");
-        for action in ascmearc_simulation::action::parse_actions("drop move:N").expect("actions") {
+        for action in ascmearc_simulation::action::parse_actions("move:N").expect("actions") {
             world.apply(&action);
         }
         let mut app = app_with(content, Some(Game::from_world(world, "bram-1".into())));

@@ -50,9 +50,9 @@ impl PerceptionView<'_> {
             .collect()
     }
 
-    /// The positions of the stacks lying on the player's cell that `list` offers: food, potions,
-    /// and crystals for the eat list (it asks about the floor first), but a shop's goods; none for
-    /// any other.
+    /// The positions of the stacks lying on the player's cell that `list` offers: food and
+    /// potions for the eat list (it asks about the floor first), but a shop's goods; none for any
+    /// other.
     pub fn floor_choices(&self, list: ItemList) -> Vec<usize> {
         let pile = self.objects(self.viewer());
         match list {

@@ -50,7 +50,7 @@ fn one_quality_is_always_the_same_make() {
         [counts(1), counts(2), counts(3)],
         [(1, 1, 0), (2, 1, 1), (3, 2, 1)]
     );
-    assert_eq!(counts(9), counts(3), "at most the anvil's most");
+    assert_eq!(counts(9), counts(3), "at most the most");
     assert!(ammunition_make(arrow, 0, 3).is_none());
     let sword = CONTENT.object(object("long_sword"));
     assert!(ammunition_make(sword, 2, 3).is_none(), "only ammunition");

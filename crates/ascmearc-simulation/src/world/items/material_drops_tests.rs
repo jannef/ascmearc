@@ -133,8 +133,8 @@ fn a_body_leaves_what_its_rows_draw_and_its_loot_stays() {
         .find(|a| w.content().creature(a.creature).id == "kobold")
         .cloned()
         .expect("a kobold");
-    let henbane = Stack::new(object(&w, "henbane"), 3);
-    assert_eq!(w.drops_of(&kobold), [henbane.clone()]);
+    let henbane = [Stack::new(object(&w, "henbane"), 3)];
+    assert_eq!(w.drops_of(&kobold), henbane);
     let mut plain = scene("").world_of("arena");
     plain.reseed(w.state.seed);
     assert!(plain.drops_of(&kobold).is_empty());
@@ -142,7 +142,12 @@ fn a_body_leaves_what_its_rows_draw_and_its_loot_stays() {
     // Killed, it leaves them where it died.
     let (player, now) = (w.state.player, w.state.time);
     w.dies(kobold.id, Some(player), None, now, &mut Vec::new());
-    assert!(w.state.current().objects_at(kobold.pos).contains(&henbane));
+    assert!(
+        w.state
+            .current()
+            .objects_at(kobold.pos)
+            .contains(&henbane[0])
+    );
 }
 
 #[test]

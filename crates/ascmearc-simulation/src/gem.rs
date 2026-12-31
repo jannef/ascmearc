@@ -129,20 +129,6 @@ pub fn plain(content: &Content, object: ObjectId) -> Stack {
     }
 }
 
-/// An uncut loose gem at item level `level`, as a miner breaks one out of the rock
-/// (`world/crafting/mine.rs`): its gem by rarity and its size by the level ([`roll`]'s first two
-/// draws), the roughest cut. A stack of one; `None` without gems or a rough cut.
-pub fn uncut(content: &Content, rng: &mut Rng, level: u8) -> Option<Stack> {
-    let gems = content.gems();
-    let cut = (gems.cuts().iter().position(|c| c.rough))
-        .and_then(|i| u8::try_from(i).ok())
-        .map(crate::content::CutId)?;
-    let gem = by_rarity(content, rng)?;
-    let size = *pick_weighted(rng, &gems.size_weights(level))?;
-    let cutting = Cutting { size, cut };
-    Some(Stack::one(gems.object).with_parts(vec![ItemPart::gem(content, None, gem, cutting)]))
-}
-
 /// The gems of `stack`, loose, in part order: each part's with its size and cut, a base item's
 /// the plain cut. All that is left of a thing that breaks ([`crate::content::Animated`]).
 pub fn left_of(stack: &Stack, content: &Content) -> Vec<Stack> {
