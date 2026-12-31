@@ -127,11 +127,14 @@ impl Terrain {
 
     /// The chunks it makes, counted from the top-left one, each with its cells row by row.
     pub(crate) fn chunks(&self) -> impl Iterator<Item = (Chunk, Arc<[TerrainId]>)> {
-        let made = &(self.round.as_ref())
-            .map_or(&self.template, |laid| &laid.0.template)
-            .terrain;
+        let made = &self.whole().terrain;
         chunks_of(Rect::new(0, 0, made.width(), made.height()))
             .map(|c| (c, c.cells().cells().map(|p| made[p]).collect()))
+    }
+
+    /// All that was made: the level, in the land or the rock round it.
+    pub(crate) fn whole(&self) -> &LevelTemplate {
+        (self.round.as_ref()).map_or(&self.template, |laid| &laid.0.template)
     }
 
     /// The level's id.
@@ -142,6 +145,13 @@ impl Terrain {
     /// The level as its terrain has it: no loot, no population yet.
     pub fn template(&self) -> &LevelTemplate {
         &self.template
+    }
+
+    /// Where the player arrives in it, in the cells of the square it lies in.
+    pub(crate) fn start(&self) -> Option<Pos> {
+        let start = self.template.player_start?;
+        let at = (self.round.as_ref()).map_or(Pos::new(0, 0), |laid| laid.1);
+        Some(Pos::new(start.x + at.x, start.y + at.y))
     }
 
     /// The floor's id and seed, if its branch's generator failed every attempt at it.

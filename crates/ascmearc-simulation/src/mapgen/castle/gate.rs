@@ -33,7 +33,7 @@ pub(in crate::mapgen) fn clear_outside(
 }
 
 /// The rock beside a way or the open air shows its face.
-fn face(level: &mut LevelTemplate, (content, pal): (&Content, Palette)) {
+pub(in crate::mapgen) fn face(level: &mut LevelTemplate, (content, pal): (&Content, Palette)) {
     let open = |t: Option<&TerrainId>| {
         t.is_none_or(|t| Some(*t) == content.air() || content.terrain(*t).is_way())
     };

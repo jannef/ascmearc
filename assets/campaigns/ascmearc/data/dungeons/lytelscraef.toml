@@ -1,7 +1,7 @@
 # Lytelscræf, "the little cave" (the fields: data/dungeons.toml): a cave in the foot of Grægweall,
 # two cells from Beorggeat, where the player comes down. The Ascmearc's first and easiest dungeon:
-# three short floors of vermin and a few kobolds, and the kobolds' cache at the bottom with a chest
-# for certain.
+# its cave in the rock and three short floors under it, of vermin and a few kobolds, and the
+# kobolds' cache at the bottom with a chest for certain.
 
 [[dungeon]]
 id = "lytelscraef"
@@ -32,6 +32,9 @@ population_count = { per_1000 = 15, least = 8, most = 16 }
 # first fight.
 shops = { chance = 0 }
 room_effects = { chance = 0 }
+
+# The cave in the mountain's foot, walked into from the land: as the first floor is.
+[dungeon.entrance]
 
 # The second floor keeps one end of the portal to the Skeul Hir, the deep gnomes' old long stair
 # (data/dungeons/skeul_hir.toml, whose `above` this floor is): a cell of plain floor its generation

@@ -83,7 +83,7 @@ pub(super) fn search_depths(content: &Content) -> String {
         if (def.plans()).all(|p| p.hidden_danger_percent == 0 && p.secret_doors[1] == 0) {
             continue;
         }
-        for depth in 1..=def.depth {
+        for depth in def.depths() {
             let Some(plan) = def.plan(depth) else {
                 continue;
             };

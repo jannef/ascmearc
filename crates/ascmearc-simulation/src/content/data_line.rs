@@ -191,7 +191,9 @@ pub fn arrival(content: &Content, id: &str) -> Option<String> {
         return template.arrival.as_ref().map(|_| level_arrival(id));
     }
     match content.branch_level(id)? {
-        (def, 1) => def.arrival.as_ref().map(|_| dungeon_arrival(&def.id)),
+        (def, depth) if depth == def.first() => {
+            def.arrival.as_ref().map(|_| dungeon_arrival(&def.id))
+        }
         _ => None,
     }
 }

@@ -20,6 +20,7 @@ cfg_if! {
         mod holtwic_tests;
         mod lictun_mausoleum_tests;
         mod lictun_tests;
+        mod lytelscraef_mouth_tests;
         mod organist_tests;
         mod pit_warden_tests;
         mod scriptorium_tests;

@@ -285,8 +285,8 @@ pub(super) fn branch_odds(content: &Content) -> String {
     branches.sort_by(|a, b| a.name.cmp(&b.name));
     for def in branches {
         let odds = |depth| (def.room_odds(depth), def.shop_odds(depth));
-        let mut from = 1;
-        for depth in 1..=def.depth {
+        let mut from = def.first();
+        for depth in def.depths() {
             if depth < def.depth && odds(depth + 1) == odds(depth) {
                 continue;
             }
@@ -295,7 +295,10 @@ pub(super) fn branch_odds(content: &Content) -> String {
             } else {
                 // A tower's floors are named from its ground floor (`DungeonDef::level_name`).
                 let floor = |d: u32| d + u32::from(def.tower.is_some());
-                format!("{} {}–{}", def.name, floor(from), floor(depth))
+                match from {
+                    0 => format!("{}, the entrance to {}", def.name, floor(depth)),
+                    _ => format!("{} {}–{}", def.name, floor(from), floor(depth)),
+                }
             };
             from = depth + 1;
             let (Some(rooms), shops) = odds(depth) else {

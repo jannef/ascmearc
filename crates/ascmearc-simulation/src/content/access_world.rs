@@ -1,11 +1,14 @@
 //! Content's accessors for the world: terrain, light and sight, levels, dungeon branches,
 //! scenarios, time and sky, and the places that offer something.
 
+use super::Placement;
 use super::{
     Content, DangerRule, DungeonDef, LevelTemplate, LightPreset, MoonDef, Offer, OutcomeTable,
     OutcomeTables, RoomEffectDef, RoomEffectId, RoomEffects, ScenarioDef, SkyDef, Spawning,
     TerrainId, Vault, VisionProfile, danger, parse_branch_level, parse_instance,
 };
+use crate::geom::Pos;
+use crate::light::Area;
 use std::collections::BTreeSet;
 
 impl Content {
@@ -96,7 +99,7 @@ impl Content {
             return template.arrival.as_deref();
         }
         match self.branch_level(id)? {
-            (def, 1) => def.arrival.as_deref(),
+            (def, depth) if depth == def.first() => def.arrival.as_deref(),
             _ => None,
         }
     }
@@ -173,6 +176,8 @@ impl Content {
         // Past the roster's top, an endless branch draws as at its top: nothing above a danger is
         // drawn, and nothing far below it.
         let depth = (branch.endless).map_or(depth, |e| depth.min(e.roster_depth));
+        // An entrance's danger is read as its first floor's.
+        let depth = depth.max(1);
         Some((rule, depth, plan.spawning.as_ref()?))
     }
 
@@ -218,6 +223,28 @@ impl Content {
     pub(crate) fn is_under_a_storey(&self, id: &str) -> bool {
         self.branch_level(id).is_some_and(|(def, depth)| {
             def.tower.is_some() || (def.climbs && depth > 1 && !def.is_roof(depth))
+        })
+    }
+
+    /// Whether `id` is a branch's entrance, its level 0 on the land ([`DungeonDef::entrance`]).
+    pub(crate) fn is_entrance(&self, id: &str) -> bool {
+        matches!(self.branch_level(id), Some((_, 0)))
+    }
+
+    /// The cave of level `id` of a run of `campaign`, if it is a branch's entrance, in the cells of
+    /// the square it lies in, or of the floor alone, whichever has `size` ([`LevelState::caves`]).
+    ///
+    /// [`LevelState::caves`]: crate::world::LevelState::caves
+    pub(crate) fn cave_of(&self, (campaign, id): (&str, &str), size: (i32, i32)) -> Option<Area> {
+        let place = (self.world_of(campaign)?.place(id)).filter(|_| self.is_entrance(id))?;
+        let cells = match size == (place.cells.w, place.cells.h) {
+            true => Placement::alone(size).cells,
+            false => place.in_chunk().cells,
+        };
+        let far = Pos::new(cells.x + cells.w - 2, cells.y + cells.h - 2);
+        Some(Area {
+            min: Pos::new(cells.x + 1, cells.y + 1),
+            max: far,
         })
     }
 

@@ -5,11 +5,12 @@
 //! leaves in its level, are moved here. The made level's actors are made onto the world by its
 //! maker (`world/levels/surface.rs`), shifted the same way.
 
-use super::level::LevelState;
+use super::level::{Cave, LevelState};
 use super::record::ChunkRecord;
 use crate::chunk::{CHUNK, Chunk, chunks_of};
 use crate::content::{Content, StairsLink};
 use crate::geom::Pos;
+use crate::light::Area;
 use crate::world::Spawner;
 use ascmearc_floors::Rect;
 use std::collections::BTreeMap;
@@ -83,6 +84,13 @@ impl LevelState {
             room.shift(by);
             self.add_room(room);
         }
+        self.caves.extend((part.caves.into_iter()).map(|cave| Cave {
+            area: Area {
+                min: shifted(cave.area.min, by),
+                max: shifted(cave.area.max, by),
+            },
+            landing: shifted(cave.landing, by),
+        }));
         self.risings
             .extend(part.risings.into_iter().map(|mut rising| {
                 rising.pos = shifted(rising.pos, by);

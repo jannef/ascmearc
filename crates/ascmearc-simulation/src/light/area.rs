@@ -3,7 +3,7 @@
 use crate::geom::Pos;
 
 /// A rectangle of cells, corners included.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub(crate) struct Area {
     pub min: Pos,
     pub max: Pos,

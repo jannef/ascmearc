@@ -354,6 +354,7 @@ impl LevelState {
             shops: Default::default(),
             below: Default::default(),
             storey: Default::default(),
+            caves: Default::default(),
         }
     }
 

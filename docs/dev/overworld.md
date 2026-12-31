@@ -14,8 +14,9 @@ The rules are in `spec/07-generation.md`; the generators' shared contract is `ma
   swum and probably kills (the owner). A map step takes a little longer than the walk across.
 - **`>` on any cell of the map comes down onto the walk**, the surface `world:0`, in that cell's
   square, on the side the player walked onto the cell from; on a settlement (`settlement` of its
-  map terrain), always in its centre (the owner). `<` on the surface is the quick leave to the map,
-  refused with enemies about.
+  map terrain), always in its centre, and before a dungeon entrance's mouth (the owner): a square
+  that names its own place to land does it in `World::own_landing`, the one rule. `<` on the
+  surface is the quick leave to the map, refused with enemies about.
 - A campaign's overworld map is hand-authored (no generator): edit the file, and keep every
   walkable cell inside a region (a test checks).
 - **What the campaign's plan places (`WorldDef::place`) is entered on the world's level at its
@@ -25,6 +26,10 @@ The rules are in `spec/07-generation.md`; the generators' shared contract is `ma
 - **Heretogaburg's gate floor stands on the island's square**, as a hand-made level stands on its
   own, the causeway's road laid to its gate: there is no stair out, and what hunts the player may
   follow them out (the owner). It has no cellars yet: the depths under it are kept free (the owner).
+- **A dungeon's entrance is its level 0, on the land** (the owner): a real floor, its stairs to
+  level 1 in it (`[dungeon.entrance]`, `mapgen/mouth.rs`). As at a castle's gate, the whole square
+  is the floor's place (its record's id), and the cells under a roof (`LevelState::caves`) are where
+  its folk come.
 - The way to the ducal ring uses no passage and no portal, so nothing that shuts one closes it.
 - **While the player is on a storey, the land under it is held**: loaded and frozen
   (`World::hold_land`), so its air shows the land as it stood.

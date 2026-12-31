@@ -86,15 +86,16 @@ pub(super) fn mine_lodes(
     def: &DungeonDef,
     (depth, size): (u32, (i32, i32)),
 ) -> Option<Vec<FloorLode>> {
+    let down = |depth: u32| (depth - def.first()) as i32;
     let mut floors = Vec::new();
     let mut params = None;
-    for d in 1..=def.depth {
+    for d in def.depths() {
         let Some(plan) = def.plan(d) else { continue };
         let Generator::Mines(p) = &plan.generator else {
             continue;
         };
         params.get_or_insert(p);
-        floors.push((d as i32 - 1, (plan.width, plan.height)));
+        floors.push((down(d), (plan.width, plan.height)));
     }
     let p = params?;
     let least = LEAST_LODES.min(p.lodes.0.max(0) as usize);
@@ -104,7 +105,7 @@ pub(super) fn mine_lodes(
         |rng| draw_lodes(rng, p, &floors),
         |lodes| lodes.len() >= least,
     )?;
-    Some(on_floor(&lodes, (depth as i32 - 1, size)))
+    Some(on_floor(&lodes, (down(depth), size)))
 }
 
 /// The lodes, each in a strip of its own, so they spread over the floor; a strip whose every draw

@@ -1,9 +1,10 @@
 //! The world's data (`content/world_data.rs`): the surface's levels placed in their chunks, and
 //! the load checks (docs/design/continuous-world.md §4).
 
-use super::{Content, ContentFiles, SurfaceChunk, local_area_id};
-use crate::chunk::Chunk;
+use super::{Content, ContentFiles, MARGIN, SurfaceChunk, local_area_id};
+use crate::chunk::{CHUNK, Chunk};
 use crate::geom::Pos;
+use crate::mapgen::local::CRAG;
 use crate::test_support::builtin;
 
 const WORLD: &str = "campaigns/ascmearc/data/world.toml";
@@ -53,15 +54,30 @@ fn a_quest_never_met_on_the_surface_is_refused() {
 }
 
 /// A castle that climbs is entered over the land, by its gate: one the map leads nowhere to is
-/// refused, and one that leaves too little land round its walls for the road.
+/// refused, and one that leaves too little land round its walls for the road. A branch's entrance
+/// is held to the same, with room for its rock.
 #[test]
-fn a_climbing_castle_off_the_land_or_too_wide_for_it_is_refused() {
+fn a_climbing_castle_or_an_entrance_off_the_land_or_too_wide_for_it_is_refused() {
     let files = ContentFiles::builtin();
     let own = "campaigns/ascmearc/data/dungeons/heretogaburg.toml";
-    let other = "campaigns/ascmearc/data/dungeons/burg.toml";
-    let castle = files.get(own).expect("the castle");
-    for (path, from, to, refusal) in [
+    let cave = "campaigns/ascmearc/data/dungeons/lytelscraef.toml";
+    let deep = "campaigns/ascmearc/data/dungeons/deopgang.toml";
+    let other = "campaigns/ascmearc/data/dungeons/other.toml";
+    let most = CHUNK - 2 * (MARGIN + CRAG);
+    let wide = format!("[dungeon.entrance]\nsize = [{}, 40]", most + 1);
+    let too_wide = format!("a floor on the land is at most {most} × {most}");
+    for (of, path, from, to, refusal) in [
+        // The map leads to its first floor, not to its entrance.
         (
+            deep,
+            deep,
+            "[dungeon.level]",
+            "[dungeon.entrance]\n[dungeon.level]",
+            "`[dungeon.entrance]` needs a place on the land",
+        ),
+        (cave, cave, "[dungeon.entrance]", &wide, &too_wide),
+        (
+            own,
             other,
             "id = \"heretogaburg\"",
             "id = \"burg\"",
@@ -69,16 +85,32 @@ fn a_climbing_castle_off_the_land_or_too_wide_for_it_is_refused() {
         ),
         (
             own,
+            own,
             "size = [104,",
             "size = [105,",
             "a floor on the land is at most 104 × 104",
         ),
     ] {
-        assert!(castle.contains(from), "{from}");
-        let err = edited(str::to_owned, &[(path, &castle.replace(from, to))]);
+        let branch = files.get(of).expect("the branch");
+        assert!(branch.contains(from), "{from}");
+        let err = edited(str::to_owned, &[(path, &branch.replace(from, to))]);
         let err = err.expect_err(refusal);
         assert!(err.contains(refusal), "{err}");
     }
+}
+
+/// The land round a hidden entrance would show the rock of a place nobody has found.
+#[test]
+fn an_entrance_on_a_hidden_location_is_refused() {
+    let files = ContentFiles::builtin();
+    let map = "campaigns/ascmearc/levels/ascmearc.toml";
+    let branch = "campaigns/ascmearc/data/dungeons/banfeld.toml";
+    let [there, at] = [map, branch].map(|f| files.get(f).expect(f));
+    assert!(there.contains("banfeld:1"));
+    let there = there.replace("banfeld:1", "banfeld:0");
+    let own = at.replace("[dungeon.level]", "[dungeon.entrance]\n[dungeon.level]");
+    let err = edited(str::to_owned, &[(map, &there), (branch, &own)]).expect_err("hidden");
+    assert!(err.contains("lies on a hidden location"), "{err}");
 }
 
 #[test]

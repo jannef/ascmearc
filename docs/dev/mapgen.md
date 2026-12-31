@@ -92,6 +92,8 @@ seal-stone are never taken.
   load: saves are unaffected.
 - What a floor gives in play (loot, creatures, locks, hidden things, arrival experience) reads
   its danger, never its depth; depth only lays out the world (#2094).
+- A branch's first level is 1, or 0 with an `[dungeon.entrance]`: ask `DungeonDef::first`,
+  `first_id`, and `depths`, never `1..=depth`.
 - Ways up: a branch's `below` makes its deepest `>` lead to another branch's level, which gets
   one more `<` per such branch, placed with no draw. A bottom: a branch's `bottom` names a
   hand-made level that carries its own `<`.

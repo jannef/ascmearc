@@ -83,7 +83,7 @@ fn the_starter_cave_is_in_sight_from_the_start_on_the_pass() {
         .stairs
         .iter())
     .map(|s| (s.pos, s.to.as_deref()))
-    .find(|(_, to)| *to == Some("lytelscraef:1"))
+    .find(|(_, to)| *to == Some("lytelscraef:0"))
     .expect("its way in");
     assert!(ascmearc().perception().is_visible(cave));
 }

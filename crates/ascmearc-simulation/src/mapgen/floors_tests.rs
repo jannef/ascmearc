@@ -94,6 +94,11 @@ pub(super) fn swept(id: &str) -> impl Iterator<Item = &'static Made> {
     floors
 }
 
+/// Whether it stands on the land, entered with no stair: a castle's gate floor, or an entrance.
+fn on_land(f: &Made) -> bool {
+    f.depth == 0 || (f.def.climbs && f.depth == 1)
+}
+
 type Rule = fn(&Made) -> Result<(), String>;
 
 /// `rule` holds on each of `floors`; it panics with the floors where it does not.
@@ -137,14 +142,15 @@ fn every_floor_is_made_by_its_own_generator() {
 }
 
 /// With every blocking thing its contents stood on it (`place.rs`), it is still as valid as its
-/// terrain was: every stair, key, and creature reached; a castle's gate floor from where the stair
-/// its gate is cut from stood.
+/// terrain was: every stair, key, and creature reached; a floor on the land from where it is walked
+/// into.
 fn valid(f: &Made) -> Result<(), String> {
     let mut level = f.level.clone();
-    if f.def.climbs && f.depth == 1 {
+    if on_land(f) {
         let up = level.stairs[0].clone();
         let pos = level.player_start.ok_or("no way in")?;
-        level.stairs.push(StairsLink { pos, ..up });
+        let dir = StairsDir::Up;
+        level.stairs.push(StairsLink { pos, dir, ..up });
     }
     connect::validate(&level, &CONTENT).map_err(|e| format!("{e:?}"))
 }
@@ -223,8 +229,8 @@ fn as_its_branch_asks(f: &Made) -> Result<(), String> {
     let boss = def.boss_at(depth);
     let hidden = boss.is_some() && def.leads_down(depth);
     let down = (def.leads_down(depth) && !hidden) || def.tower.is_some();
-    // A portal to its `above`, hidden, is its way in, or a castle's gate.
-    let no_stair = depth == 1 && (def.above.is_some() || def.climbs);
+    // A portal to its `above`, hidden, is its way in, or the land it stands on.
+    let no_stair = on_land(f) || (depth == 1 && def.above.is_some());
     let ways = usize::from(!no_stair) + usize::from(down);
     let leads = |to: Option<String>| (level.stairs.iter()).any(|s| s.to.map(String::from) == to);
     let given = stairs::of_floor(&CONTENT, f.seed, &level.id);
@@ -242,7 +248,7 @@ fn as_its_branch_asks(f: &Made) -> Result<(), String> {
         ),
         (
             "way back",
-            depth == 1 || leads(Some(sibling(&level.id, depth - 1))),
+            depth == def.first() || leads(Some(sibling(&level.id, depth - 1))),
         ),
         (
             "way on",
@@ -250,7 +256,9 @@ fn as_its_branch_asks(f: &Made) -> Result<(), String> {
         ),
         (
             "arrival",
-            (given.as_ref()).is_none_or(|g| level.player_start == g.up.first().copied()),
+            // A mouth's is before it.
+            (given.as_ref())
+                .is_none_or(|g| on_land(f) || level.player_start == g.up.first().copied()),
         ),
         (
             "place of its way on",
@@ -406,7 +414,7 @@ fn no_two_things_share_a_cell() {
     holds(shares_nothing, &SWEPT);
 }
 
-/// The floor is closed: nobody walks off its edge, but by the road out of a castle's gate.
+/// The floor is closed: nobody walks off its edge, but by the road out of one on the land.
 fn walled_in(f: &Made) -> Result<(), String> {
     let (w, h) = (f.level.terrain.width(), f.level.terrain.height());
     let edge = |p: &Pos| p.x == 0 || p.y == 0 || p.x == w - 1 || p.y == h - 1;
@@ -415,7 +423,7 @@ fn walled_in(f: &Made) -> Result<(), String> {
         "open",
         cells.filter(edge).filter(|&p| {
             let def = def_at(&f.level, p);
-            let road = f.def.climbs && f.depth == 1 && def.id == "dirt_road";
+            let road = on_land(f) && def.id == "dirt_road";
             def.walkable && !road
         }),
     )

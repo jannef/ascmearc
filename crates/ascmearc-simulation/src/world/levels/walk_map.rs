@@ -19,13 +19,13 @@
 //!   ([`World::descend_onto_walk`]): the surface is anchored at the square, its focus made or
 //!   loaded back and thawed at once (moved on by the time away), its ring queued; then the player
 //!   comes down in it on the side they came from (`reach::arrival`), or nearest its middle if
-//!   they did not walk onto it; in a settlement's always in its centre, straight back
-//!   down too ([`World::settlement_centre`]). Straight back down onto the surface held, its
-//!   anchor stays (`World::anchor_arrival`), its focus thaws, and the player comes down on the
-//!   cell they went up from. A dungeon's location square still leads into its level, by its
-//!   stairs; a hand-made level placed on the surface (`data/world.toml`), and a castle's gate floor,
-//!   is its square, so `>` on its map cell comes down there, and its floors' way up comes out on
-//!   its stairs there ([`World::placed_in_world`]).
+//!   they did not walk onto it; in a settlement's always in its centre, and before the mouth of a
+//!   branch's entrance, straight back down too ([`World::own_landing`]). Straight back down onto
+//!   the surface held, its anchor stays (`World::anchor_arrival`), its focus thaws, and the player
+//!   comes down on the cell they went up from. A dungeon's location square still leads into its
+//!   level, by its stairs; a hand-made level placed on the surface (`data/world.toml`), and a
+//!   castle's gate floor, is its square, so `>` on its map cell comes down there, and its floors'
+//!   way up comes out on its stairs there ([`World::placed_in_world`]).
 //! - **The map's marker** ([`World::mark_on_map`]): each square the player sets foot in is
 //!   marked seen on the map (§9.5), as the map marks a cell the player sees there: the square the
 //!   anchor comes to, and the one under the player when it is another (a corner cut within the
@@ -149,30 +149,37 @@ impl World {
         deep && map.is_some_and(|m| m.id == to) && self.make_surface()
     }
 
-    /// The centre of the settlement on the map's cell `at`, where `>` comes down: a hand-made
-    /// level's player start, else its generated square's (a steading's yard). `None` on any other
+    /// The square of the map's cell `at`'s own place to come down by `>`: a settlement's centre, a
+    /// hand-made level's player start, else its generated square's (a steading's yard); before the
+    /// mouth of a branch's entrance, as its square, made by now, keeps it. `None` on any other
     /// cell.
-    pub(super) fn settlement_centre(&self, at: Pos) -> Option<Pos> {
+    pub(super) fn own_landing(&self, at: Pos) -> Option<Pos> {
         let (content, campaign) = (&self.content, self.state.campaign.as_str());
         let map = content.overworld_of(campaign)?;
+        let c = Chunk::new(at.x, at.y);
+        let holds = content.placed_at(campaign, c);
+        if matches!(holds, Some(Placed::Floor(id)) if content.is_entrance(id)) {
+            let caves = &self.state.levels.get(SURFACE)?.caves;
+            let landings = caves.iter().map(|cave| cave.landing);
+            return landings.into_iter().find(|p| Chunk::of(*p) == c);
+        }
         if !content.terrain(*map.terrain.get(at)?).settlement {
             return None;
         }
-        let c = Chunk::new(at.x, at.y);
-        if let Some(Placed::Level(id, level)) = content.placed_at(campaign, c) {
+        if let Some(Placed::Level(id, level)) = holds {
             let lies = content.world_of(campaign)?.place(id)?;
             return Some(lies.cell(level.player_start?));
         }
         let of = (campaign, self.state.seed);
         let square = (self.lay.as_ref()?.terrain(content, of, &local_area_id(at))).ok()?;
-        Some(shifted(square.template().player_start?, c.origin()))
+        Some(shifted(square.start()?, c.origin()))
     }
 
-    /// `>` on the map's cell `at` onto the walk, saying `what` (module docs), at `centre` if it is
-    /// given. Whether it was done.
+    /// `>` on the map's cell `at` onto the walk, saying `what` (module docs); if `own`,
+    /// where its square has it ([`World::own_landing`]). Whether it was done.
     pub(in crate::world) fn descend_onto_walk(
         &mut self,
-        (at, centre): (Pos, Option<Pos>),
+        (at, own): (Pos, bool),
         what: Msg,
         events: &mut Vec<Event>,
     ) -> bool {
@@ -191,7 +198,8 @@ impl World {
         // The arrival's focus first, so where the player comes down is sought in the square
         // as it is (`anchor.rs`); the travel's own anchoring then finds it done.
         let thawed = self.anchor_arrival(SURFACE, back.unwrap_or(c.origin()));
-        let landing = (centre.or(back)).unwrap_or_else(|| self.walk_landing(c, side));
+        let own = own.then(|| self.own_landing(at)).flatten();
+        let landing = (own.or(back)).unwrap_or_else(|| self.walk_landing(c, side));
         if let Err(err) = self.travel(SURFACE, Some(landing)) {
             self.say(Msg::new(msg::levels::CANNOT_GO).role("error", Arg::text(err.to_string())) /* lang: error */);
             return false;
@@ -208,7 +216,8 @@ impl World {
 
     /// Where the player comes down in loaded chunk `c` of the surface: on side `side` as a local
     /// area's arrival is, else (no side, or none walkable there) the walkable cell nearest its
-    /// middle, else its middle (as one not loaded); never within the walls of a castle.
+    /// middle, else its middle (as one not loaded); never under the roof of a branch's floor that
+    /// stands there.
     pub(super) fn walk_landing(&self, c: Chunk, side: Option<Dir>) -> Pos {
         let o = c.origin();
         let middle = Pos::new(CHUNK / 2, CHUNK / 2);
@@ -218,13 +227,14 @@ impl World {
             return cell(middle);
         };
         let holds = self.content.placed_at(&self.state.campaign, c);
-        let castle = matches!(holds, Some(Placed::Floor(_)));
-        // Close under its walls its household is about, and `<` refused: its west side, then.
-        let side = side.or(castle.then_some(Dir::W));
+        let floor = matches!(holds, Some(Placed::Floor(_)));
+        // Close under a castle's walls its household is about, and `<` refused: its west side,
+        // then.
+        let side = side.or(floor.then_some(Dir::W));
         let grid = Grid::from_vec(CHUNK, CHUNK, cells.to_vec());
         let walkable = |p: &Pos| {
             self.content.terrain(grid[*p]).walkable
-                && !(castle && level.roofed_at(&self.content, cell(*p)))
+                && !(floor && level.roofed_at(&self.content, cell(*p)))
         };
         let nearest = || {
             (grid.iter().map(|(p, _)| p))
