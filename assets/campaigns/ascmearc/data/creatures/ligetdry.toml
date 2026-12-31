@@ -34,7 +34,7 @@ ears = -1
 weight = 70000
 stats = { strength = 18, dexterity = 26, toughness = 30, intelligence = 40, willpower = 38, presence = 32 }
 base_hp = 200
-skills = { concentration = 190, spellcraft = 195, spot = 60 }
+skills = { concentration = 100, spellcraft = 100, spot = 60 }
 natural = { defence = 5, protection = 6, name = "skin" }
 immune = ["electricity"]
 # A profane corpse: its signature, sure, and two draws; and a

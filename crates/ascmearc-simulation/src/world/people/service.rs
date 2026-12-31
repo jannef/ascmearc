@@ -223,7 +223,7 @@ impl World {
         let (Some(skill), Some(train)) = (self.service_skill(service), &service.train) else {
             return;
         };
-        self.edit_player().skills.add(skill, i32::from(train.value));
+        self.edit_player().add_skill(skill, i32::from(train.value));
         let name = self.content.skill_phrase(skill);
         let who = self.talker_phrase(&self.state.actors[&teacher]);
         self.say(

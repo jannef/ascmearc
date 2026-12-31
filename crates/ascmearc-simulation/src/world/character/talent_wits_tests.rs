@@ -1,5 +1,5 @@
 //! The Scholar, Grit, and Delver talents: each changes the one rule it
-//! names; Skill focus raises the chosen trained skill, past 100 too; Treasure hunter's
+//! names; Skill focus raises the chosen trained skill, up to the cap; Treasure hunter's
 //! prerequisite is either of two.
 
 use crate::action::Meal;
@@ -172,24 +172,23 @@ fn treasure_hunter_asks_for_either_of_two() {
     w.edit_player().stats = Stats::new(PerStat::splat(10), PerStat::splat(40));
     assert!(!may(&w));
     let appraise = content.skill_id("appraise").expect("appraise");
-    w.edit_player().skills.add(appraise, 20);
+    w.edit_player().add_skill(appraise, 20);
     assert!(may(&w), "Appraise 20 will do");
 }
 
 #[test]
-fn skill_focus_counts_the_chosen_trained_skill_higher_past_100_too() {
+fn skill_focus_counts_the_chosen_trained_skill_higher_up_to_the_cap() {
     use crate::skills::Effect;
     let content = BUILTIN.clone();
     let skill = content.skill_id("athletics").expect("athletics");
-    // A warrior with Athletics at `value`, whose kick (a curve of 8 at 100, 12 at 200, rounded
-    // down) reads the bonus; a talent due.
+    // A warrior with Athletics at `value`, whose kick (a curve of 8 at 100, rounded down) reads the bonus; a talent due.
     let at = |value: i32| {
         let mut w = world();
         run(&mut w, "xp:4000");
         let due = &w.state.progress.due;
         assert!(due.iter().any(|d| d.talents > 0), "{due:?}");
         let had = i32::from(w.state.player().skills.value(skill).expect("trained"));
-        w.edit_player().skills.add(skill, value - had);
+        w.edit_player().add_skill(skill, value - had);
         w
     };
     let kick = |w: &World| w.state.player().skill_effect(&content, Effect::Kick);
@@ -232,11 +231,11 @@ fn skill_focus_counts_the_chosen_trained_skill_higher_past_100_too() {
     take(&mut w, "master_of_none");
     assert_eq!(kick(&w), 8, "read at 100");
 
-    // Past 100, the soft cap on growth and no ceiling.
+    // At the cap it gives nothing more.
     let mut w = at(100);
     assert_eq!(kick(&w), 8);
     run(&mut w, "talent:skill_focus:athletics");
-    assert_eq!(kick(&w), 9, "read at 125");
+    assert_eq!(kick(&w), 8, "read at 100");
 }
 
 /// An unskilled warrior of Dexterity 30, so every burden's cap on it in Defence binds, holding

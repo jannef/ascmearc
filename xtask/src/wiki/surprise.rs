@@ -3,10 +3,10 @@
 //! and what has no vitals. The noticing check's odds are `skills::noticing`, the creatures' craft
 //! `creatures::creature_surprise`.
 
-use super::util::{Term, capital, link, percent};
+use super::util::{Term, capital, link, percent, up_to_cap};
 use ascmearc_simulation::check::ways;
 use ascmearc_simulation::content::{Content, TalentEffect, Trait};
-use ascmearc_simulation::skills::{Effect, MAX_VALUE};
+use ascmearc_simulation::skills::Effect;
 use ascmearc_simulation::stats::Stat;
 use ascmearc_simulation::talent::StealthEffect;
 use std::fmt::Write as _;
@@ -135,13 +135,12 @@ pub(super) fn lurk_ambush(content: &Content) -> String {
     out.push_str(&":---:|".repeat(watchers.len()));
     out.push('\n');
     // Each row: its name, the thief's Stealth, the light on their cell.
-    let rows: [(&str, u16, i32); 6] = [
+    let rows: [(&str, u16, i32); 5] = [
         ("Level 1 (Stealth 17), dark", 17, 0),
         ("Level 1, dim (50)", 17, 50),
         ("Level 1, lit (100)", 17, 100),
         ("Stealth 100, dark", 100, 0),
         ("Stealth 100, lit", 100, 100),
-        ("Stealth 200, lit", 200, 100),
     ];
     for (name, stealth, light) in rows {
         let farthest = if light == 0 { 5 } else { 6 };
@@ -185,7 +184,7 @@ pub(super) fn sneak_sources(content: &Content) -> String {
     for (id, def) in skills.ids() {
         let mut had = 0;
         // Every value, so a step off the tens (a pair in data) has its row too.
-        for value in 1..=ascmearc_simulation::skills::MAX_VALUE {
+        for value in 1..=u16::from(content.skill_rolls().most) {
             let step = skills.benefit(id, value).sneak;
             // Each row is one step, as the talents' are: daggers +1 at 30 and +1 more at 80.
             if step > had {
@@ -222,8 +221,8 @@ pub(super) fn sneak_sources(content: &Content) -> String {
     out
 }
 
-/// The skill values the ladders show.
-const LADDER_VALUES: [u16; 11] = [1, 10, 25, 50, 75, 100, 125, 150, 175, 200, MAX_VALUE];
+/// The skill values the ladders show ([`up_to_cap`]).
+const LADDER_VALUES: [u16; 10] = [1, 10, 25, 50, 75, 100, 125, 150, 175, 200];
 
 /// What Stealth and Listen give by value: Hide on the noticing check, Quiet and Listen on the
 /// hearing check.
@@ -246,7 +245,7 @@ pub(super) fn surprise_ladders(content: &Content) -> String {
     out.push_str("\n|---:|");
     out.push_str(&":---:|".repeat(columns.len()));
     out.push('\n');
-    for value in LADDER_VALUES {
+    for value in up_to_cap(content, &LADDER_VALUES) {
         let _ = write!(out, "| {value} |");
         for (_, (_, _, b)) in &columns {
             let cell = match b.at(value) {

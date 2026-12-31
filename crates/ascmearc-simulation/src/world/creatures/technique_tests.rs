@@ -628,7 +628,7 @@ fn no_threat_is_chosen_at_the_mindless_nor_by_a_lurker() {
         .world();
     let id = spawn_at(&mut w, "te_bound", Pos::new(7, 3), 100, Noticed::Each);
     let skill = w.content.skill_id("intimidate").expect("intimidate");
-    w.edit_actor(id).expect("it").skills.add(skill, 40);
+    w.edit_actor(id).expect("it").add_skill(skill, 40);
     let me = w.state_mut().actors.get_mut(&id).expect("it");
     me.hp = me.max_hp();
     assert_eq!(chosen(&mut w, id), [""; 0]);
@@ -716,7 +716,7 @@ fn a_wounded_creature_gets_its_second_wind_once() {
 fn a_creature_trained_in_it_threatens() {
     let (mut w, goblin) = armed(&[], &[]);
     let skill = w.content.skill_id("intimidate").expect("intimidate");
-    w.edit_actor(goblin).expect("it").skills.add(skill, 40);
+    w.edit_actor(goblin).expect("it").add_skill(skill, 40);
     assert_eq!(chosen(&mut w, goblin), ["intimidate"]);
     let base = w.content.intimidate().difficulty;
     faint(&mut w, goblin, "war_cry", base);
@@ -734,7 +734,7 @@ fn a_creature_trained_in_it_threatens() {
 fn a_creature_threatens_in_its_own_turn() {
     let (mut w, goblin) = armed(&[], &[]);
     let skill = w.content.skill_id("intimidate").expect("intimidate");
-    w.edit_actor(goblin).expect("it").skills.add(skill, 40);
+    w.edit_actor(goblin).expect("it").add_skill(skill, 40);
     uses_one(&mut w, goblin);
     assert_eq!(times_said_part(&w, "The goblin utters a threat."), 1);
 }

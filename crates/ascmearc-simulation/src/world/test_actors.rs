@@ -209,7 +209,7 @@ impl World {
     pub(crate) fn learn_mining(&mut self) {
         let id = self.content().skill_id("mining").expect("Mining");
         if self.state.player().skills.get(id).is_none() {
-            self.edit_player().skills.add(id, 0);
+            self.edit_player().add_skill(id, 0);
         }
     }
 }

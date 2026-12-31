@@ -34,7 +34,7 @@ fn wear(w: &mut World, slot: &str, stack: Stack) {
 }
 
 /// Raises the player's weapon skill or style `id` to `value`.
-fn train(w: &mut World, id: &str, value: u16) {
+fn train(w: &mut World, id: &str, value: u8) {
     let skill = CONTENT.weapon_skills().id(id).expect(id);
     w.player_mut().weapon_skills.raise(skill, value);
 }

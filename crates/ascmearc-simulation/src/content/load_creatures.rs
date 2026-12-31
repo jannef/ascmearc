@@ -142,9 +142,15 @@ impl Content {
             let values: Vec<_> = (spec.weapon_skills.0.iter())
                 .map(|&(id, value)| (id, Dice::fixed(i32::from(value))))
                 .collect();
-            let values = (self
-                .weapon_skills
-                .starting_values(&values, weapon_skill::Ranked::Any))
+            let skills = (spec.skills.iter())
+                .map(|(s, &v)| (self.skill(s.id()).id.as_str(), Dice::fixed(v.into())));
+            (self.skill_rolls().check_start(skills))
+                .map_err(|m| err(format!("creature `{}`: skills: {m}", spec.id)))?;
+            let values = (self.weapon_skills.starting_values(
+                &values,
+                weapon_skill::Ranked::Any,
+                self.skill_rolls(),
+            ))
             .map_err(|m| err(format!("creature `{}`: {m}", spec.id)))?;
             let values = values.iter().map(|&(id, dice)| (id, dice.max() as u16));
             let weapon_skills = WeaponSkills::from_values(values);

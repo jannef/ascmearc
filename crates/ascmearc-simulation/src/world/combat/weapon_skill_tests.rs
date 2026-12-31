@@ -340,6 +340,7 @@ fn a_roll_is_said_and_raises_no_other_skill() {
         talents: 0,
         rolls: 1,
         free: 0,
+        passed: false,
     });
     w.advance_skill("long_blades");
     assert!(training(&w, "long_blades").value > 20);

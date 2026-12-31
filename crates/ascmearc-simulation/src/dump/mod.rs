@@ -293,9 +293,11 @@ mod tests {
         };
         let mut both = [state.player, kobold].map(|id| (id, Skills::default()));
         for (id, value) in [("open_lock", 17), ("bluff", 11), ("listen", 7)] {
-            both[0].1.add(skill(id), value);
+            both[0].1.add(skill(id), value, content.skill_rolls());
         }
-        both[1].1.add(skill("spellcraft"), 25);
+        both[1]
+            .1
+            .add(skill("spellcraft"), 25, content.skill_rolls());
         for (id, skills) in both {
             let actor = state.actors.get_mut(&id).expect("actor");
             actor.weapon_skills = WeaponSkills::from_values([(weapon("daggers"), 20)]);

@@ -55,9 +55,9 @@ fn wizard(content: &Arc<Content>, seed: u64, school: bool) -> World {
         let mut skills: Skills = (me.skills.iter())
             .filter(|&(id, _)| id != evocation && id != spellcraft)
             .collect();
-        skills.add(spellcraft, i32::from(VALUE));
+        skills.add(spellcraft, i32::from(VALUE), content.skill_rolls());
         if school {
-            skills.add(evocation, i32::from(VALUE));
+            skills.add(evocation, i32::from(VALUE), content.skill_rolls());
         }
         let mut edit = me.edit(&c);
         edit.skills = skills;

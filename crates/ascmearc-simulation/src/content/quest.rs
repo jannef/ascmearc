@@ -1039,6 +1039,8 @@ pub(super) fn reward(reward: &RewardSpec, content: &Content) -> Result<Reward, S
             let name = &content.skill(skill).id;
             return Err(format!("reward: skill `{name}` needs `start` or `marks`"));
         }
+        (content.check_skill_start(s.start.map(|dice| (skill, dice))))
+            .map_err(|m| format!("reward: {m}"))?;
         skills.push(SkillReward {
             skill,
             start: s.start,

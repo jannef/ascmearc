@@ -167,6 +167,10 @@ fn a_teaching_names_a_known_skill_and_only_a_teaching_has_one() {
             "does = \"cure\"\ntrain = { skill = \"mining\", value = 5 }\n".to_string(),
             "only `train_skill` has `train`",
         ),
+        (
+            ok.replace("= 5", "= 101"),
+            "`mining` starts at 101, above the most",
+        ),
     ];
     for (fields, error) in cases {
         let got = load(&fields).expect_err(error);

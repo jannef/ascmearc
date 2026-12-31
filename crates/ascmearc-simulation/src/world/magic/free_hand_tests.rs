@@ -26,7 +26,7 @@ fn hold(w: &mut World, objects: &[&str]) {
 }
 
 /// The player holds `value` in weapon skill `skill` (an armour skill too).
-fn weapon_trained(w: &mut World, skill: &str, value: u16) {
+fn weapon_trained(w: &mut World, skill: &str, value: u8) {
     let id = w.content().weapon_skills().id(skill).expect(skill);
     w.player_mut().weapon_skills.raise_to(id, value);
 }

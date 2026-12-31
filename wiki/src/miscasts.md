@@ -28,8 +28,8 @@ table below). Missing the check is a miscast.
 
 The difficulty is the spell's own [difficulty](magic.md#spell-difficulty), and then:
 
-- **−1 for each 10 points** of your [value](learning-spells.md#how-well-you-know-a-spell) in the spell above 10, counting whole tens, up
-  to 100. A spell at value 100 or more is as safe to cast as one nine points easier. The same goes
+- **−1 for each 10 points** of your [value](learning-spells.md#how-well-you-know-a-spell) in the spell above 10, counting whole
+  tens. A spell at value 100 is as safe to cast as one nine points easier. The same goes
   for a creature and its spells.
 - **+1 for every 10 %** of your armour's [hindrance](spellcasting.md#armour-and-gestures), for a
   spell with a gesture only, counted as the [cost](magic.md#what-a-spell-costs) counts it. A spell
@@ -48,10 +48,9 @@ A new [wizard](class-wizard.md) has a bonus of about 3, so about one cast in fou
 difficulty 9 goes wrong. A spell ten points harder than that miscasts most of the time.
 
 Spellcraft is how you move the odds. A wizard who puts every [skill
-roll](skills.md#improving-a-skill) on Spellcraft has a bonus of about 20 at level 10 and 28 at level
-20. At level 10 only a roll of 1 and 1 goes wrong on any spell up to difficulty 23, and at level 20
-on any spell up to difficulty 31. A spell twenty points above them still goes wrong four casts in
-five,
+roll](skills.md#improving-a-skill) on Spellcraft has a bonus of about 20 when it reaches 100, as high
+as it goes. Then only a roll of 1 and 1 goes wrong on any spell up to difficulty 23. A spell of
+difficulty 38 still goes wrong four casts in five,
 and one in five at [value](learning-spells.md#how-well-you-know-a-spell) 100. A wizard who puts no roll on it stays at
 about 5 to 8 all career.
 
@@ -71,7 +70,7 @@ gets:
 
 - **2d12**,
 - **+ 5 for each point** you missed the check by,
-- **− what Spellcraft takes off** (the second table above: 10 at 100, 20 at 200),
+- **− what Spellcraft takes off** (the second table above: 10 at 100),
 - **± your [stance](stances.md#stances)**: Defensive takes 5 off, Aggressive adds 5, and the
   frenzy of a rage adds 10.
 

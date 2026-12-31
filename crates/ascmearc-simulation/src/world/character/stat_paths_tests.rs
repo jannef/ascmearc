@@ -447,7 +447,7 @@ fn a_deal_trains_presence_more_when_negotiation_bettered_it() {
         only(&[Stat::Presence], 1)
     );
     let negotiation = SURE.skill_id("negotiation").expect("negotiation");
-    w.edit_player().skills.add(negotiation, 40);
+    w.edit_player().add_skill(negotiation, 40);
     assert!(
         w.state()
             .player()

@@ -3,7 +3,7 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  You learn Sworn foe (hag).
- You learn Sworn┌─ Abilities ─────────────────────────────────────────── Page 2/2 ─┐
+ Your concentrat┌─ Abilities ─────────────────────────────────────────── Page 2/2 ─┐ foe (kobold).
                 │                                                                  │
                 │ Deal with others                                                 │
                 │ > a  Mutter                                                      │

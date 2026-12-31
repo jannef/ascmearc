@@ -247,7 +247,7 @@ A few will not make way. Then the move takes no time, and the message says why:
 who keeps their post or never budges does not stop you. The step becomes a check, with no action
 of its own. You roll your [Dexterity](stats.md#stat-dexterity) modifier plus the skill's bonus
 against 11 plus their [Willpower](stats.md#stat-willpower) modifier. The bonus is the same as for
-slipping [bonds](held.md#slipping-bonds): +8 at 100, +12 at 200. If you make it, you swap
+slipping [bonds](held.md#slipping-bonds): +8 at 100. If you make it, you swap
 places ("You wriggle past Eadric."). If you fail, the step's time is spent and you stay where you
 are. Each try trains the skill.
 

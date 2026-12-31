@@ -6,6 +6,7 @@ use super::{
     ProfaneTable, RaceDef, Races, Sign, SignActive, SkillDef, SkillGroup, SpellData, SpellId,
     StanceDef, TalentBook, TalentDef, TalentEffect, WeaponAbility, WeaponAbilityId, WeaponSkillId,
 };
+use crate::dice::Dice;
 use crate::skills::Ladder;
 use crate::skills::RollRules;
 use crate::skills::SkillId;
@@ -183,6 +184,29 @@ impl Content {
     /// (`[rolls]` in `data/skills.toml`).
     pub fn skill_rolls(&self) -> &RollRules {
         &self.skills.rolls
+    }
+
+    /// Grants (a race's or a class's `skills`) as data gives them, in skill order; none past the
+    /// cap ([`RollRules::check_start`]).
+    pub(crate) fn skill_grants(
+        &self,
+        mut data: Vec<(SkillId, Dice)>,
+    ) -> Result<Vec<(SkillId, Dice)>, String> {
+        self.check_skill_start(data.iter().copied())?;
+        data.sort_by_key(|&(id, _)| id);
+        Ok(data)
+    }
+
+    /// Refuses skills given (`given`) whose dice may roll past the cap
+    /// ([`RollRules::check_start`]).
+    pub(super) fn check_skill_start(
+        &self,
+        given: impl IntoIterator<Item = (SkillId, Dice)>,
+    ) -> Result<(), String> {
+        let named = given
+            .into_iter()
+            .map(|(id, dice)| (self.skill(id).id.as_str(), dice));
+        self.skill_rolls().check_start(named)
     }
 
     /// The horoscope of `data/horoscope.toml`.

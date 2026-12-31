@@ -23,7 +23,7 @@ use super::{
 use super::{SkillDef, WeaponSkillDef};
 use crate::dice::Dice;
 use crate::light::Light;
-use crate::skills::{self, SkillId};
+use crate::skills::SkillId;
 use crate::stats::{PerStat, Stat, adjusted, adjustments};
 use serde::Deserialize;
 use std::collections::BTreeMap;
@@ -478,8 +478,14 @@ impl Races {
                 .map(Ref::id)
                 .or_else(|| content.size_index(super::MEDIUM)))
             .ok_or_else(|| err(format!("race `{id}`: no `size`, and no `medium` size")))?;
-            let skills = skills::grants(spec.skills.0);
-            let optional_skills = super::skill::optional_skills(spec.optional_skills);
+            let skills = (content.skill_grants(spec.skills.0))
+                .map_err(|m| err(format!("race `{id}`: skills: {m}")))?;
+            let optional_skills = super::skill::optional_skills(spec.optional_skills, content)
+                .map_err(|m| err(format!("race `{id}`: {m}")))?;
+            (content
+                .skill_rolls()
+                .check_start([("class_skill", spec.class_skill)]))
+            .map_err(|m| err(format!("race `{id}`: {m}")))?;
             // The top keeps every level's threshold within the experience counter.
             if spec.experience > *FACTORS.end() {
                 return Err(err(format!(
@@ -488,8 +494,11 @@ impl Races {
                     FACTORS.end()
                 )));
             }
-            let weapon_skills = (weapon_table
-                .starting_values(&spec.weapon_skills.0, Ranked::Weapons))
+            let weapon_skills = (weapon_table.starting_values(
+                &spec.weapon_skills.0,
+                Ranked::Weapons,
+                content.skill_rolls(),
+            ))
             .map_err(|m| err(format!("race `{id}`: {m}")))?;
             list.fill([RaceDef {
                 id: spec.id,

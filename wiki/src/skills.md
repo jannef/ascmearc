@@ -7,8 +7,8 @@ treating a wound; those uses are explained on [Using your skills](skill-uses.md)
 
 - An untrained skill does not exist for you. It is not shown anywhere, and it gives you nothing.
   That is not the same as a skill at 0: a skill you are trained in at 0 is shown, and it can grow.
-- A trained skill has a **value**, usually between 5 and 30 when you start. 100 is a master. The
-  higher it stands, the slower it grows.
+- A trained skill has a **value**, usually between 5 and 30 when you start. 100 is a master, and
+  the most there is. The higher it stands, the slower it grows.
 - `A` shows your **[Skills](the-screen.md#skills)** screen. It lists every skill you are trained in
   under the headings of [the tables below](#the-skills), with your [spells](learning-spells.md#how-well-you-know-a-spell) under their schools, then your
   [weapon skills](weapon-skills.md#seeing-your-skills), armour skills, and fighting styles, each with its value and a
@@ -56,7 +56,7 @@ were trained at the item's bonus.
 ## A skill at work
 
 A passive skill helps more the higher it is, and a skill used as an action works more often.
-What each one gives, skill by skill, with its exact numbers from 0 to 200, is on
+What each one gives, skill by skill, with its exact numbers from 0 to 100, is on
 [What skills give](skill-benefits.md). Stealth, Spot, and Listen make four numbers that talents
 add to: [Hide, Quiet, Notice, and Listen](skill-uses.md#hide-quiet-notice-listen). Here is one
 of the skills at work.
@@ -148,10 +148,13 @@ roll into one skill. A spell you know grows the same way, and a roll may go to i
 
 A roll throws the die the skill's marks have reached on the ladder, adds it to the skill, and
 spends half of the skill's marks (rounded up). So a second roll on the same skill that level is
-smaller. No skill goes past 255. The game says "Your stealth improves."
+smaller. No skill goes past 100, a creature's neither. The game says "Your stealth improves."
 
 [Weapon skills](weapon-skills.md#raising-a-weapon-skill) and fighting styles grow by these same
 rolls, on the same ladder: you may spend a level's roll on one you have.
+
+A skill, weapon skill, fighting style, or spell at 100 takes no more rolls. If everything you have
+stands at 100, a level's rolls are lost, and the game says so.
 
 ### Why a high skill grows slowly
 
@@ -195,7 +198,7 @@ on the same skill mostly throws a smaller die.
 > - The roll spends 70 marks and leaves 70. After the smallest roll, a second one at 43 rolls `2d4`.
 
 The level-up screen shows these numbers before you choose. It lists the same rows as the
-Skills screen, in the same order, but not a spell that stands at 255. Beside each it shows the dice a roll on it
+Skills screen, in the same order, but not what stands at 100. Beside each it shows the dice a roll on it
 adds (`1d3`, `2d4`, or a bare `+1` when it has no marks). For the selected skill it explains how
 they came about (`Rolls 1d5: its 70 marks count as 20 at this value. Affinity +3 (class +2, race
 +1).`), with a

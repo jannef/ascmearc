@@ -270,6 +270,14 @@ impl Content {
             let Some(on_eat) = &creature.on_eat else {
                 continue;
             };
+            let most = self.skill_rolls().most;
+            if let Some((id, _)) = (on_eat.skills.iter()).find(|(_, g)| g.up_to > most.into()) {
+                return Err(format!(
+                    "creature `{}`: on_eat: skills: `{id}`: `up_to` is above the most a skill \
+                     reaches, {most}",
+                    creature.id
+                ));
+            }
             if let Some(id) = (on_eat.skills.keys()).find(|id| !corpses.skills.contains_key(*id)) {
                 return Err(format!(
                     "creature `{}`: on_eat: skills: `{id}` has no words in [corpses.skills]",
