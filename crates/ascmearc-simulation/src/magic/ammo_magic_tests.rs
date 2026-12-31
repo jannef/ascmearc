@@ -1,9 +1,8 @@
 //! Magical ammunition (docs/dev/items.md "Affix rules"): a stack rolls affixes as a
-//! weapon does, one fewer than other equipment holds by its grade; only what betters a shot, never
-//! a stat; stacks of different magic never join.
+//! weapon does; only what betters a shot, never a stat; stacks of different magic never join.
 
-use super::loot::{Finder, Origin, Spec, finished, make_unfinished};
-use super::{LootGrade, Quality, Rarity, capacity, may_roll};
+use super::loot::{Finder, Origin, Spec, make};
+use super::{LootGrade, Rarity, may_roll};
 use crate::content::{ItemKind, ObjectId};
 use crate::object::{Stack, add_to_inventory};
 use crate::test_support::{CONTENT, affixed};
@@ -12,42 +11,28 @@ fn object(id: &str) -> ObjectId {
     CONTENT.object_id(id).expect(id)
 }
 
-/// A stack of arrows that rolled the most affixes (`rare_counts`' largest) is trimmed, whole, to
-/// what its grade holds: plain, to one.
+/// A stack of plain arrows holds every affix a rare rolls, whatever the count drawn.
 #[test]
-fn a_stack_that_rolled_the_most_fills_its_capacity() {
+fn a_plain_stack_keeps_every_affix_a_rare_rolls() {
     let affixes = CONTENT.affixes();
     let rare = affixes.rarity_weight(Rarity::Rare);
     let total = affixes.rare_counts.iter().map(|(_, w)| w).sum();
-    let most = (affixes.rare_counts.iter().map(|&(n, _)| n).max()).expect("counts");
-    let before = |&&(n, _): &&(u8, u32)| n != most;
-    let from = (affixes
-        .rare_counts
-        .iter()
-        .take_while(before)
-        .map(|(_, w)| w))
-    .sum();
-    let mut rng = crate::test_support::drawing("full", &[(rare, 0), (total, from)]);
-    let spec = Spec::new(Origin::Floor, 12).grade(LootGrade::Rare);
-    let none = &Finder::NONE;
-    let rolled = make_unfinished(&CONTENT, &spec, object("arrow"), 12, none, &mut rng);
-    for quality in [None, Some(Quality::Marvellous), Some(Quality::Masterwork)] {
-        let mut stack = rolled.clone();
-        if let Some(q) = quality {
-            stack.set_worked(q.worked(CONTENT.object(stack.object)).expect("aspects"));
-        }
-        let kept = finished(&CONTENT, &mut rng, stack);
-        let affixes = kept.magic().expect("rare").affixes.len();
-        assert_eq!(
-            affixes,
-            usize::from(capacity(&kept, &CONTENT)),
-            "{quality:?}"
+    let mut from = 0;
+    for &(count, weight) in &affixes.rare_counts {
+        let mut rng = crate::test_support::drawing("full", &[(rare, 0), (total, from)]);
+        let spec = Spec::new(Origin::Kit, 12).grade(LootGrade::Rare);
+        let made = make(
+            &CONTENT,
+            &spec,
+            object("arrow"),
+            12,
+            &Finder::NONE,
+            &mut rng,
         );
-        assert_eq!(
-            (quality.is_none(), kept.count),
-            (affixes == 1, 12),
-            "{quality:?}"
-        );
+        assert!(made.worked().is_none(), "no make: {made:?}");
+        let held = made.magic().expect("rare").affixes.len();
+        assert_eq!((held, made.count), (usize::from(count), 12));
+        from += weight;
     }
 }
 

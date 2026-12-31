@@ -257,7 +257,7 @@ fn resistances_add_up_across_what_one_wears_known_or_not() {
         outfit(&mut w, player, items);
         w.resistances_of(player).get(Some(cold))
     };
-    let amulet = magic("gold_amulet", "of_warmth", 6, 30, false);
+    let amulet = magic("gold_amulet", "of_warmth", 4, 30, false);
     let (cloak, coat) = (one("fur_cloak"), one("padded_coat"));
     let own = [&cloak, &coat].map(|piece| resists(vec![piece.clone()]));
     assert!(own[0] > 0 && own[1] > 0, "{own:?}");
@@ -337,7 +337,7 @@ fn a_creature_resists_by_its_type() {
 #[test]
 fn the_player_is_told_their_resistances_in_words() {
     let mut w = world();
-    wear(&mut w, [magic("gold_amulet", "of_warmth", 6, 30, false)]);
+    wear(&mut w, [magic("gold_amulet", "of_warmth", 4, 30, false)]);
     w.perceive(&mut Vec::new());
     let shown = w.perception().own_resistances().to_vec();
     assert_eq!(shown, [(kind("cold"), ResistanceWord::Resistant)]);
@@ -566,7 +566,7 @@ fn the_plunge_through_the_ice_is_cold_and_resisted_as_such() {
     let lost = |warm: bool| {
         let mut w = ice.clone();
         if warm {
-            wear(&mut w, [magic("gold_amulet", "of_warmth", 6, 30, false)]);
+            wear(&mut w, [magic("gold_amulet", "of_warmth", 4, 30, false)]);
         }
         let player = w.state.player;
         let hp = w.state.player().hp;
@@ -660,15 +660,15 @@ fn descriptions_say_kinds_added_damage_and_resistances() {
     // Affixes, once identified.
     let flaming = text(&magic("dagger", "flaming", 4, 4, true));
     assert!(
-        flaming.contains(&"Flaming: adds 1d4 fire damage".into()),
+        flaming.contains(&"Flaming IV: adds 1d4 fire damage".into()),
         "{flaming:?}"
     );
-    let warm = text(&magic("gold_amulet", "of_warmth", 4, 20, true));
+    let warm = text(&magic("gold_amulet", "of_warmth", 3, 20, true));
     assert!(
-        warm.contains(&"of Warmth: +20% cold resistance".into()),
+        warm.contains(&"Warmth III: +20% cold resistance".into()),
         "{warm:?}"
     );
-    let hidden = text(&magic("gold_amulet", "of_warmth", 4, 20, false));
+    let hidden = text(&magic("gold_amulet", "of_warmth", 3, 20, false));
     assert!(!hidden.iter().any(|l| l.contains("cold")), "{hidden:?}");
 }
 

@@ -14,4 +14,3 @@ value = 3000
 rarity = { weight = 10, per_level = 5, level = 16 }
 gear = { weight = 5, per_level = 2, level = 19 }
 fit = { weapon = "poor", jewellery = "poor" }
-binding = 2

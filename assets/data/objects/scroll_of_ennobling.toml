@@ -1,0 +1,19 @@
+# A scroll of ennobling: read it (`r`) on an item you carry. A magic item turns rare
+# (`magic/rework.rs`). No spell is behind it, so it has no grimoire and is never scribed. Rare.
+[[object]]
+id = "scroll_of_ennobling"
+name = "scroll of ennobling"
+plural = "scrolls of ennobling"
+glyph = "?"
+fg = "#f0d860"
+class = "scrolls"
+materials = ["paper"]
+weight = 50
+value = 600
+stackable = true
+level = 10
+frequency = 40
+sold = 1
+
+[object.read]
+kind = "ennoble"

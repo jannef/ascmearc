@@ -55,8 +55,5 @@ every [prefix and suffix](affixes.md#prefixes) that body armour, a helmet, a clo
 boots can take, except those that add to the armour's own Protection, which a pipe has none of.
 Its magic works while it is ready in the Tool slot.
 
-How many enchantments it can bear is its [capacity](magic-items.md#capacity): 2, plus 1 for a
-Marvellous pipe or 2 for a Masterwork, plus 1 for an ironwood bowl. The best pipe bears 5.
-
 See also: [Making things by hand](handcraft.md), [Hunger](hunger.md), and
 [Races](races.md).

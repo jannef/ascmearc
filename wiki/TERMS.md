@@ -189,6 +189,7 @@ above.
 | Gem, size and cut | `gems.md`, `gems.md#size-and-cut` |
 | Scroll, reading, unknown scrolls | `scrolls.md`, `scrolls.md#unknown-scrolls` |
 | Making out a scroll, the check to read one (Decipher script's use) | `scrolls.md#making-out-a-scroll` |
+| Scrolls that change an item (tempering, kindling, recasting, ennobling, quickening, heightening), the pick of three results | `scrolls.md#scrolls-that-change-an-item` |
 | Potion, elixir | `potions.md`, `potions.md#elixirs` |
 | Flask, throwing a potion | `potions.md#flasks` |
 | Equipment, slots, wielding and wearing | `equipment.md#what-fits-where` |
@@ -199,9 +200,7 @@ above.
 | Looking at an item, its description | `magic-items.md#looking-at-an-item` |
 | Unidentified, identify | `magic-items.md#unidentified-items` |
 | Cursed item, curse, of Hunger, Leaden, Plodding | `magic-items.md#cursed-items` |
-| Capacity, enchantments an item can bear, the trim | `magic-items.md#capacity` |
 | Better-made finds, better make and gems by item level | `magic-items.md#better-made-finds` |
-| Binding (a material's) | `magic-items.md#capacity`, `materials.md` |
 | Affix, prefix, suffix | `affixes.md#prefixes`, `affixes.md#suffixes` |
 | Base item | `affixes.md#base-items` |
 | Unique item | `magic-items.md#unique-items` |

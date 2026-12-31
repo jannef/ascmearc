@@ -4,6 +4,7 @@ use super::traps::sound_text;
 use super::util::{Term, anchored, capital};
 use ascmearc_simulation::check;
 use ascmearc_simulation::content::{Content, Reading};
+use ascmearc_simulation::magic::rework::{MagicWork, Rework};
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -41,6 +42,36 @@ pub(super) fn decipher_chances(content: &Content) -> String {
         out.push('\n');
     }
     out
+}
+
+/// What a scroll of `work` does to an item.
+fn rework_text(content: &Content, work: Rework) -> String {
+    let affixes = content.affixes();
+    match work {
+        Rework::Temper => format!(
+            "Makes one [improvement](altars-forges-springs.md#forges), {} at most on an item, or \
+             mends its damage",
+            content.temper().most
+        ),
+        Rework::Magic(MagicWork::Kindle) => "Makes a plain item magic, with one affix".into(),
+        Rework::Magic(MagicWork::Recast) => {
+            "Rolls a magic item's affixes anew, as many and of the same kinds".into()
+        }
+        Rework::Magic(MagicWork::Ennoble) => {
+            let counts: Vec<String> = (affixes.rare_counts.iter())
+                .map(|(n, _)| n.to_string())
+                .collect();
+            format!(
+                "Makes a magic item rare: it keeps its affixes and gains more, to {} in all",
+                counts.join(" or ")
+            )
+        }
+        Rework::Magic(MagicWork::Quicken) => format!(
+            "Adds an affix to a magic item with one, or to a rare item with fewer than {}",
+            2 * affixes.most_per_kind
+        ),
+        Rework::Heighten => "Raises one affix by one tier".into(),
+    }
 }
 
 /// The scrolls: what reading each does, the roll it casts at (its rung of the spell's ladder,
@@ -103,6 +134,15 @@ pub(super) fn scrolls(content: &Content) -> String {
                     sound_text(None),
                 )
             }
+            Reading::Rework(work) => (
+                format!(
+                    "{} ([how](#scrolls-that-change-an-item))",
+                    rework_text(content, *work)
+                ),
+                "—".to_string(),
+                "an item you carry".to_string(),
+                sound_text(None),
+            ),
         };
         let found = match o.frequency {
             0 => "not as loot".to_string(),

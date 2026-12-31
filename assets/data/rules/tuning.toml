@@ -116,9 +116,11 @@ shield = 1
 skill_per = 10
 
 # Reading a scroll: talents cut a read's price to no less than `least_percent`. 1 to
-# 100.
+# 100. A scroll that rolls an item's magic (kindling, recasting, ennobling, quickening) shows
+# `reworks_shown` results, of which the reader keeps one. 1 to 9.
 [read]
 least_percent = 25
+reworks_shown = 3
 
 # A weapon active: talents cut its time to no less than
 # `least_percent`. 1 to 100.

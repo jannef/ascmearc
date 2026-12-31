@@ -6,11 +6,14 @@ category = "carrying"
 bases = ["body", "cloak", "gloves", "boots", "ring", "amulet"]
 tiers = [
   { level = 1, min = 3, max = 5 },
-  { level = 6, min = 4, max = 7 },
-  { level = 12, min = 5, max = 8 },
-  { level = 18, min = 6, max = 9 },
-  { level = 24, min = 7, max = 10 },
-  { level = 30, min = 8, max = 12 },
-  { level = 36, min = 10, max = 14 },
-  { level = 40, min = 14, max = 20 },
+  { level = 4, min = 5, max = 8 },
+  { level = 8, min = 8, max = 12 },
+  { level = 12, min = 12, max = 17 },
+  { level = 16, min = 18, max = 24 },
+  { level = 20, min = 26, max = 33 },
+  { level = 24, min = 35, max = 43 },
+  { level = 28, min = 46, max = 55 },
+  { level = 32, min = 60, max = 71 },
+  { level = 36, min = 78, max = 92 },
+  { level = 40, min = 110, max = 125 },
 ]

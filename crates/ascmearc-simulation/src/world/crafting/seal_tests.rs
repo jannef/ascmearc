@@ -273,9 +273,9 @@ fn a_rares_quicken_failed_spends_the_heart_crystal_too() {
     assert!(times_said(&w, "The heart-crystal goes dark with it.") > 0);
 }
 
-/// At its capacity, a rare holds no more.
+/// A rare of two prefixes and two suffixes holds no more.
 #[test]
-fn a_rare_at_its_capacity_takes_no_quicken() {
+fn a_full_rare_takes_no_quicken() {
     let mut w = world(1);
     sword(
         &mut w,

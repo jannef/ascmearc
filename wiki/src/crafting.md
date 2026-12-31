@@ -102,8 +102,7 @@ The description then adds:
 
 It never tells you the odds, or how often a smith has worked the piece before. With the
 craftsperson's [Waste not](class-craftsperson.md#waste-not) it counts the three quarters salvage
-then gives back. How many [enchantments an item can bear](magic-items.md#capacity) is told by
-[Appraise](skills.md#skill-appraise), not by this.
+then gives back.
 
 ## Mending in the field
 

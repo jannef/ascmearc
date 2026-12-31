@@ -67,10 +67,8 @@ and the [banes](affixes.md#banes), which strike one kind of creature harder. It 
 stat, Defence, or anything else for the one who shoots it. The tables on
 [Prefixes and suffixes](affixes.md#prefixes) say which affixes roll on ammunition.
 
-A stack holds one enchantment less than other things (see
-[Capacity](magic-items.md#capacity)): plain and Fine arrows hold one, Marvellous two, and
-Masterwork three. Sling stones are stone, which holds one less again. You can
-[enchant](enchanting.md#enchanting-an-item) a whole stack at once, within the same limit.
+A stack holds as many affixes as any other item of its [rarity](magic-items.md#rarity). You can
+[enchant](enchanting.md#enchanting-an-item) a whole stack at once.
 
 See also: [Making things by hand](handcraft.md), [Weapon skills](weapon-skills.md), and
 [Fighting styles](fighting-styles.md).

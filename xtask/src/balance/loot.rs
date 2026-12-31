@@ -75,33 +75,6 @@ fn unique(c: &Content, stack: &Stack) -> bool {
     ascmearc_simulation::magic::drop_pool::member(c, stack).is_some()
 }
 
-/// Every class loot may roll magic, for a find made short of its trim.
-fn magic_classes(c: &Content) -> Vec<ascmearc_simulation::content::ItemClassId> {
-    let mut classes: Vec<_> = (c.object_defs().iter())
-        .filter(|o| o.frequency > 0 && o.kind.is_some())
-        .map(|o| o.class)
-        .collect();
-    classes.sort();
-    classes.dedup();
-    classes
-}
-
-/// A rare find of floor loot at `level` short of its trim, and its affixes.
-fn untrimmed_rare(c: &Content, level: u8, rng: &mut Rng) -> Option<Stack> {
-    let classes = magic_classes(c);
-    let spec = Spec::new(Origin::Floor, level).classes(&classes);
-    let base = loot::base(c, &spec, rng)?;
-    let spec = spec.grade(LootGrade::Rare);
-    Some(loot::make_unfinished(c, &spec, base, 1, &Finder::NONE, rng))
-}
-
-/// The affixes a rare find of `level` keeps once trimmed.
-fn kept(c: &Content, level: u8, rng: &mut Rng) -> Option<usize> {
-    let made = untrimmed_rare(c, level, rng)?;
-    let done = loot::finished(c, rng, made);
-    affixes(&done)
-}
-
 pub(super) fn probes() -> Vec<Probe> {
     let finder = |unique| Finder {
         unique,
@@ -112,13 +85,13 @@ pub(super) fn probes() -> Vec<Probe> {
             find(c, (4, LootGrade::Any), &Finder::NONE, rng).map(|s| s.rarity() == want)
         }
     };
-    let rolled = |n: usize| {
+    let rolled = |level: u8, n: usize| {
         move |c: &Arc<Content>, rng: &mut Rng| {
-            untrimmed_rare(c, 8, rng).and_then(|s| affixes(&s).map(|a| a == n))
+            find(c, (level, LootGrade::Rare), &Finder::NONE, rng)
+                .filter(|s| s.rarity() == Rarity::Rare)
+                .and_then(|s| affixes(&s).map(|a| a == n))
         }
     };
-    let kept_three =
-        |level: u8| move |c: &Arc<Content>, rng: &mut Rng| kept(c, level, rng).map(|n| n >= 3);
     let improved = |id: &'static str, count: u32| {
         move |c: &Arc<Content>, rng: &mut Rng| {
             let spec = Spec::new(Origin::Floor, 20);
@@ -153,15 +126,11 @@ pub(super) fn probes() -> Vec<Probe> {
                 .classes(&[])
                 .grade(LootGrade::Magic);
             let base = loot::base(c, &spec, rng)?;
-            let made = loot::make_unfinished(c, &spec, base, 1, &Finder::NONE, rng);
+            let made = loot::make(c, &spec, base, 1, &Finder::NONE, rng);
             (made.rarity() == Rarity::Magic).then(|| affixes(&made) == Some(2))
         }),
-        share("loot_rare_rolled_three_il8", "loot/rare", rolled(3)),
-        share("loot_rare_rolled_six_il8", "loot/rare", rolled(6)),
-        share("loot_rare_kept_three_il1", "loot/kept", kept_three(1)),
-        share("loot_rare_kept_three_il8", "loot/kept", kept_three(8)),
-        share("loot_rare_kept_three_il32", "loot/kept", kept_three(32)),
-        share("loot_rare_kept_three_il40", "loot/kept", kept_three(40)),
+        share("loot_rare_rolled_four_il1", "loot/rare", rolled(1, 4)),
+        share("loot_rare_rolled_four_il40", "loot/rare", rolled(40, 4)),
         share("loot_item_level_raised", "loot/explode", |c, rng| {
             Some(loot::item_level(c, &Spec::new(Origin::Floor, 5), rng) > 5)
         }),

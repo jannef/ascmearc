@@ -1,0 +1,26 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+ This is a scroll of kindling!
+ You read the scroll of kindling.
+
+
+
+
+
+
+                          ┌─ Keep one ───────────────────────────────────┐
+                          │                                              │
+                          │    The words may change the long sword in    │
+                          │              one of these ways.              │
+                          │                                              │
+                          │ > a long sword of Celerity (+0 hit, 1d9)     │
+                          │     Celerity I: attacks faster               │
+                          │   a Heavy long sword (+0 hit, 1d9+1d2)       │
+                          │     Heavy I: adds 1d2 damage                 │
+                          │   a Guarding long sword (+0 hit, 1d9, Dv +1) │
+                          │     Guarding I: +1 to Parry                  │
+                          │                                              │
+                          │ ↑/↓ choose  Enter select                     │
+                          └──────────────────────────────────────────────┘

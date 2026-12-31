@@ -5,7 +5,7 @@ effect = "skill"
 category = "negotiation"
 skill = "negotiation"
 bases = ["helmet", "ring", "amulet"]
-weight = 60
+weight = 0
 tiers = [
   { level = 1, min = 8, max = 12 },
   { level = 4, min = 12, max = 16 },
