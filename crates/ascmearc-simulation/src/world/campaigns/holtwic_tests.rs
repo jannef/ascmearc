@@ -195,8 +195,23 @@ fn on_the_land_the_star_boys_are_there_in_their_season_alone_and_the_slain_no_mo
             &format!("goto:{},{} descend", VILLAGE_CELL.x, VILLAGE_CELL.y),
         );
     };
-    act(&mut w, "ascend");
-    comes_after(&mut w, 60);
+    // One is led off into a cave, and let go there.
+    let led = w
+        .state
+        .actor_at(&w.state.current_level, first[1])
+        .expect("a boy")
+        .id;
+    act(&mut w, "travel:lytelscraef:1");
+    let cave = w.state.current_level.clone();
+    let beside = w.free_cell_near(&cave, w.player_pos());
+    w.cross_to(led, &cave, beside);
+    act(&mut w, "skip:1440h");
+    assert!(
+        !w.state.actors.contains_key(&led),
+        "he went home from there"
+    );
+    act(&mut w, "travel:ascmearc");
+    comes_after(&mut w, 1);
     assert_eq!(boys(&w), [], "Frostmere");
     act(&mut w, "ascend");
     comes_after(&mut w, 300);

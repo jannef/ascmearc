@@ -102,8 +102,8 @@ voice and his instruments fall silent, and the others go on without him.
 
 When Deepwinter 24 is over, the boys go home and the green is quiet until the next Darkening 10. You never
 see them leave or arrive: while you keep watching, they stay, and they go once you look away or
-rest. A boy who was hurt or angry with you is still so when he comes back. One who died does not
-come back.
+rest. Each boy comes back to his own place on the green, even one you led away. A boy who was hurt or
+angry with you is still so. One who died does not come back.
 
 The dogs and cats of both places and the village's hens are
 [hounds](creatures.md#creature-hound), [cats](creatures.md#creature-cat), and

@@ -95,6 +95,12 @@ impl ActorKey {
         (bits >> N_BITS, bits & ((1 << N_BITS) - 1))
     }
 
+    /// The level and the cell it was made at; `None` for the player's and any other text.
+    pub fn made_at(&self) -> Option<(Ident, Pos)> {
+        let level = self.level.filter(|_| self.kind() == Kind::Made)?;
+        Some((level, Pos::new(self.x, self.y)))
+    }
+
     /// Whether it is the player's.
     pub fn is_player(&self) -> bool {
         self.kind() == Kind::Player

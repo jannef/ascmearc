@@ -1,14 +1,18 @@
 //! Creatures about on some dates of the year only (a type's `season`: the star boys of Holtwīc).
 //! One is made with its place whatever the date; out of its season it is off the map, kept in
-//! [`WorldState::off_season`](crate::world::WorldState) as a frozen one is, and comes back to its
-//! post as it was when its season does. So one slain or raised never comes back, and one wronged
-//! comes back wronged.
+//! [`WorldState::off_season`](crate::world::WorldState) as a frozen one is, and comes back when its
+//! season does, as it was but for every status the player put on it (a mark, a grip). Its home is
+//! where it was made (its key), however far off it was led. So one slain or raised never comes
+//! back, and one wronged comes back wronged.
 //!
 //! [`World::keep_seasons`] runs before the player looks. Nobody comes or goes under the player's
-//! eyes: one they saw at their last look, or whose post they saw, waits until they look away or
-//! hours pass at once (a rest). An ally stays until it is nobody's.
+//! eyes: one they saw at their last look, or that would come into their line of sight, dark or
+//! lit, waits until they look away or hours pass at once (a rest). An ally stays until it is
+//! nobody's.
 
 use crate::content::Dates;
+use crate::fov::reveals;
+use crate::perception::VIEW_RADIUS;
 use crate::time::{Duration, GameTime};
 use crate::world::levels::encounter_area::nearest;
 use crate::world::{Actor, ActorId, World};
@@ -33,7 +37,16 @@ impl World {
             .collect();
         for id in going {
             let mut actor = self.state.actors.remove(&id).expect("in focus");
-            actor.pos = actor.mind.post.unwrap_or(actor.pos);
+            if let Some((level, pos)) = actor.key.made_at() {
+                (actor.level, actor.pos) = (level, pos);
+            }
+            let player = Some(self.state.player);
+            let held: Vec<_> = (actor.effects.iter().filter(|e| e.by == player))
+                .map(|e| e.status)
+                .collect();
+            for status in held {
+                actor.edit(&self.content).effects.remove(status);
+            }
             actor.mind = Default::default();
             actor.heard.clear();
             actor.frozen_at.get_or_insert(now);
@@ -48,14 +61,21 @@ impl World {
             };
             let comes = !season(&actor).is_some_and(over)
                 && actor.level == *level.id()
-                && level.in_focus(actor.pos)
-                && !(watching && self.perception.is_visible(actor.pos));
-            let Some(at) = (comes.then(|| nearest(actor.pos, free, level.focus_reach()))).flatten()
-            else {
+                && level.in_focus(actor.pos);
+            let watched = |p| {
+                let from = self.perception().viewer();
+                let stops = level.sight_stops(&self.content, from, now);
+                watching && reveals(from, VIEW_RADIUS, stops, p)
+            };
+            let at = (comes.then(|| nearest(actor.pos, free, level.focus_reach()))).flatten();
+            let Some(at) = at.filter(|&p| !watched(p)) else {
                 self.state.off_season.push(actor);
                 continue;
             };
-            actor.pos = at;
+            if at != actor.pos {
+                actor.mind.post = Some(actor.pos);
+                actor.pos = at;
+            }
             if let Some(since) = actor.frozen_at.take() {
                 actor.shift(now.since(since));
             }
