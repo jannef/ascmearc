@@ -169,7 +169,7 @@ impl World {
             let lies = content.world_of(campaign)?.place(id)?;
             return Some(lies.cell(level.player_start?));
         }
-        if matches!(holds, Some(Placed::Floor(id)) if content.is_entrance(id)) {
+        if matches!(holds, Some(Placed::Floor(id)) if content.is_mouth(id)) {
             let caves = &self.state.levels.get(SURFACE)?.caves;
             let landings = caves.iter().map(|cave| cave.landing);
             return landings.into_iter().find(|p| Chunk::of(*p) == c);

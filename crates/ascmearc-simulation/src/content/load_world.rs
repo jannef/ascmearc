@@ -601,10 +601,9 @@ impl Content {
     /// Checks the hand-made level the entrance of `def` is, if it is drawn by hand.
     fn check_drawn(&self, def: &DungeonDef) -> Result<(), String> {
         let id = def.first_id();
-        let Some(name) = def.plan(def.first()).and_then(|p| p.map.as_deref()) else {
-            return Ok(());
-        };
-        let Some(map) = self.levels.named(name) else {
+        let drawn = def.plan(def.first()).and_then(|p| p.map.as_deref());
+        let Some((name, map)) = drawn.and_then(|name| Some((name, self.levels.named(name)?)))
+        else {
             return Ok(());
         };
         let down = |s: &StairsLink| s.dir == StairsDir::Down && s.to.is_none();

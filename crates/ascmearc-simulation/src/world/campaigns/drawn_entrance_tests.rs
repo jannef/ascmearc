@@ -140,27 +140,61 @@ fn a_drawn_entrances_folk_and_loot_are_the_dungeons_and_keep_to_it() {
     }
 }
 
-/// Walked to over the land, the dungeon is come to on its paving, not at the square's rim.
+/// By `>` or over the land, the dungeon is come to at the first step into it, whichever cell of it
+/// that is, and once.
 #[test]
-fn the_first_step_onto_the_paving_is_the_arrival() {
+fn the_first_step_into_a_drawn_entrance_is_the_arrival() {
     for (id, at) in drawn() {
-        let mut w = quiet("ascmearc");
-        stand_at(&mut w, at.step(Dir::S));
-        act(&mut w, "descend");
-        let land = |p: Pos| w.state.current().is_walkable(&w.content, p);
-        let c = crate::chunk::Chunk::new(at.x, at.y);
-        let (outside, inside) = (c.cells().cells())
-            .filter(|p| CONTENT.is_paved(&id, *p))
-            .find_map(|p| {
-                let out = |q: &Pos| land(*q) && !is_within(&w, &id, *q);
-                Some((Dir::ALL.iter().map(|d| p.step(*d)).find(out)?, p))
-            })
-            .expect("an edge of the paving");
+        let mut w = come_down(at);
         let line = CONTENT.arrival(&id).expect("a line");
+        assert_eq!(times_said_part(&w, line), 0, "{id}: before it");
+        let before = w.state.quests.clone();
+        let level = w.state.current();
+        let open = |p: &Pos| level.is_walkable(&w.content, *p);
+        let land = |p: &Pos| open(p) && !is_within(&w, &id, *p);
+        let mut steps: Vec<(Pos, Pos)> = (level.place_area(w.player_pos()).cells())
+            .filter(|p| open(p) && is_within(&w, &id, *p))
+            .filter_map(|p| Some((Dir::ALL.iter().map(|d| p.step(*d)).find(land)?, p)))
+            .collect();
+        // As by a teleport: from the same cell of the square beside it.
+        let paved = steps
+            .iter()
+            .map(|s| s.1)
+            .find(|p| CONTENT.is_paved(&id, *p));
+        let paved = paved.expect("an edge of the paving");
+        steps.push((Pos::new(paved.x - crate::chunk::CHUNK, paved.y), paved));
         let me = w.state.player;
-        for (to, times) in [(outside, 0), (inside, 1), (outside, 1), (inside, 1)] {
-            w.move_actor(me, to);
-            assert_eq!(times_said_part(&w, line), times, "{id}: at {to}");
+        for (outside, inside) in steps {
+            w.move_actor(me, outside);
+            w.state.quests = before.clone();
+            w.move_actor(me, inside);
+            assert!(w.quests().been_to(&CONTENT, &id), "{id}: at {inside}");
+        }
+        let said = times_said_part(&w, line);
+        w.move_actor(me, w.state.current().start.unwrap_or(paved));
+        w.move_actor(me, paved);
+        assert_eq!(times_said_part(&w, line), said, "{id}: again");
+    }
+}
+
+/// Every door of the maps is walked through straight, from one side to another: none is reached
+/// only by a diagonal between two walls.
+#[test]
+fn no_door_of_a_drawn_entrance_opens_onto_walls() {
+    for (id, _) in drawn() {
+        let map = CONTENT.drawn(&id).expect("its map");
+        let is_way = |p: Pos| {
+            let def = map.terrain.get(p).map(|t| CONTENT.terrain(*t));
+            def.is_some_and(|def| def.walkable || def.is_door())
+        };
+        for (p, t) in map.terrain.iter() {
+            let through = |a, b| is_way(p.step(a)) && is_way(p.step(b));
+            assert!(
+                !CONTENT.terrain(*t).is_door()
+                    || through(Dir::N, Dir::S)
+                    || through(Dir::W, Dir::E),
+                "{id}: the door at {p}"
+            );
         }
     }
 }

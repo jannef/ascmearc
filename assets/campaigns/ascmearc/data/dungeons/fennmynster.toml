@@ -69,7 +69,7 @@ shops = { chance = 0 }
 # monks' two chests besides.
 [dungeon.entrance]
 map = "fennmynster_ruin"
-population_count = { per_1000 = 4, least = 10, most = 16 }
+population_count = 12
 loot = [3, 5]
 
 # The drowned floors: the cult keeps them, their altars unhallowed and the Dark's.
