@@ -154,6 +154,6 @@ Part of the design document; the index is [`specification.md`](../specification.
 - Kinds: heal, cure, mana, stat boost, vision, haste, resistance, lent status, nourish, restore, blink, elixir (a permanent stat point), harm, gamble.
 - Unknown types show a word and a colour. The colour follows the effect family, never the type.
 - Known potions describe what they do in words, never dice or numbers. Prices are true.
-- Any potion may be thrown. A flask casts its spell where it breaks, at the flask's rung and nobody's stats. Other potions spill uselessly.
+- Any potion may be thrown. A flask casts its spell where it breaks, at the flask's rung and nobody's stats. A healing potion heals whoever it breaks on, foe or friend, and sears an undead (#4640). Other potions spill uselessly.
 - Some creatures throw flasks endlessly; a flask in a creature's pack is never thrown or drunk.
 - The potion of the unseen makes the drinker invisible: hidden from creatures' sight as the rules of sight say.

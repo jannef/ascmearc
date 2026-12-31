@@ -33,7 +33,8 @@ use crate::world::{ActorId, World};
 impl World {
     /// Actor `id` is healed by `by`'s magic (its own, or a place's: `id`): `back` hit points, never
     /// past its maximum nor fewer than it has, then [`World::cure_by_magic`]; nothing if no magic
-    /// touches it. Returns the hit points it got back. What it does to one it wounds is said here.
+    /// touches it. Returns the hit points it got back. What it does to one it wounds is said here,
+    /// and is an attack of the player's.
     pub(in crate::world) fn heal_by_magic(
         &mut self,
         (by, id): (ActorId, ActorId),
@@ -57,15 +58,17 @@ impl World {
                 false => (back.max(0), Harm::Healing),
             };
             // One immune to fire takes nothing, and nothing is said.
-            if harm <= 0 {
-                return 0;
+            if harm > 0 {
+                if id == self.state.player {
+                    self.say(msg::health::HEALING_WOUNDS_YOU);
+                } else if let Some(who) = self.seen_phrase(&self.state.actors[&id]) {
+                    self.say(Msg::new(msg::health::HEALING_SEARS).role("who", who));
+                }
+                self.hurt(id, harm, of, events);
             }
-            if id == self.state.player {
-                self.say(msg::health::HEALING_WOUNDS_YOU);
-            } else if let Some(who) = self.seen_phrase(&self.state.actors[&id]) {
-                self.say(Msg::new(msg::health::HEALING_SEARS).role("who", who));
+            if by == self.state.player {
+                self.provoke(id);
             }
-            self.hurt(id, harm, of, events);
             return 0;
         }
         let gained = self.healed(id, back);
