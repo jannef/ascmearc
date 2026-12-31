@@ -131,7 +131,11 @@ fn an_entrances_map_that_is_none_is_refused() {
             "[legend]\n\">\" = { terrain = \"stairs_down\", to = \"holtwic\" }",
             "without `to`",
         ),
-        ("map = ", "arrival = \"Here.\"\nmap = ", "are the branch's"),
+        (
+            "map = ",
+            "danger = 3\npopulation = [\"rat\"]\nmap = ",
+            "is the branch's",
+        ),
     ] {
         let text = own.replacen(from, to, 1);
         assert_ne!(text, own, "{from}");
