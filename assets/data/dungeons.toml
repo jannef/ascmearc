@@ -51,8 +51,10 @@
 #              generator's cave (`map = "fennmynster_ruin"`), with a player start (where `>` on the
 #              map comes down), one `>` without `to`, and a `ground`, the paving its folk, loot, and
 #              traps keep to; no danger, population, or arrival of its own. The `>` is the cell of
-#              the `<` of level 1. Refused beside it: `generator`, `size`, `temperature`, `walls`,
-#              `seals`, `vaults`, `hidden` (default none)
+#              the `<` of level 1. Refused beside it, as its map says them or only a generator reads
+#              them: `generator`, `size`, `temperature`, `walls`, `seals`, `vaults`, `hidden`,
+#              `creatures`, `key`, `secret_doors`, `chests`, `room_effects`, `shops`, `altars`,
+#              `altar_faith`, `ambient`, `ground_noise`, `no_teleport` (default none)
 #   [dungeon.endless]  instead of `depth`: floors without end, each made as it is reached and
 #              forgotten when left: `caves` (percent of floors made by `caves_level`), `caves_level`
 #              (the level fields a caves floor changes, over the template: e.g. `{ generator = {

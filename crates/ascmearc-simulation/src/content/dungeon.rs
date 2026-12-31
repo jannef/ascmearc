@@ -1229,7 +1229,8 @@ impl LevelSpec {
         .find_map(|(field, given)| given.then_some(field))
     }
 
-    /// The level fields a hand-drawn entrance has not: its map says them.
+    /// The level fields a hand-drawn entrance has not: its map says them, or nothing generated is
+    /// there to have them.
     fn map_refuses(&self) -> Option<&'static str> {
         [
             ("generator", self.generator.is_some()),
@@ -1239,6 +1240,17 @@ impl LevelSpec {
             ("seals", self.seals.is_some()),
             ("vaults", self.vaults.is_some()),
             ("hidden", self.hidden.is_some()),
+            ("creatures", self.creatures.is_some()),
+            ("key", self.key.is_some()),
+            ("secret_doors", self.secret_doors.is_some()),
+            ("chests", self.chests.is_some()),
+            ("room_effects", self.room_effects.is_some()),
+            ("shops", self.shops.is_some()),
+            ("altars", self.altars.is_some()),
+            ("altar_faith", self.altar_faith.is_some()),
+            ("ambient", self.ambient.is_some()),
+            ("ground_noise", self.ground_noise.is_some()),
+            ("no_teleport", self.no_teleport.is_some()),
         ]
         .into_iter()
         .find_map(|(field, given)| given.then_some(field))
@@ -1946,16 +1958,38 @@ mod tests {
                 ("chunk = [1, 0]\n", "entrance: lies on the land"),
                 ("size = [5, 5]\n", "entrance: "),
                 ("map = \"nowhere\"\n", "`map` names no hand-made level"),
-                (
-                    "map = \"holtwic\"\nsize = [60, 30]\n",
-                    "one with a `map` has no `size`",
-                ),
-                (
-                    "map = \"holtwic\"\nseals = [1, 1]\n",
-                    "one with a `map` has no `seals`",
-                ),
             ],
         );
+        // What its map says, or only a generator makes.
+        for row in [
+            "generator = { kind = \"caves\" }",
+            "size = [60, 30]",
+            "temperature = 5",
+            "walls = \"adamant\"",
+            "seals = [1, 1]",
+            "vaults = []",
+            "hidden = { id = \"h\", name = \"H\", terrain = \"stairs_down\" }",
+            "creatures = []",
+            "key = \"iron_key\"",
+            "secret_doors = [1, 1]",
+            "chests = {}",
+            "room_effects = {}",
+            "shops = {}",
+            "altars = { good = 1 }",
+            "altar_faith = \"mynster\"",
+            "ambient = [1, 2, 3, 4]",
+            "ground_noise = 2",
+            "no_teleport = true",
+        ] {
+            let (field, _) = row.split_once(' ').expect("a field");
+            refused_by(
+                |fields| resolve(&branch("a", 2, &format!("[dungeon.entrance]\n{fields}"))),
+                &[(
+                    &format!("map = \"holtwic\"\n{row}\n"),
+                    &format!("one with a `map` has no `{field}`"),
+                )],
+            );
+        }
         refused_by(
             |fields| resolve(&branch("a", 2, fields)),
             &[(

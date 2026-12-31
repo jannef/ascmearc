@@ -99,9 +99,13 @@ its square of the fen and you have found it (see
 
 Press `>` on its cell and you stand on a hump of grass in the fen, with the west front of the church
 and its broken tower before you. A fire burns in the tower by day and by night. The ruin is already
-the dungeon, at [danger](dungeons.md#who-lives-there-and-how-many) 3: 10 to 16 of the first floor's
-creatures keep to its paving, and its loot lies there. The stairs to the first floor are in the
-choir, at the east end, the one part of the church that still has its roof.
+the dungeon, at [danger](dungeons.md#who-lives-there-and-how-many) 3: 12 of the first floor's
+creatures keep to its paving, and its loot lies there. You have arrived, and gain the
+[experience](experience.md#earning-experience) for finding it, with your first step into the ruin.
+The stairs to the first floor are in the choir, at the east end.
+
+The nave and the cloister are open to the sky. The tower, the choir, the sacristy north of the
+choir, and one end of the sleeping house still have their roofs.
 
 You need not go in by the front. The tower, both aisles, the north transept, the cloister, the
 chapter house, and the sleeping house are all broken open somewhere, though the chapter house is

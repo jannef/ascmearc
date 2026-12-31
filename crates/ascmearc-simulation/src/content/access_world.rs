@@ -233,6 +233,11 @@ impl Content {
         matches!(self.branch_level(id), Some((_, 0)))
     }
 
+    /// Whether `id` is an entrance that is a cave in the rock, not one drawn by hand.
+    pub(crate) fn is_mouth(&self, id: &str) -> bool {
+        self.is_entrance(id) && self.drawn(id).is_none()
+    }
+
     /// The hand-made level that level `id` is, if it is a branch's entrance drawn by hand
     /// (`[dungeon.entrance] map`).
     pub(crate) fn drawn(&self, id: &str) -> Option<&LevelTemplate> {
@@ -262,8 +267,7 @@ impl Content {
         size: (i32, i32),
     ) -> Option<(Area, Temperature)> {
         let (def, depth) = self.branch_level(id)?;
-        let place = (self.world_of(campaign)?.place(id))
-            .filter(|_| self.is_entrance(id) && self.drawn(id).is_none())?;
+        let place = (self.world_of(campaign)?.place(id)).filter(|_| self.is_mouth(id))?;
         let cells = match size == (place.cells.w, place.cells.h) {
             true => Placement::alone(size).cells,
             false => place.in_chunk().cells,

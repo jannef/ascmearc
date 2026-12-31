@@ -61,8 +61,8 @@ in its square, with the square's clearing round it. [Lytelscræf](dungeons.md#th
 way in to go down: its first cave is on the land, and you arrive before its mouth and walk in.
 [Fennmynster](dungeon-guide.md#fennmynster) and
 [Brocenburg](dungeon-guide.md#the-lairs-of-the-wanted) are ruins on the land in the same way, with
-the stairs down inside them, and you arrive in sight of them. A town, a village, a churchyard, or a wizard's
-clearing is a square of the land itself
+the stairs down inside them, and `>` puts you in sight of them. A town, a village, a churchyard, or
+a wizard's clearing is a square of the land itself
 ([Local areas](#local-areas)): `>` on its cell takes you down onto the land there. In a town, a
 village, or a [steading](#steadings) you always arrive in the middle, whichever side you came from:
 on the square, by the well, or in the yard. You walk out of it into the land around, or go back up

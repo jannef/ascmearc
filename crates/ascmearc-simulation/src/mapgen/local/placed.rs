@@ -150,9 +150,10 @@ pub(super) fn aligned(
 ) -> Option<i32> {
     let road = content.terrain_id("dirt_road")?;
     let end_on = |cell: Pos, side: Dir| {
-        let Some(Placed::Level(_, map)) = content.placed_at(campaign, Chunk::new(cell.x, cell.y))
-        else {
-            return None;
+        let map = match content.placed_at(campaign, Chunk::new(cell.x, cell.y))? {
+            Placed::Level(_, map) => map,
+            Placed::Floor(id) => content.drawn(id)?,
+            _ => return None,
         };
         if !fits(map, size) {
             return None;
@@ -232,8 +233,7 @@ pub(super) fn stands(land: &Land, (map, at): (&LevelTemplate, Pos)) -> (Pos, (i3
 /// The end of the road at the mouth of `map`, if it is a branch's entrance in the rock
 /// (`mapgen/mouth.rs`).
 fn mouth(land: &Land, map: &LevelTemplate) -> Option<End> {
-    let cave = land.content.is_entrance(&map.id) && land.content.drawn(&map.id).is_none();
-    cave.then(|| ends(map, land.kit.road).into_iter().next())?
+    (land.content.is_mouth(&map.id)).then(|| ends(map, land.kit.road).into_iter().next())?
 }
 
 /// Raises the rock round the branch's entrance `map` at `at`, ragged by a world field, within

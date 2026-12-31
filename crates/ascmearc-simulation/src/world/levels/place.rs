@@ -28,7 +28,7 @@ impl World {
             return;
         }
         if id == self.state.player {
-            // An entrance is arrived in at its mouth ([`World::cave_step`]).
+            // An entrance is arrived in at the first step into it ([`World::cave_step`]).
             if !self.content.is_entrance(&place) {
                 self.arrive_in(&place);
             }
@@ -46,14 +46,28 @@ impl World {
         self.arrival_lines(place, first);
     }
 
-    /// The player moved from `from` to `to` on their level: in under the rock of a branch's
-    /// entrance (`LevelState::caves`), or onto the paving of a hand-drawn one, they arrive there.
-    pub(in crate::world) fn cave_step(&mut self, from: Pos, to: Pos) {
+    /// Whether the cell at `p` is in a branch's entrance, not on the land round it: under its roof
+    /// or on its paving ([`crate::world::LevelState::comes_to`]).
+    fn in_entrance(&self, p: Pos) -> bool {
         let level = self.state.current();
-        let place = level.record_at(to).id;
-        let own = |p: Pos| level.in_cave(p) || self.content.is_paved(&place, p);
-        if own(to) && !own(from) {
-            self.arrive_in(&place);
+        let place = level.record_at(p).id;
+        self.content.is_entrance(&place) && level.comes_to(&self.content, (level.id(), &place), p)
+    }
+
+    /// Whether the player, come to place `place`, stands on the land before a branch's entrance:
+    /// in its square, not in it yet ([`World::cave_step`]).
+    pub(super) fn before_entrance(&self, place: &str) -> bool {
+        self.content.is_entrance(place) && !self.in_entrance(self.player_pos())
+    }
+
+    /// The player moved from `from` to `to` on their level: into a branch's entrance, they arrive
+    /// there, once: they go in and out of it at will.
+    pub(in crate::world) fn cave_step(&mut self, from: Pos, to: Pos) {
+        if self.in_entrance(to) && !self.in_entrance(from) {
+            let place = self.state.current().record_at(to).id;
+            if self.reach(&place) {
+                self.arrival_lines(&place, true);
+            }
         }
     }
 
