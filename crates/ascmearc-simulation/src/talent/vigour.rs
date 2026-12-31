@@ -86,7 +86,7 @@ pub enum VigourEffect {
     /// It never catches a disease (Divine health, Purity of body): no check, no infection.
     DiseaseImmune,
     /// It is immune to `to`, a status id or a damage type id, as a creature's `immune` list
-    /// takes them: a damage type never hurts it (above every resistance's cap) and a status never
+    /// takes them: a damage type never hurts it (whatever lowers its resistance) and a status never
     /// takes (the ratfolk craving's; never a profane gift's).
     Immune { to: String },
     /// No status lowers its score in `stat` (Still mind).

@@ -322,13 +322,13 @@ pub(super) fn actor_rows(world: &World) -> Vec<String> {
                 _ => talk,
             };
             // What it resists, in percent by kind, as it counts (ground truth: never shown in
-            // play), and the total behind it where the cap cuts it: `fire 75 (of 200)`.
+            // play), and the total behind it where it is past immunity: `fire 100 (of 108)`.
             let resistances = world.resistances_of(a.id);
             let resists: Vec<String> = (resistances.iter())
                 .map(|(k, p)| {
                     let total = resistances.total(Some(k));
                     let id = &content.damage_type(k).id;
-                    if p == crate::damage::IMMUNE || total == p {
+                    if total <= p {
                         format!("{id} {p}")
                     } else {
                         format!("{id} {p} (of {total})")

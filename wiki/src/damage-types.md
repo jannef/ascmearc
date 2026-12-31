@@ -36,14 +36,14 @@ well and a point badly.
 A fur cloak resists [cold](damage-types.md#damage-cold), a leather jerkin resists [acid](damage-types.md#damage-acid) a little, and magic *of* an element resists
 that element (see the table below).
 
-Everything adds up: your race, what you wear, magic, [talents](talents.md), and [potions](potions.md). There is no cap on
-the total, but **at most 75 % counts**. With 200 % fire resistance you take a quarter of any
-fire. Lose 100 % of that again and you are still at 75 %, since 100 % remains. Below zero you take
-more, but at worst double: −100 % is the floor of what counts. The same cap holds for creatures.
+Everything adds up: your race, what you wear, magic, [talents](talents.md), and [potions](potions.md). All of it
+counts, with no cap. **At 100 % or more you are immune**: that kind does you no harm. What you have
+beyond 100 % still helps: at 108 %, a loss of 25 % leaves you at 83 %. Below zero you take more,
+without end: twice the harm at −100 %, three times at −200 %. The same holds for creatures.
 
-Nothing you can wear or learn makes you immune. Immunity belongs to some creatures, and to a
-ratfolk deep in [the craving](food.md#the-ratfolks-craving), who becomes immune to poison: one
-immune to a kind takes nothing of it, whatever it wears or suffers.
+Some creatures are immune by their nature. So is a ratfolk deep in
+[the craving](food.md#the-ratfolks-craving), to poison. Nothing lowers such an immunity, whatever
+its owner wears or suffers.
 
 The share comes off each kind on its own: a flaming arrow's point and its fire are reduced
 separately. The result is rounded to the nearest point, so a 1-point hit still hurts at 50 % but
@@ -64,13 +64,13 @@ resist it. The physical kinds have neither prefix nor suffix: [Protection](comba
 Two [talents](talents.md) work on damage types:
 
 - **[Elemental ward](talents-fighting.md#talent-elemental-ward)** is taken for one element: [fire](damage-types.md#damage-fire), [cold](damage-types.md#damage-cold), [electricity](damage-types.md#damage-electricity), [acid](damage-types.md#damage-acid), [poison](damage-types.md#damage-poison),
-  [force](damage-types.md#damage-force), or [necrotic](damage-types.md#damage-necrotic). It resists that element 25 % per rank, up to two ranks. It counts like gear,
-  under the same 75 % cap. A ward against poison also shrinks each dose of poison.
+  [force](damage-types.md#damage-force), or [necrotic](damage-types.md#damage-necrotic). It resists that element 25 % per rank, up to two ranks. It counts like gear.
+  A ward against poison also shrinks each dose of poison.
 - **[Crusher](talents-body.md#talent-crusher)** lets your striking blows and kicks ignore 2 points of the target's [Protection](combat.md#protection). That
   covers a mace, a club, a staff, bare hands, and a [shield bash](weapon-skills.md#weapon-skill-shield-bash). Shots and throws are not
   blows.
 
-Three [birth-sign gifts](horoscope.md) resist too, 25 % each, counted like gear under the same cap.
+Three [birth-sign gifts](horoscope.md) resist too, 25 % each, counted like gear.
 The Wyvern's **[Flame-hardened](horoscope.md#talent-flame-hardened)** and the Fire element's **[Kindled](horoscope.md#talent-kindled)** resist [fire](damage-types.md#damage-fire), so a Fire Wyvern
 has 50 %. The Kraken's **[Of the deep](horoscope.md#talent-of-the-deep)** resists [cold](damage-types.md#damage-cold).
 

@@ -88,7 +88,7 @@
 #   vision     the eyes it lends while it lasts, a profile of vision.toml ("darkvision",
 #              Owl-eyed's), bettering its bearer's own
 #   resist     what its bearer resists while it lasts, in percent by damage type, counted with what
-#              it wears, never immunity: { fire = 50 } (Warmed)
+#              it wears: { fire = 50 } (Warmed)
 #   flat_footed true: its sufferer is flat-footed while it lasts (Stunned): its
 #              Dexterity and Dodge count nothing toward its Defence, it makes no free blow out
 #              of its turn, and an attack on it is a sneak attack

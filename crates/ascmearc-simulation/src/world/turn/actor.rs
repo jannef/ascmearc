@@ -838,9 +838,8 @@ impl Actor {
 
     /// What it resists, in percent per kind: what its creature type is and its people, plus what
     /// it wears and wields (each piece's `resist`, the resistance affixes of all of it, a
-    /// unique's own), its talents, and its status effects (a potion's `resist`), added up
-    /// uncapped, and its creature type's immunities ([`Resistances::sum`]; what counts is capped,
-    /// [`Resistances::get`]).
+    /// unique's own), its talents, and its status effects (a potion's `resist`), added up,
+    /// and its creature type's immunities ([`Resistances::sum`]).
     pub fn resistances(&self, content: &Content) -> Resistances {
         let count = content.damage_types().len();
         let def = content.creature(self.creature);

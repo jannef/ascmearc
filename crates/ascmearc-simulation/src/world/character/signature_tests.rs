@@ -1,6 +1,6 @@
 //! The layer bosses' signature gifts (P4): each corpse's
 //! own gift held after the meal, its stats moved, its resistance totals; the two wyrms' sums
-//! (uncapped totals, 75 effective); one Fire breath, the larger; the abilities' source.
+//! (all of it counting, 100 immune); one Fire breath, the larger; the abilities' source.
 
 use crate::ability::Ability;
 use crate::content::{GiftTier, SignActive};
@@ -43,7 +43,7 @@ fn kind(w: &World, id: &str) -> crate::content::DamageTypeId {
     w.content.damage_type_id(id).expect(id)
 }
 
-/// The player's resistance total to `damage` (uncapped) and what of it counts.
+/// The player's resistance total to `damage` and what it reads as.
 fn resists(w: &World, damage: &str) -> (i32, i32) {
     let all = w.resistances_of(w.state.player);
     let k = Some(kind(w, damage));
@@ -125,15 +125,14 @@ fn the_storm_wrights_corpse_teaches_decipher_script_beside_its_gift() {
 }
 
 #[test]
-fn the_two_wyrms_sum_and_a_hundred_counts_as_seventy_five() {
+fn the_two_wyrms_sum_and_a_hundred_is_immunity() {
     let mut w = eater();
     let gift = |w: &World, id: &str| w.content.talents().id(id).expect(id);
     let rime = gift(&w, "rime_blooded");
     w.bestow_gift(rime);
-    // A hundred to cold: 75 of it counts, and no immunity; fire is 25 worse.
-    assert_eq!(resists(&w, "cold"), (100, 75));
+    assert_eq!(resists(&w, "cold"), (100, 100));
     assert_eq!(resists(&w, "fire"), (-25, -25));
-    // Hate-wyrm's heart's cold −25 is the curse the surplus covers: still 75 to cold.
+    // Hate-wyrm's heart's cold −25 takes the immunity away.
     let heart = gift(&w, "hate_wyrms_heart");
     w.bestow_gift(heart);
     assert_eq!(resists(&w, "cold"), (75, 75));

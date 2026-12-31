@@ -405,9 +405,9 @@
 #             how = "melee", chance = 15, effect = { kind = "disarm", difficulty = 18 } }
 #   resist    what it resists, in percent per damage type:
 #             { acid = 50 }; negative is a vulnerability. Any amount: it adds up with what it
-#             wears, its statuses, and the rest uncapped, and at most 75 of the total counts, at
-#             least -100 (it takes double). An immunity is no resistance: name the damage type in
-#             `immune`. Never shown: the player learns it by play
+#             wears, its statuses, and the rest, and all of it counts: 100 or more takes nothing,
+#             -200 three times the harm. An immunity that nothing lowers is named in `immune`.
+#             Never shown: the player learns it by play
 #   weapon_skills  its values in weapon skills, by skill id in
 #             weapon_skills.toml, 0 to 255 (100 a master): { spears = 10 }; fighting styles too
 #             ({ duelist = 20 }), and armour skills ({ heavy_armour = 40 }: a caster whose gear

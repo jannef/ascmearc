@@ -26,8 +26,8 @@ Some potions work **for a while** instead of at once:
 - The **potion of quickness** hastes you for a minute, as the [Haste](magic.md#spell-haste)
   spell does.
 - A **resistance** potion makes you [resist](damage-types.md#armour-and-resistance) an element
-  by 50 % for half an hour. It counts the way armour's resistance does, so together with what
-  you wear it never reaches immunity: 75 % at most.
+  by 50 % for half an hour. It counts the way armour's resistance does: with 50 % more from
+  what you wear, you are immune.
 - A **helpful draught** lends you a [status effect](status-effects.md) a spell could also give:
   the potion of willow's sway [Willow's sway](status-list.md#status-barkskin) and the potion of glamour
   [Glamoured](status-list.md#status-glamoured) (both harder to hit, two minutes), the potion

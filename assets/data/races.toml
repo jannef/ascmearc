@@ -36,8 +36,8 @@
 #                 name is what a blow glances off ("The arrow glances off your scales."). Default
 #                 none
 #   resist        what the character resists, in percent per damage type (damage_types.toml),
-#                 as a creature's: { poison = 25 }, -100 (twice the harm) to 100 (immune), added
-#                 to what they wear; the game names it in words only
+#                 as a creature's: { poison = 25 }, added to what they wear (100 in all is
+#                 immunity); the game names it in words only
 #                 ("Resistant to poison"). Default none
 #   light_blind   eyes that strong light dazzles: { glare = 250, sight = 10, to_hit = -1 }.
 #                 While the light on the character's own cell, as their eyes perceive it (the
