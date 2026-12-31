@@ -112,11 +112,11 @@ impl Plan {
         for def in content.dungeons() {
             // The way in, unless a portal is it: the Skeul Hir's.
             let mut above = def.above.is_none().then_some(0);
-            if world.place(&def.level_id(1)).is_none() {
+            if world.place(&def.first_id()).is_none() {
                 continue;
             }
             let floors = stairs::of_branch(content, seed, (def, &def.id));
-            for (depth, given) in (1..).zip(floors) {
+            for (depth, given) in (def.first()..).zip(floors) {
                 let id = def.level_id(depth);
                 let Some(place) = world.place(&id) else {
                     break;

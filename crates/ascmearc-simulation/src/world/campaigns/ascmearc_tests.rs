@@ -131,7 +131,8 @@ fn reached(from: Pos, except: &[&str]) -> Vec<Pos> {
     seen.iter().filter(|(_, s)| **s).map(|(p, _)| p).collect()
 }
 
-/// Every way in, hidden or not, leads to the place it is named for, a branch at its first floor;
+/// Every way in, hidden or not, leads to the place it is named for, a branch at its entrance
+/// or first floor;
 /// a steading into its own square.
 #[test]
 fn every_way_in_leads_to_the_place_it_is_named_for() {
@@ -146,7 +147,7 @@ fn every_way_in_leads_to_the_place_it_is_named_for() {
     for (at, name, to) in open.chain(hidden) {
         let to = to.unwrap_or_else(|| panic!("{name} leads nowhere"));
         if to != crate::content::local_area_id(at) {
-            let branch = to.strip_suffix(":1").and_then(|b| CONTENT.dungeon(b));
+            let branch = (CONTENT.dungeons()).find(|d| d.first_id() == to);
             let level = CONTENT.level(to).map(|l| &l.name);
             let place = branch.map(|b| &b.name).or(level);
             assert_eq!(place, Some(&name), "{to}");

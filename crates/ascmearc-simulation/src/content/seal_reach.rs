@@ -31,7 +31,7 @@ impl Ways {
             }
             // The first floor's `<` (`mapgen::generate_for`): an endless branch's and a way up's
             // lead to the branch's way in, however it was entered.
-            let first = def.level_id(1);
+            let first = def.first_id();
             let out = (def.endless.is_some() || def.below.is_some())
                 .then(|| content.way_into(&first))
                 .flatten();
@@ -42,7 +42,7 @@ impl Ways {
                 continue;
             }
             let n = def.depth;
-            for d in 1..n {
+            for d in def.first()..n {
                 ways.both(&def.level_id(d), &def.level_id(d + 1));
             }
             if let Some(below) = &def.below {
@@ -55,7 +55,7 @@ impl Ways {
                 match n {
                     0 => ways.both(&tower.clearing, &tower.top),
                     _ => {
-                        ways.both(&tower.clearing, &def.level_id(1));
+                        ways.both(&tower.clearing, &def.first_id());
                         ways.both(&def.level_id(n), &tower.top);
                     }
                 }
@@ -92,7 +92,7 @@ impl Ways {
 /// The place level `id` is in the walk: an endless branch's floor is its first floor.
 pub(super) fn place(content: &Content, id: &str) -> String {
     match parse_branch_level(id).and_then(|(b, _)| content.dungeon(b)) {
-        Some(def) if def.endless.is_some() => def.level_id(1),
+        Some(def) if def.endless.is_some() => def.first_id(),
         _ => id.to_string(),
     }
 }

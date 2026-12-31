@@ -51,7 +51,7 @@ fn own_places(content: &Content) -> Vec<(String, Vec<(Altar, u32)>)> {
     for d in branches {
         // Runs of floors with the same weights and church.
         let mut runs: Vec<(u32, u32, AltarWeights, Option<FaithId>)> = Vec::new();
-        for depth in 1..=d.depth {
+        for depth in d.depths() {
             let Some(plan) = d.plan(depth) else { continue };
             let key = (plan.altars, plan.altar_faith);
             match runs.last_mut() {
@@ -66,7 +66,9 @@ fn own_places(content: &Content) -> Vec<(String, Vec<(Altar, u32)>)> {
             }
             let floors = match (whole, from == to) {
                 (true, _) => String::new(),
+                (false, true) if from == 0 => ", the entrance".into(),
                 (false, true) => format!(", floor {from}"),
+                (false, false) if from == 0 => format!(", the entrance to floor {to}"),
                 (false, false) => format!(", floors {from}–{to}"),
             };
             out.push((

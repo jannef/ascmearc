@@ -261,7 +261,7 @@ fn load_packed<'a>(
     }
     table.cues = cue_list;
     table.performers = performers;
-    // The audio side may come to hold them all: a level names any but a troupe's scene, and none is let go in a run.
+    // The audio side may come to hold them all: a level names any but a troupe's, and none is let go in a run.
     let held = table
         .pieces
         .iter()

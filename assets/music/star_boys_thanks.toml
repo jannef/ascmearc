@@ -2,7 +2,8 @@
 # orchestra.toml, and which of the four boys has it in cues.toml. It has no hall: they stand on a village green.
 
 [score.piece]
-gain = -10.5
+gain = -10.5    # the other scenes have -13.1: no step of the marks gives 2.6 dB more to singers and players alike
+                # (one step is 1.1 to 1.3 dB short, two still leave the players 0.85 short)
 
 [score.loop]
 from = "1"

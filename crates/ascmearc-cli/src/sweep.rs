@@ -118,7 +118,7 @@ fn levels(content: &Content, args: &SweepArgs) -> Result<Vec<(String, String)>, 
             Some(_) => args.endless_depth,
             None => dungeon.depth,
         };
-        for floor in 1..=depth {
+        for floor in dungeon.first()..=depth {
             let id = match dungeon.portal {
                 Some(_) => dungeon.pit_level_id(1, floor),
                 None => dungeon.level_id(floor),

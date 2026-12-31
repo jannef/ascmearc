@@ -18,7 +18,7 @@ use crate::ice::Ice;
 use crate::ident::{Ident, Name};
 use crate::lang::Phrase;
 use crate::level_grid::LevelGrid;
-use crate::light::Light;
+use crate::light::{Area, Light};
 use crate::object::Stack;
 use crate::scorch::{self, Burn};
 use crate::temperature::{self, Temperature};
@@ -216,6 +216,19 @@ pub struct LevelState {
     pub(crate) below: Option<Ident>,
     /// How many storeys above `below` it stands; 0 without one.
     pub(crate) storey: u8,
+    /// The caves in the rock of the land that branches' entrances are (`mapgen/mouth.rs`): each
+    /// all under a roof, its ways and its rock alike, its outermost cells left out.
+    pub(crate) caves: Vec<Cave>,
+}
+
+/// A cave in the rock of the land ([`LevelState::caves`]).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct Cave {
+    pub(crate) area: Area,
+    /// Where `>` on the map comes down, before its mouth ([`crate::World::own_landing`]).
+    pub(crate) landing: Pos,
+    /// The temperature it keeps, its floor's.
+    pub(crate) temperature: Temperature,
 }
 
 impl LevelState {
@@ -234,6 +247,7 @@ impl LevelState {
         for (&p, ice) in &ice {
             grid[p] = content.ice_look(ice.um).unwrap_or(ice.water);
         }
+        let size = (grid.width(), grid.height());
         // Made now: nobody has seen it.
         let terrain = super::terrain::Terrain::generated(LevelGrid::from(grid));
         let record = ChunkRecord {
@@ -284,6 +298,16 @@ impl LevelState {
             ice,
             below: template.below.as_deref().map(Ident::new),
             storey: template.storey,
+            caves: (content
+                .cave_of((campaign, &template.id), size)
+                .zip(template.player_start))
+            .map(|((area, temperature), landing)| Cave {
+                area,
+                landing,
+                temperature,
+            })
+            .into_iter()
+            .collect(),
             ..Self::empty(record, terrain)
         };
         level.index_rooms();
@@ -336,6 +360,11 @@ impl LevelState {
         (self.terrain.get(p)).is_some_and(|&t| {
             crate::ground::roofed(content, (self, p), t, || self.ground_at(content, p))
         })
+    }
+
+    /// Whether the cell at `p` is in one of [`LevelState::caves`].
+    pub(crate) fn in_cave(&self, p: Pos) -> bool {
+        self.caves.iter().any(|cave| cave.area.contains(p))
     }
 
     /// Whether the cell at `p`, of place `place` of the level `on` it lies on, is one what comes to

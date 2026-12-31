@@ -2,7 +2,7 @@
 # orchestra.toml, and which of the four boys has it in cues.toml. It has no hall: they stand on a village green.
 
 [score.piece]
-gain = -11.6
+gain = -13.1
 
 [score.loop]
 from = "1"

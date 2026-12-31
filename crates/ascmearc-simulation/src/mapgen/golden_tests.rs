@@ -42,7 +42,7 @@ fn hash(template: &LevelTemplate) -> u64 {
 
 /// The hashes of `made` for each of [`SEEDS`] against `golden`, failing with what to do.
 fn check(what: &str, golden: [u64; 3], made: impl Fn(u64) -> Result<Terrain, GenError>) {
-    let hashes = SEEDS.map(|seed| hash(made(seed).expect("made").template()));
+    let hashes = SEEDS.map(|seed| hash(made(seed).expect("made").whole()));
     assert_eq!(
         hashes, golden,
         "{what}: the generator's output changed. Bump `mapgen::MAPGEN_VERSION` and put the new \
@@ -80,9 +80,9 @@ fn a_floor_s_terrain_is_unchanged() {
     check(
         "the floor",
         [
-            18232561123485244477,
-            17503157988791587775,
-            1782698609112201416,
+            10712358225148836265,
+            10329571060035241170,
+            5344371437210640612,
         ],
         |seed| {
             terrain(
@@ -198,6 +198,23 @@ fn the_pass_s_terrain_is_unchanged() {
             3055752370303724087,
         ],
         |seed| square("ascmearc", seed, "local:22,4"),
+    );
+}
+
+/// Lytelscræf's entrance (21, 6): its cave, and the rock the land raises round it (`placed.rs`).
+#[test]
+fn the_mouth_s_terrain_is_unchanged() {
+    check(
+        "the mouth",
+        [
+            15718254712947090486,
+            18052766483674540407,
+            5861291367272889159,
+        ],
+        |seed| {
+            let lay = plan::Lay::of_run(&CONTENT, "ascmearc", seed).expect("a world");
+            lay.terrain(&CONTENT, ("ascmearc", seed), "local:21,6")
+        },
     );
 }
 

@@ -157,6 +157,12 @@ impl Pieces {
             && cued.all(|piece| piece != id)
     }
 
+    /// Whether the piece `id` is a troupe's, whole or a scene of it, and no level may name it.
+    pub fn is_a_troupes(&self, id: &str) -> bool {
+        let mut troupes = self.performers.iter().filter(|p| !p.voices.is_empty());
+        self.scene_of_a_troupe(id) || troupes.any(|p| p.piece == id)
+    }
+
     /// Whose each voice of `piece` is, a troupe's part to every channel of every scene
     /// ([`ascmearc_music::Reel::part`]); no scene where nobody shares it.
     pub fn shares(&self, piece: &MusicPiece) -> Vec<Vec<u8>> {

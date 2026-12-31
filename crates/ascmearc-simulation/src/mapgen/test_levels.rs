@@ -20,7 +20,7 @@ pub(crate) fn floors(content: &Content) -> Vec<(&str, String)> {
     let depths = |def: &DungeonDef| -> Vec<u32> {
         match def.endless {
             Some(_) => [vec![1, 2], def.pinned_floors(), vec![30]].concat(),
-            None => (1..=def.depth).collect(),
+            None => def.depths().collect(),
         }
     };
     (content.dungeons())

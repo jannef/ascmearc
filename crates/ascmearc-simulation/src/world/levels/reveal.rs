@@ -60,7 +60,7 @@ impl World {
     /// floor of its branch: the player is there. Returns its name; `None` if it has none hidden.
     pub(super) fn reveal_way_into(&mut self, place: &str) -> Option<Arg> {
         let overworld = self.content.overworld_of(&self.state.campaign)?;
-        let first = (self.content.branch_level(place)).map(|(def, _)| def.level_id(1));
+        let first = (self.content.branch_level(place)).map(|(def, _)| def.first_id());
         let first = first.as_deref().unwrap_or(place);
         let location = (overworld.hidden.values())
             .find(|h| h.to.as_deref() == Some(first) && !self.state.revealed.contains(&h.id))?;

@@ -246,7 +246,7 @@ impl World {
         }
         let what = Phrase::id(format!("terrain:{}", self.content.terrain(terrain).id));
         let what = Msg::new(msg::levels::EXPLORE).role("what", what);
-        self.descend_onto_walk((at, None), what, events)
+        self.descend_onto_walk((at, false), what, events)
     }
 
     /// Whether the player stands on a portal.
@@ -303,7 +303,7 @@ impl World {
         };
         if let Some(at) = square {
             let what = Msg::new(msg::levels::ENTER_PLACE).role("place", place);
-            return self.descend_onto_walk((at, self.settlement_centre(at)), what, events);
+            return self.descend_onto_walk((at, true), what, events);
         }
         let portal = self.on_portal();
         let from = self.state.current_level.clone();

@@ -131,6 +131,7 @@ impl World {
         if id == self.state.player && from != to {
             self.counts.perceivable += 1;
             self.shop_step(Some(from), to);
+            self.cave_step(from, to);
         }
         if crossed {
             self.stepped_in(id, to);
@@ -221,6 +222,7 @@ impl LevelState {
             buried: _,
             below: _,
             storey: _,
+            caves: _,
             // What the player remembers is theirs (module docs).
             object_memory: _,
             blood_memory: _,

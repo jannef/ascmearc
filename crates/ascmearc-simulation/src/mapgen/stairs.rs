@@ -5,7 +5,8 @@
 //! (each floor an open hall), are drawn, on the world's grid as
 //! the branch lies on it, counted from its entrance's chunk ([`LevelPlan::lies`]):
 //!
-//! **Boundary** *b* lies between floors *b* and *b + 1*; boundary 0 is the first floor's way out.
+//! **Boundary** *b* lies between floors *b* and *b + 1*, counted from the first (an entrance is the
+//! first, `mouth.rs`); boundary 0 is the first floor's way out.
 //! From the last boundary up, [`Stack::open`] keeps the cells a stair may stand on: those from
 //! which the floor below has a cell left for its own way down, far enough off, with a spot beside
 //! the two for every vault the floor names. Then the stairs are drawn from the first boundary down,
@@ -38,7 +39,8 @@ pub(crate) fn of_floor(content: &Content, seed: u64, id: &str) -> Option<Given> 
     let (def, depth, plan) = super::floor_plan(content, seed, id)?;
     let branch = id.rsplit_once(':')?.0;
     if def.endless.is_none() {
-        return of_branch(content, seed, (def, branch)).swap_remove(depth as usize - 1);
+        let mut floors = of_branch(content, seed, (def, branch));
+        return floors.swap_remove((depth - def.first()) as usize);
     }
     let drawn = draw(
         seed,
@@ -72,9 +74,9 @@ pub(crate) fn of_branch(
                 (up, Some(down))
             }
             _ => {
-                let d = depth as usize;
-                let on = drawn.get(d).map(|p| on_floor(plan, *p));
-                (on_floor(plan, drawn[d - 1]), on)
+                let b = (depth - def.first()) as usize;
+                let on = drawn.get(b + 1).map(|p| on_floor(plan, *p));
+                (on_floor(plan, drawn[b]), on)
             }
         };
         Some(Given {
@@ -82,7 +84,7 @@ pub(crate) fn of_branch(
             down: down.into_iter().collect(),
         })
     };
-    (1..=def.depth).map(floor).collect()
+    def.depths().map(floor).collect()
 }
 
 /// Cell `p` of the branch's grid on the floor of `plan`.
@@ -114,7 +116,7 @@ fn draw(seed: u64, name: &str, stack: &Stack) -> Vec<Pos> {
 /// Refuses a branch with a floor whose stairs and named vaults never fit together.
 pub(crate) fn check(content: &Content, def: &DungeonDef) -> Result<(), String> {
     // An endless branch's one floor is every floor.
-    for depth in 2..=def.depth {
+    for depth in def.first() + 1..=def.depth {
         let lies = |d| def.plan(d).map(LevelPlan::lies);
         if let (Some(above), Some(below)) = (lies(depth - 1), lies(depth))
             && !chunks_of(below).any(|c| chunks_of(above).any(|o| o == c))
@@ -143,7 +145,7 @@ pub(crate) fn check(content: &Content, def: &DungeonDef) -> Result<(), String> {
         } else {
             let stack = Stack::of(content, def, false);
             let open = stack.open(most);
-            let mut floors = (1..).zip(stack.floors.iter().zip(&open));
+            let mut floors = (def.first()..).zip(stack.floors.iter().zip(&open));
             floors.find_map(|(depth, (floor, cells))| {
                 let apart = floor.as_ref()?.apart;
                 cells.is_empty().then_some((depth, apart))
@@ -181,7 +183,7 @@ struct Stack<'a> {
     /// Whether the last has a way down.
     on: bool,
     /// The cells of the entrance's square the way out may stand on, where the first floor lies
-    /// under it.
+    /// under it, or those near the mouth of one on the land.
     mouth: Option<Rect>,
     /// The way down's cell, where the `<` of a hand-made level below has it.
     foot: Option<Pos>,
@@ -245,7 +247,7 @@ impl<'a> Stack<'a> {
     fn of(content: &Content, def: &'a DungeonDef, sited: bool) -> Self {
         let entrance = Chunk::new(0, 0);
         let over = def
-            .plan(1)
+            .plan(def.first())
             .is_some_and(|p| chunks_of(p.lies()).any(|c| c == entrance));
         // The level at the bottom lies centred in the last floor's chunk (`content/plan.rs`).
         let foot = || {
@@ -258,11 +260,15 @@ impl<'a> Stack<'a> {
             Some(Pos::new(at.x + up.x, at.y + up.y))
         };
         Self {
-            floors: (1..=def.depth)
+            floors: def
+                .depths()
                 .map(|d| given(content, def, (d, def.plan(d)?), sited))
                 .collect(),
             on: def.leads_down(def.depth),
-            mouth: over.then(|| entrance.cells().grown(-MARGIN)),
+            mouth: match def.entrance {
+                true => super::mouth::way_in(content, def),
+                false => over.then(|| entrance.cells().grown(-MARGIN)),
+            },
             foot: foot(),
         }
     }

@@ -21,15 +21,23 @@
 //!   way round what is laid ([`cheapest_path`]), never `road::lay`'s straight lines, so a road
 //!   keeps to the margin of land the level leaves ([`MARGIN`]).
 //!
+//! - **a branch's entrance** (`mapgen/mouth.rs`), a floor whose rock the land carries on round it
+//!   ([`crag`]), its roads ending before the mouth.
+//!
 //! A level is stamped only in a square it fits with [`MARGIN`] cells of land on every side.
 
 use super::Setting;
 use super::land::{Claim, Land};
+use super::noise::MAX;
 use super::ports::{Port, PortKind};
 use super::road::{pave, stubs};
 use crate::chunk::Chunk;
-use crate::content::{Content, LevelTemplate, MARGIN, Placed, TerrainId, centred};
+use crate::content::{
+    Content, Fill, LevelTemplate, MARGIN, Placed, TerrainId, centred, parse_branch_level,
+};
 use crate::geom::{Dir, Pos};
+use crate::mapgen::mouth::BAY;
+use ascmearc_floors::Rect;
 use ascmearc_floors::search::cheapest_path;
 use std::collections::BTreeMap;
 
@@ -183,6 +191,133 @@ pub(super) fn block(land: &mut Land, map: &LevelTemplate, at: Pos) {
         }
         land.set(q, if ring { t } else { land.kit.void });
         land.set_claim(q, Claim::Fixed);
+    }
+}
+
+/// How far the rock of a branch's entrance reaches out round its floor, at most.
+pub const CRAG: i32 = 7;
+
+/// Its noise's octaves: lattice steps (rows) and weights.
+const CRAG_NOISE: &[(i32, i32)] = &[(4, 2), (2, 1)];
+
+/// How strongly it is drawn apart from its middle, so that the rock's edge goes far in and out.
+const CONTRAST: i32 = 3;
+
+/// How many cells a side of the bay before the mouth leans out for each row, on average, at most.
+const LEAN: u32 = 3;
+
+/// The top-left cell and size of all that stands on the land for the map at `at`: the map, or the
+/// rock round a branch's entrance ([`crag`]), out to the rim where a mountain stands beside the
+/// square, but not on the side of its mouth.
+pub(super) fn stands(land: &Land, (map, at): (&LevelTemplate, Pos)) -> (Pos, (i32, i32)) {
+    let (w, h) = dims(map);
+    let Some(mouth) = mouth(land, map) else {
+        return (at, (w, h));
+    };
+    let square = Chunk::of(land.world.origin);
+    let square = Pos::new(square.x, square.y);
+    let backed = |side: Dir| {
+        side != mouth.side
+            && (land.content.overworld_of(land.campaign))
+                .and_then(|m| land.content.fill_at(m, square.step(side)))
+                == Some(Fill::Rock)
+    };
+    let to = |side: Dir, near: i32, rim: i32| if backed(side) { rim } else { near };
+    let min = Pos::new(to(Dir::W, at.x - CRAG, 1), to(Dir::N, at.y - CRAG, 1));
+    let max = Pos::new(
+        to(Dir::E, at.x + w + CRAG, land.width() - 1),
+        to(Dir::S, at.y + h + CRAG, land.height() - 1),
+    );
+    (min, (max.x - min.x, max.y - min.y))
+}
+
+/// The end of the road at the mouth of `map`, if it is a branch's entrance (`mapgen/mouth.rs`).
+fn mouth(land: &Land, map: &LevelTemplate) -> Option<End> {
+    let (_, depth) = parse_branch_level(&map.id)?;
+    (depth == 0).then(|| ends(map, land.kit.road).into_iter().next())?
+}
+
+/// Raises the rock round the branch's entrance `map` at `at`, ragged by a world field, within
+/// `(min, size)` ([`stands`]), and keeps the land open before its mouth. Nothing round any other
+/// map.
+pub(super) fn crag(
+    land: &mut Land,
+    (map, at): (&LevelTemplate, Pos),
+    (min, (w, h)): (Pos, (i32, i32)),
+) {
+    let Some(mouth) = mouth(land, map) else {
+        return;
+    };
+    let (width, height) = (land.width(), land.height());
+    let ragged = land.world.field("crag", width, height, CRAG_NOISE);
+    let own = |p: Pos| block_holds(land.content, (map, at), p);
+    let cut = |p: Pos| {
+        let v = (ragged[p] - MAX / 2) * CONTRAST + MAX / 2;
+        v.clamp(0, MAX) * (CRAG - 1) / (MAX + 1)
+    };
+    // How far `p` lies in from the box's edges, those at the rim left out.
+    let inside = |p: Pos| {
+        let edges = [
+            (min.x > 1, p.x - min.x),
+            (min.y > 1, p.y - min.y),
+            (min.x + w < width - 1, min.x + w - 1 - p.x),
+            (min.y + h < height - 1, min.y + h - 1 - p.y),
+        ];
+        (edges.iter().filter(|(open, _)| *open).map(|(_, d)| *d)).min()
+    };
+    let (lo, hi) = (add(at, mouth.at), dims(map));
+    // The bay before the mouth: each side leans out by a draw of its own, by uneven steps, now and
+    // then a step back in.
+    let side = |sign: i32| {
+        let draw = |out: i32, n: u32| {
+            let q = Pos::new(lo.x + sign * (out + 1), lo.y);
+            land.world.hash("bay", q, n)
+        };
+        let lean = draw(CRAG + 1, LEAN + 1) as u32;
+        let step = |wide: &mut i32, out: i32| {
+            *wide = (*wide + draw(out, 2 * lean + 3) - 1).max(0);
+            Some(*wide)
+        };
+        (1..=CRAG).scan(0, step).collect::<Vec<i32>>()
+    };
+    let sides = [side(-1), side(1)];
+    let wide = |i: usize, out: i32| match out {
+        0 => 0,
+        out => *sides[i].get(out as usize - 1).unwrap_or(&0),
+    };
+    let bay = |p: Pos| {
+        let out = match mouth.side {
+            Dir::N => at.y - p.y,
+            Dir::S => p.y - (at.y + hi.1 - 1),
+            Dir::W => at.x - p.x,
+            _ => p.x - (at.x + hi.0 - 1),
+        };
+        let off = along(mouth.side, p) - along(mouth.side, lo);
+        out >= 0 && (-BAY - wide(0, out)..=BAY + 1 + wide(1, out)).contains(&off)
+    };
+    let boxed = Rect::new(min.x, min.y, w, h);
+    let (open, rock): (Vec<Pos>, Vec<Pos>) =
+        (boxed.cells()).filter(|&p| !own(p)).partition(|&p| bay(p));
+    for p in open {
+        land.keep_clear(p);
+    }
+    let rock: Vec<Pos> = (rock.into_iter())
+        .filter(|&p| inside(p).is_none_or(|d| d > cut(p)))
+        .collect();
+    for &p in &rock {
+        land.set(p, land.kit.void);
+        land.set_claim(p, Claim::Fixed);
+    }
+    let bare = |p: Pos| land.get(p).is_some_and(|t| t != land.kit.void);
+    let faces: Vec<Pos> = (rock.into_iter())
+        .filter(|p| {
+            Dir::ALL
+                .iter()
+                .any(|d| !own(p.step(*d)) && bare(p.step(*d)))
+        })
+        .collect();
+    for p in faces {
+        land.set(p, land.kit.wall);
     }
 }
 

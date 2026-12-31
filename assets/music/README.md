@@ -11,7 +11,9 @@ Owner, 2026-12-01:
 
 - Only original compositions and public-domain works.
 - A public-domain work is transcribed **by us from an old score**: a first edition or another
-  engraving from before 1929. Never a modern edition.
+  engraving from before 1929. Never a modern edition. One exception, decided by the owner on
+  2026-12-31: the melody lines of the star boys' greeting, Herod's ride, star song, and farewell,
+  traditional tunes read from the booklet of 2004 that the owner gave (its piano part is not used).
 - **Never** a MIDI file, a MusicXML file or anyone else's transcription, not even to check a note.
 - Every file records exactly which scan it was read from: host, link, publisher, year, plate number
   and pages.
@@ -708,7 +710,7 @@ speeches that follow it, so that whichever comes first begins with a song.
 | What | Source |
 |---|---|
 | The words | **Ours**, in Old English, after Samuli Paulaharju (1875-1944), "Oulun 'tiernapojista'", *Kotiseutu* 1910, no. 8-9, pp. 109-114, on [Finnish Wikisource](https://fi.wikisource.org/wiki/Oulun_%E2%80%9Etiernapojista%E2%80%9D) |
-| The tunes of the greeting, Herod's ride, the star song, and the farewell | Traditional, handed down by singing, their makers unknown. **Read from the melody line of a booklet of 2004** that the project's owner gave, not from an old print as the rule above asks: none of the Oulu tunes from before 1929 has been found. The booklet's piano part was not used |
+| The tunes of the greeting, Herod's ride, the star song, and the farewell | Traditional, handed down by singing, their makers unknown. **Read from the melody line of a booklet of 2004** that the project's owner gave, the one exception to the rule above: none of the Oulu tunes from before 1929 has been found. The booklet's piano part was not used |
 | The tunes of the king's song, the kneeling, the soldiers' song, and the thanks | Traditional, from an old print of Sweden: Adolf Ivar Arwidsson, *Svenska fornsånger* 3, Stockholm (Norstedt) 1842, pp. 250, 515, 248-249, and 522, read from the page images of [the Internet Archive](https://archive.org/details/svenskafornsnge02forngoog). Two are from the Swedish star boys' own play, two from singing games. **They are not the tunes that the boys of Oulu sang to these words**: no print old enough has those. That each goes with its words is ours |
 | The speeches' tones, the accompaniment, tempos, and loudness | **Ours**: a speech is recited by its own singer on a tone or two |
 

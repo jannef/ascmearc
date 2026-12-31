@@ -16,7 +16,7 @@ to, the decisions where the standard or the design leaves room, and the game's s
   printed score, never from a modern edition, a MIDI or MusicXML file, or anyone else's
   transcription, not even to check a note. Each score records its source in its `C:`, `S:`, and
   `Z:` fields, and `cargo xtask music --check` refuses a built-in piece without them
-  (`assets/music/README.md` "The rule").
+  (`assets/music/README.md` "The rule", with its one exception).
 - **The crates' public docs cite only the ABC standard and the MIDI specifications** (#2448,
   #2449): never the design, an issue, or the game's paths. The engine seam's side of music is
   `ascmearc_sfx::music` (`docs/dev/audio.md`).
@@ -307,8 +307,8 @@ patch, named or not; the performance file and the compile; the join of its halve
 voices against `channels`; `pack` (each voice's patch, the voice check, a hall); the piece's
 timed size against `piece_kib`; the cues, each naming a piece; and all the pieces together
 against `music_kib`, for the audio side may come to hold them all: a level may name any (but
-a troupe's scene, which its programme counts), and none is let go in a run; but of a programme it holds two scenes at once, so its two largest neighbours
-count, and `piece_kib` is a scene's. Every limit's ceiling lives in the crate that enforces it.
+a troupe's, whose scenes its programme counts), and none is let go in a run; but of a programme it
+holds two scenes at once, so its two largest neighbours count, and `piece_kib` is a scene's. Every limit's ceiling lives in the crate that enforces it.
 
 **Warnings** never stop a piece: the game logs them at start-up, and `cargo xtask music
 --check` fails a built-in piece on one. A cue whose creature is not loaded, or does not `perform`,
