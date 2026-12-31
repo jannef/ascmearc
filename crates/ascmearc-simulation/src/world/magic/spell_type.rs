@@ -14,8 +14,6 @@
 //!   struck): the ice it melts and the water it freezes, the fires it puts out, and a burst's
 //!   fire left on its centre; a burst's blast shatters thin ice, and breaks the shut doors it
 //!   reaches ([`World::blast_doors`]).
-//! - **On who is immune**: `immune_tags` is no hook here. `Content::load` lays it on the `resist`
-//!   of the creature types of those tags, which every reader then knows.
 //!
 //! Determinism: one `below(100)` per living creature harmed, only for a `chance` below 100, in
 //! the order `spell_lands` walks them; the rest draw nothing. Saves: a status is data, a fire is

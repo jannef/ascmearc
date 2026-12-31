@@ -86,10 +86,12 @@ blast below their hardness. A force blast also shatters thin [ice](temperature.m
 and whoever stands on that ice falls in. A fire blast leaves doors standing.
 
 **Poison lingers.** Every creature a poison spell harms is [Poisoned](status-effects.md#poisoned)
-one degree, on top of whatever else the spell does.
+one degree, on top of whatever else the spell does. Any other poison damage does the same, a
+weapon's too.
 
 **Death takes the dying first.** A necrotic spell does half again as much, rounded down, to a
-creature below half its hit points, before what it resists. The undead are immune to necrotic harm.
+creature below half its hit points, before what it resists. The undead
+[absorb it](damage-types.md#what-the-undead-absorb).
 
 **Acid keeps eating.** Every creature an acid spell harms is
 [Corroded](status-effects.md#corroded) one degree: two more hit points over the next twelve seconds.

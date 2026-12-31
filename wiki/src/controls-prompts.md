@@ -103,7 +103,7 @@ The panel tells:
 
 If your [Knowledge](skills.md#skill-knowledge) is above a creature's level, the panel also says
 what you know of its kind: "You know the skeleton is immune to poison, resistant to piercing, and
-vulnerable to bludgeoning." (see [Skills](skills.md#skill-knowledge)).
+vulnerable to bludgeoning, and absorbs necrotic harm." (see [Skills](skills.md#skill-knowledge)).
 
 Dots on the map show the way you know to the cell under the cursor, and `Enter`
 [walks there](turns.md#going-to-a-place). Without dots, you know no way there.

@@ -53,7 +53,11 @@
 #              wound this way (damage_types.toml; bleeding from slashing and piercing), none
 #              listed: any
 #   damage_type the kind of damage the status is (poison): a target immune to it never suffers
-#              it, and a resistance shrinks each dose it is given
+#              it and is rid of it, and a resistance of R % keeps each degree from taking by
+#              that chance, takes R % off its ticks, and eases it R % faster (a vulnerability
+#              the other way); part of a tick left as it ends is one more by that chance
+#   harm_gives the degrees of it that every hit doing harm of its damage_type gives, with no
+#              check (Poisoned: 1; default none)
 #   cured_by   what cures it at once (an antidote, a potion of clear head's
 #              `clear_head`); `magical_healing`: every heal of hit points by magic, and the
 #              Phoenix's rising (spells, prayers, potions, altars, springs; Bleeding)
@@ -88,7 +92,7 @@
 #   vision     the eyes it lends while it lasts, a profile of vision.toml ("darkvision",
 #              Owl-eyed's), bettering its bearer's own
 #   resist     what its bearer resists while it lasts, in percent by damage type, counted with what
-#              it wears, never immunity: { fire = 50 } (Warmed)
+#              it wears: { fire = 50 } (Warmed)
 #   flat_footed true: its sufferer is flat-footed while it lasts (Stunned): its
 #              Dexterity and Dodge count nothing toward its Defence, it makes no free blow out
 #              of its turn, and an attack on it is a sneak attack

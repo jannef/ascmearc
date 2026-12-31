@@ -36,14 +36,27 @@ well and a point badly.
 A fur cloak resists [cold](damage-types.md#damage-cold), a leather jerkin resists [acid](damage-types.md#damage-acid) a little, and magic *of* an element resists
 that element (see the table below).
 
-Everything adds up: your race, what you wear, magic, [talents](talents.md), and [potions](potions.md). There is no cap on
-the total, but **at most 75 % counts**. With 200 % fire resistance you take a quarter of any
-fire. Lose 100 % of that again and you are still at 75 %, since 100 % remains. Below zero you take
-more, but at worst double: −100 % is the floor of what counts. The same cap holds for creatures.
+Everything adds up: your race, what you wear, magic, [talents](talents.md), and [potions](potions.md). All of it
+counts, with no cap. **At 100 % or more you are immune**: that kind does you no harm. What you have
+beyond 100 % still helps: at 108 %, a loss of 25 % leaves you at 83 %. Below zero you take more,
+without end: twice the harm at −100 %, three times at −200 %. The same holds for creatures.
 
-Nothing you can wear or learn makes you immune. Immunity belongs to some creatures, and to a
-ratfolk deep in [the craving](food.md#the-ratfolks-craving), who becomes immune to poison: one
-immune to a kind takes nothing of it, whatever it wears or suffers.
+Some creatures are immune by their nature. So is a ratfolk deep in
+[the craving](food.md#the-ratfolks-craving), to poison. Nothing lowers such an immunity, whatever
+its owner wears or suffers.
+
+### What the undead absorb
+
+The undead absorb [necrotic](#damage-necrotic) harm. It does them none and heals them instead, by as many
+hit points as it would have taken, up to their maximum. That holds for every kind of undead, for
+the raised, and for every way of harm: a spell, a trap, or a blow. A *Withering* sword still
+wounds an undead with its blade, and its withering heals it. Creatures know this, and cast no
+necrotic harm at an undead foe.
+
+"The skeleton absorbs your touch. The skeleton's wounds close." Your
+[healing spells](spell-rules.md#healing-harms-the-undead) do the opposite.
+
+### How the share comes off
 
 The share comes off each kind on its own: a flaming arrow's point and its fire are reduced
 separately. The result is rounded to the nearest point, so a 1-point hit still hurts at 50 % but
@@ -64,18 +77,18 @@ resist it. The physical kinds have neither prefix nor suffix: [Protection](comba
 Two [talents](talents.md) work on damage types:
 
 - **[Elemental ward](talents-fighting.md#talent-elemental-ward)** is taken for one element: [fire](damage-types.md#damage-fire), [cold](damage-types.md#damage-cold), [electricity](damage-types.md#damage-electricity), [acid](damage-types.md#damage-acid), [poison](damage-types.md#damage-poison),
-  [force](damage-types.md#damage-force), or [necrotic](damage-types.md#damage-necrotic). It resists that element 25 % per rank, up to two ranks. It counts like gear,
-  under the same 75 % cap. A ward against poison also shrinks each dose of poison.
+  [force](damage-types.md#damage-force), or [necrotic](damage-types.md#damage-necrotic). It resists that element 25 % per rank, up to two ranks. It counts like gear.
+  A ward against poison also works [against being poisoned](status-effects.md#poisoned).
 - **[Crusher](talents-body.md#talent-crusher)** lets your striking blows and kicks ignore 2 points of the target's [Protection](combat.md#protection). That
   covers a mace, a club, a staff, bare hands, and a [shield bash](weapon-skills.md#weapon-skill-shield-bash). Shots and throws are not
   blows.
 
-Three [birth-sign gifts](horoscope.md) resist too, 25 % each, counted like gear under the same cap.
+Three [birth-sign gifts](horoscope.md) resist too, 25 % each, counted like gear.
 The Wyvern's **[Flame-hardened](horoscope.md#talent-flame-hardened)** and the Fire element's **[Kindled](horoscope.md#talent-kindled)** resist [fire](damage-types.md#damage-fire), so a Fire Wyvern
 has 50 %. The Kraken's **[Of the deep](horoscope.md#talent-of-the-deep)** resists [cold](damage-types.md#damage-cold).
 
 The [character screen](character.md) (`@`) tells you what you resist in words only: "Resistant to
-cold", "Vulnerable to fire", "Immune to poison". Item descriptions show the numbers for what you
+cold", "Vulnerable to fire", "Immune to poison", "Absorbs necrotic". Item descriptions show the numbers for what you
 hold: "Resists cold 20%", "+15% cold resistance", "Protection 3 (+1 against slashing, −1 against
 piercing)", "Adds 1d4 fire damage".
 
@@ -89,8 +102,11 @@ also simply know: [look mode](controls-prompts.md#look-mode) describes a creatur
 
 - **[Bleeding](status-effects.md#bleeding)** comes only from cuts and stabs. A big hit or a critical with a club, a fall into a
   [pit](traps.md#trap-pit), or a [fireball](magic.md#spell-fireball) opens no wound (see [Status effects](status-effects.md)).
-- **[Poison](status-list.md#status-poisoned)** is damage of its own kind. A creature immune to [poison](damage-types.md#damage-poison) is never [poisoned](status-list.md#status-poisoned), and resisting
-  poison shrinks each dose, whether from a rat's bite or bad food.
+- **[Poison](status-list.md#status-poisoned)** is damage of its own kind. A creature immune to [poison](damage-types.md#damage-poison) is never [poisoned](status-list.md#status-poisoned), and every
+  hit that does poison damage leaves its target [poisoned](status-effects.md#poisoned). Resisting
+  poison helps against that too, whether it came from a bite or bad food. Resisting fire or acid
+  does the same for [Burning](status-list.md#status-burning) and
+  [Corroded](status-list.md#status-corroded).
 - **[Fire](damage-types.md#damage-fire)** melts ice where it bursts, and **[cold](damage-types.md#damage-cold)** freezes water, as a [fireball](magic.md#spell-fireball) and a [frost](magic.md#spell-frost)
   burst do (see [Temperature and ice](temperature.md)). The plunge through broken ice is cold.
 - A **trap's** arrows and spears stab, its fireball burns, its frost chills, its lightning

@@ -295,14 +295,15 @@ fn the_reek_poisons_per_turn_and_the_immune_walk_through() {
     let creature = w.content.creature_id("zombie").expect("a zombie");
     w.edit_actor(zombie).expect("there").creature = creature;
     run(&mut w, "zone:fouled@8,3,1");
-    for _ in 0..6 {
+    // Before the first degree has eased.
+    for _ in 0..4 {
         // Back they go, as they walk off to fight.
         w.state.actors.get_mut(&id).expect("there").pos = Pos::new(8, 3);
         w.state.actors.get_mut(&zombie).expect("there").pos = Pos::new(9, 3);
         run(&mut w, "wait");
     }
     let poisoned = severity(&w, id, "poisoned").unwrap_or(0);
-    assert!(poisoned >= 3, "a degree a turn: {poisoned}");
+    assert!(poisoned >= 2, "a degree a turn: {poisoned}");
     assert_eq!(severity(&w, zombie, "poisoned").unwrap_or(0), 0);
     // It does not block sight: the player sees through it.
     assert!(w.perception().is_visible(Pos::new(8, 3)));

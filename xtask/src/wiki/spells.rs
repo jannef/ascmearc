@@ -111,6 +111,11 @@ pub(super) fn types(content: &Content) -> String {
                 }
                 harmed.push(text);
             }
+            // What harm of the kind gives, a spell's or not (`harm_gives`).
+            harmed.extend((content.status_ids()).filter_map(|(s, def)| {
+                let gives = def.harm_gives > 0 && def.damage_type.is_some_and(|k| k.id() == kind);
+                gives.then(|| format!("{} {}", status(s), def.harm_gives))
+            }));
             harmed.extend(rule.ends.iter().map(|&s| format!("ends {}", status(s))));
             if let Some(chance) = rule.arc {
                 harmed.push(format!("arcs to one beside it, {chance} % of the time"));
@@ -139,9 +144,6 @@ pub(super) fn types(content: &Content) -> String {
                     "{} % of the harm against one below {} % of its hit points",
                     bite.percent, bite.below_percent
                 ));
-            }
-            for tag in &rule.immune_tags {
-                harmed.push(format!("{tag} creatures are immune"));
             }
             let mut cells = Vec::new();
             match rule.ice {

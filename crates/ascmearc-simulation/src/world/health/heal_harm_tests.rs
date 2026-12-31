@@ -1,9 +1,12 @@
 //! Healing harms the undead (`world/health/heal_harm.rs`): Cure wounds and Mend aimed at an
-//! undead beside the caster, Benison about them, and the creature healers that never heal one.
+//! undead beside the caster, Benison about them, and the creature healers that never heal one; and
+//! necrotic harm, which heals them.
 
 use crate::action::Action;
+use crate::combat::Strike;
+use crate::damage::Damage;
 use crate::test_support::{
-    Rolled, kobold_at, pond_hall, rig_blow, spell_id, times_said_part, wizard_in,
+    Rolled, affixed, kobold_at, pond_hall, rig_blow, spell_id, times_said_part, wizard_in,
 };
 use crate::world::*;
 
@@ -23,7 +26,17 @@ fn undead_kobold(new: &str, more: &str) -> String {
 /// mana, and an undead kobold and kobold shaman among the creature types.
 fn world(seed: u64) -> World {
     let casts = "combat = \"caster\"\nrange = 5\nspells = [\"mend\", \"spark\"]";
+    let withers = "combat = \"caster\"\nrange = 5\nspells = [\"cause_wounds\"]";
+    let flays = "combat = \"caster\"\nrange = 5\nspells = [\"flay\"]";
     let hall = (pond_hall())
+        .file(
+            "data/creatures/wight_withers.toml",
+            &undead_kobold("wight_withers", withers),
+        )
+        .file(
+            "data/creatures/wight_flays.toml",
+            &undead_kobold("wight_flays", flays),
+        )
         .file(
             "data/creatures/kobold_wight.toml",
             &undead_kobold("kobold_wight", ""),
@@ -91,6 +104,16 @@ fn a_healing_touch_that_lands_on_an_undead_sears_it() {
 fn a_healing_touch_that_misses_an_undead_does_nothing() {
     let (_, before, after) = touched_skeleton(Rolled::Miss);
     assert_eq!(after, before);
+}
+
+#[test]
+fn nothing_is_said_to_sear_an_undead_that_fire_does_not_burn() {
+    let mut w = world(3);
+    let skull = put(&mut w, "burning_skull", (1, 0), 1000);
+    let me = w.state.player;
+    w.heal_by_magic((me, skull), 10, &mut Vec::new());
+    assert_eq!(w.state.actors[&skull].hp, 1000);
+    assert_eq!(times_said_part(&w, "sears"), 0);
 }
 
 #[test]
@@ -197,4 +220,119 @@ fn an_undead_caster_heals_no_one_not_even_itself() {
     assert!(w.state.actors[&shaman].knows_spell(&w.content, mend));
     let chose = w.creature_spell(shaman, player, here).map(|(s, _)| s);
     assert_ne!(chose, Some(mend));
+}
+
+/// The other half: necrotic harm heals the undead by what it would have done, whatever does it,
+/// and no further than their maximum.
+#[test]
+fn necrotic_harm_heals_the_undead_whatever_does_it() {
+    type Way = fn(&mut World, ActorId, Damage);
+    let ways: [(&str, Way); 3] = [
+        ("a spell", |w, id, harm| {
+            let hit = (harm, Strike::Hit { critical: false });
+            let (me, here) = (w.state.player, w.player_pos());
+            let mut made = Vec::new();
+            w.spell_strikes(me, id, (here, false), hit, true, &mut made);
+            w.perceive(&mut made);
+        }),
+        ("a trap", |w, id, harm| {
+            let trap = crate::content::TrapId(0);
+            let from = (w.player_pos(), false);
+            w.trap_hurts(trap, id, from, harm, &mut Vec::new());
+        }),
+        ("a place", |w, id, harm| {
+            w.place_hurts(id, harm, &mut Vec::new());
+        }),
+    ];
+    for (way, harms) in ways {
+        for (creature, short, after) in [
+            ("skeleton", 300, 290),
+            ("skeleton", 5, 0),
+            ("kobold_wight", 300, 290),
+            ("kobold", 300, 310),
+        ] {
+            let mut w = world(3);
+            let id = put(&mut w, creature, (1, 0), 1000);
+            let most = w.state.actors[&id].max_hp();
+            w.state.actors.get_mut(&id).expect("there").hp = most - short;
+            let necrotic = w.content.damage_type_id("necrotic");
+            harms(&mut w, id, Damage::new(10, necrotic));
+            let left = most - w.state.actors[&id].hp;
+            assert_eq!(left, after, "{way}: {creature} {short} short");
+        }
+    }
+}
+
+/// Of a withering dagger the point still wounds.
+#[test]
+fn a_withering_blade_wounds_and_heals_an_undead() {
+    let lost = |affixes: &[(&str, i32)]| {
+        let mut w = world(3);
+        let id = put(&mut w, "skeleton", (1, 0), 1000);
+        w.state.actors.get_mut(&id).expect("there").hp = 700;
+        let me = w.state.player;
+        let dagger = affixed(&w.content, "dagger", affixes);
+        crate::test_support::outfit(&mut w, me, [dagger]);
+        rig_blow(&mut w, (me, id), Rolled::Hit);
+        let mut events = Vec::new();
+        w.attack(me, id, &mut events);
+        w.perceive(&mut events);
+        (700 - w.state.actors[&id].hp, crate::test_support::said(&w))
+    };
+    let ((plain, _), (withering, said)) = (lost(&[]), lost(&[("withering", 2)]));
+    assert!(plain > 0);
+    assert!(
+        (1..=2).contains(&(plain - withering)),
+        "{plain}, {withering}"
+    );
+    let closes = said
+        .iter()
+        .position(|l| l == "The skeleton's wounds close.");
+    assert!(closes.is_some_and(|at| at > 0), "after the blow: {said:?}");
+}
+
+#[test]
+fn a_creature_casts_necrotic_harm_at_no_undead_but_a_hurt_friend() {
+    let mut w = world(3);
+    let caster = put(&mut w, "wight_withers", (8, 0), 30);
+    let foe = put(&mut w, "kobold", (7, 0), 30);
+    let withers = spell_id("cause_wounds");
+    let chose = |w: &mut World| {
+        w.state.actors.get_mut(&caster).expect("there").mana = 20;
+        let at = w.state.actors[&foe].pos;
+        w.creature_spell(caster, foe, at)
+    };
+    assert_eq!(chose(&mut w), Some((withers, foe)), "the living");
+    let wight = w.content().creature_id("kobold_wight").expect("a wight");
+    w.edit_actor(foe).expect("there").creature = wight;
+    assert_eq!(chose(&mut w), None, "an undead foe");
+    let friend = put(&mut w, "kobold_wight", (9, 0), 30);
+    for id in [caster, friend] {
+        w.state
+            .actors
+            .get_mut(&id)
+            .expect("there")
+            .rare_mut()
+            .faction_override = None;
+    }
+    assert_eq!(chose(&mut w), None, "a friend unhurt");
+    w.state.actors.get_mut(&friend).expect("there").hp = 1;
+    assert_eq!(chose(&mut w), Some((withers, friend)), "a friend hurt");
+}
+
+/// What Flay lays, bleeding, would be the friend's too.
+#[test]
+fn a_creature_flays_no_hurt_undead_friend() {
+    let mut w = world(3);
+    let caster = put(&mut w, "wight_flays", (8, 0), 30);
+    let friend = put(&mut w, "kobold_wight", (9, 0), 30);
+    for id in [caster, friend] {
+        let actor = w.state.actors.get_mut(&id).expect("there");
+        actor.rare_mut().faction_override = None;
+        actor.mana = 20;
+    }
+    w.state.actors.get_mut(&friend).expect("there").hp = 1;
+    let (me, here) = (w.state.player, w.player_pos());
+    let aimed = w.creature_spell(caster, me, here).map(|(_, at)| at);
+    assert_ne!(aimed, Some(friend));
 }

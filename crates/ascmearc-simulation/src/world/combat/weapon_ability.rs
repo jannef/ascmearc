@@ -360,7 +360,7 @@ impl World {
         );
         let mut rng = draw!(self, "weapon_ability/harm/{}/{}", me.key, them.key);
         let amount: i32 = rolls.iter().map(|d| d.roll(&mut rng).max(0)).sum();
-        let amount = self.resisted(target, Damage { amount, kind });
+        let amount = self.taken_or_absorbed(target, Damage { amount, kind }, events);
         let end = if seen_them {
             End::Seen(names.1)
         } else {
@@ -375,7 +375,12 @@ impl World {
         }
         if amount > 0 {
             let mut made = Vec::new();
-            let died = self.hurt(target, amount, super::fight::Harm::Actor(by), &mut made);
+            let died = self.hurt_by(
+                target,
+                &Blow::plain(amount, kind),
+                super::fight::Harm::Actor(by),
+                &mut made,
+            );
             if died && by == player && seen_them {
                 self.action.news.push(death_message(&end, names.2.clone()));
                 self.action.told.push(target);
@@ -538,7 +543,7 @@ impl World {
             world.trigger(on, events);
         };
         match blow.strike {
-            Strike::Hit { .. } | Strike::Soaked | Strike::Resisted => {
+            Strike::Hit { .. } | Strike::Soaked | Strike::Resisted | Strike::Absorbed => {
                 raise(self, Trigger::Hit);
                 if blow.strike == (Strike::Hit { critical: true }) {
                     raise(self, Trigger::Critical);

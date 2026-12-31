@@ -451,7 +451,7 @@ impl World {
         if profile.power != Some(Power::Silent { blood: false }) {
             self.bleed((attacker, target), on.from, kind, blow);
         }
-        if self.hurt(target, blow.damage, Harm::Actor(attacker), events) {
+        if self.hurt_by(target, &blow, Harm::Actor(attacker), events) {
             // A unique weapon's Devour power (Gorb's, `devour.rs`).
             if profile.power == Some(Power::Devour) {
                 self.devour(attacker, target, events);
@@ -491,6 +491,7 @@ impl World {
             made,
             ..
         } = on;
+        self.absorbed(target, blow.heals, events);
         // Scrift's penance by blows: the wielder's prayer strain (`shrive.rs`).
         self.shriven(attacker, target, profile, blow);
         if blow.strike.is_hit() {

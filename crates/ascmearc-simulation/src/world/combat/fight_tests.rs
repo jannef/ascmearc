@@ -193,6 +193,14 @@ fn messages_say_what_came_of_an_attack_without_numbers() {
             "You hit something but do no harm.",
         ),
         (
+            say(you(), End::Unseen, &spear, Strike::Absorbed),
+            "You hit something but do no harm.",
+        ),
+        (
+            say(you(), kobold(), &spear, Strike::Absorbed),
+            "The kobold absorbs your spear.",
+        ),
+        (
             text(attack_message(
                 &trap("arrow"),
                 &you(),

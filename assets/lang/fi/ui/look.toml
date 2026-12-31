@@ -100,6 +100,14 @@ text = "{who:Nom} tarkkailee käsiäsi yhtä tyynesti kuin se, joka on haudannut
 of = "48a80b"
 text = "Tiedät, että {who:nom} on {parts:and}."
 
+[known_absorbs]
+of = "158541"
+text = "Tiedät, että {who:nom} imee itseensä {kinds:gen}."
+
+[known_absorbs_too]
+of = "00d74b"
+text = "Tiedät, että {who:nom} on {parts:and} ja imee itseensä {kinds:gen}."
+
 [leading_to]
 of = "c88397"
 text = ", tie {to:ill}"

@@ -113,6 +113,13 @@ text = "{who:The} watches your hands with the calm of someone who has buried thi
 [known]
 text = "You know {who:the} {who:is} {parts:and}."
 
+# What it absorbs: `kinds`, the damage types. Alone, and after what else it is.
+[known_absorbs]
+text = "You know {who:the} absorb{who:s} {kinds:and} harm."
+
+[known_absorbs_too]
+text = "You know {who:the} {who:is} {parts:and}, and absorb{who:s} {kinds:and} harm."
+
 # The ground's way on: `to`, where the stairs or the location lead.
 [leading_to]
 text = ", leading to {to:the}"

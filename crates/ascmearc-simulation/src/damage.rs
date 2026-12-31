@@ -11,11 +11,11 @@
 //!   magic weapon's "adds 1d4 fire damage"): rolled after the attack's own dice, each kind
 //!   resisted on its own, never soaked.
 //! - [`Resistances`] are a target's percent per kind: negative is vulnerability. Every source
-//!   (its type, its race, gear and affixes, talents, statuses) adds up with no cap, so a total
-//!   may stand at 200 or −150; what counts is the **effective** resistance ([`effective`], read
-//!   through [`Resistances::get`]): the total clamped to [`MAX_RESISTANCE`] above and
-//!   [`MIN_RESISTANCE`] below. Immunity is no resistance: a creature type's
-//!   `immune` kinds take nothing ([`IMMUNE`]), whatever else it has of that kind.
+//!   (its type, its race, gear and affixes, talents, statuses) adds up and all of it counts, with
+//!   no cap either way: at [`IMMUNE`] and over nothing of the kind is taken, at −200 three times
+//!   as much. A creature type's `immune` kinds stand apart: nothing lowers them.
+//!   A kind one absorbs (a trait's `absorbs`: the undead, necrotic) does no harm either, and
+//!   gives back what it would have taken ([`Resistances::meets`]).
 //!   [`resist`] takes the percentage off an amount, rounded to the nearest (half up), so a
 //!   1-point hit at 50 % still hurts and at 75 % does not.
 //! - [`Protection`] is a target's Pv against each kind: its base for the physical kinds, each
@@ -24,14 +24,11 @@
 
 use crate::content::{Content, DamageTypeId};
 use crate::dice::Dice;
+use crate::rng::Rng;
 use serde::{Deserialize, Serialize};
 
-/// What an immunity reads as: all of a kind is taken off, nothing hurts.
+/// The resistance that is immunity: all of a kind is taken off, nothing hurts.
 pub const IMMUNE: i32 = 100;
-/// The most resistance that counts, whatever the total (the effective cap).
-pub const MAX_RESISTANCE: i32 = 75;
-/// The lowest resistance that counts: a vulnerability that doubles the damage.
-pub const MIN_RESISTANCE: i32 = -100;
 /// The most kinds one attack may name (a sword: slashing or piercing).
 pub const MAX_KINDS: usize = 2;
 
@@ -48,17 +45,13 @@ impl Damage {
     }
 }
 
-/// The resistance that counts of a `total` added up from every source: at most
-/// [`MAX_RESISTANCE`], at least [`MIN_RESISTANCE`]. The one place the cap is applied;
-/// every reader goes through [`Resistances::get`], which calls it.
-pub const fn effective(total: i32) -> i32 {
-    if total > MAX_RESISTANCE {
-        MAX_RESISTANCE
-    } else if total < MIN_RESISTANCE {
-        MIN_RESISTANCE
-    } else {
-        total
-    }
+/// What came of [`Damage`] once it met its target's resistances.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Met {
+    /// The hit points it takes.
+    pub harm: i32,
+    /// The hit points it gives back instead, of a kind the target absorbs.
+    pub heals: i32,
 }
 
 /// `percent` of `whole`, rounded up: a share of someone's mana or hit points.
@@ -67,20 +60,71 @@ pub fn share(whole: i32, percent: u16) -> i32 {
 }
 
 /// `amount` less `percent` of it, rounded to the nearest (half up): what a target of that
-/// resistance takes. A negative percent is a vulnerability and adds; 100 takes everything.
+/// resistance takes. A negative percent is a vulnerability and adds, without end; [`IMMUNE`] and
+/// more take everything.
 pub fn resist(amount: i32, percent: i32) -> i32 {
     if amount <= 0 {
         return 0;
     }
-    let kept = 100 - percent.clamp(MIN_RESISTANCE, IMMUNE);
-    (i64::from(amount) * i64::from(kept) + 50).div_euclid(100) as i32
+    let kept = i64::from(IMMUNE) - i64::from(percent.min(IMMUNE));
+    let taken = (i64::from(amount) * kept + 50) / 100;
+    i32::try_from(taken).unwrap_or(i32::MAX)
 }
 
 /// The degrees of a status of a damage type that take, of a dose of `severity`, on a target that
-/// resists `percent` of that type ([`resist`]); `None` when nothing is left of it.
-pub fn dose(severity: u16, percent: i32) -> Option<u16> {
-    let taken = u16::try_from(resist(i32::from(severity), percent)).ok()?;
-    (taken > 0).then_some(taken)
+/// resists `percent` of that type: each has `percent` % chance not to, one draw a degree. A
+/// vulnerability gives more: at −50 % each has one chance in two of bringing a second. No draw
+/// where nothing is left to chance (0 %, −100 %, [`IMMUNE`]).
+pub fn dose(severity: u16, percent: i32, rng: &mut Rng) -> u16 {
+    let share = IMMUNE.saturating_sub(percent).max(0).unsigned_abs();
+    let (sure, rest) = (u16::try_from(share / 100).unwrap_or(u16::MAX), share % 100);
+    (0..severity)
+        .map(|_| sure.saturating_add(u16::from(rest > 0 && rng.chance(rest))))
+        .fold(0, u16::saturating_add)
+}
+
+/// How a sufferer's resistance paces a status of a damage type.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Pace {
+    /// Seconds in which it eases by a degree (`None`: it lasts until cured).
+    pub eases: Option<u32>,
+    /// What each second counts toward a tick, in percent.
+    pub ticks: u32,
+}
+
+impl Pace {
+    /// The pace of a status that eases every `eases` seconds on one who resists `percent` of its
+    /// kind: its ticks that share fewer and its easing that much faster (at 50 % in two thirds
+    /// of the time); for a vulnerability more and slower (at −50 % in one and a half times it).
+    pub fn at(eases: Option<u32>, percent: i32) -> Self {
+        let slower = u64::from(100 + percent.min(0).unsigned_abs());
+        let faster = u64::from(100 + percent.max(0).unsigned_abs());
+        let eased = |every: u32| u32::try_from(u64::from(every) * slower / faster);
+        Self {
+            eases: eases.map(|every| eased(every).unwrap_or(u32::MAX).max(1)),
+            ticks: IMMUNE.saturating_sub(percent).max(0).unsigned_abs(),
+        }
+    }
+}
+
+/// A set of damage types: those a blow took hit points by.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct KindSet(u64);
+
+impl KindSet {
+    pub const NONE: Self = Self(0);
+
+    /// This set and `kind` (untyped adds nothing).
+    pub const fn with(self, kind: Option<DamageTypeId>) -> Self {
+        match kind {
+            Some(DamageTypeId(bit)) if bit < 64 => Self(self.0 | 1 << bit),
+            _ => self,
+        }
+    }
+
+    pub const fn has(self, DamageTypeId(bit): DamageTypeId) -> bool {
+        bit < 64 && self.0 >> bit & 1 == 1
+    }
 }
 
 /// The kinds of damage an attack may do, in the order data names them: one, two, or none (an
@@ -151,11 +195,12 @@ pub struct Rider {
 }
 
 /// A target's resistance to each kind, in percent: one total per damage type in content order,
-/// added up from every source with no cap, and the kinds it is immune to.
+/// added up from every source, and the kinds it is immune to or absorbs whatever that total.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Resistances {
     total: Vec<i32>,
     immune: Vec<bool>,
+    absorbs: Vec<DamageTypeId>,
 }
 
 impl Resistances {
@@ -164,12 +209,13 @@ impl Resistances {
         Self {
             total: vec![0; count],
             immune: vec![false; count],
+            absorbs: Vec::new(),
         }
     }
 
     /// The kinds in `immune` (a creature type's immunities) and every (kind, percent) of
     /// `sources` (its type's and race's, what it wears, its affixes, talents, and statuses)
-    /// added up: the totals are kept as they are, uncapped; [`Resistances::get`] caps them.
+    /// added up.
     pub fn sum(
         count: usize,
         immune: impl IntoIterator<Item = DamageTypeId>,
@@ -189,21 +235,45 @@ impl Resistances {
         out
     }
 
-    /// The resistance to `kind` that counts, in percent: [`IMMUNE`] for a kind it is immune to,
-    /// else its total made [`effective`] ([`MIN_RESISTANCE`] to [`MAX_RESISTANCE`]); 0 for untyped
-    /// damage and unknown kinds. What every rule reads.
+    /// These, absorbing `kinds`.
+    pub fn absorbing(mut self, kinds: impl IntoIterator<Item = DamageTypeId>) -> Self {
+        self.absorbs.extend(kinds);
+        self
+    }
+
+    /// Whether `kind` heals it.
+    pub fn absorbs(&self, kind: Option<DamageTypeId>) -> bool {
+        kind.is_some_and(|k| self.absorbs.contains(&k))
+    }
+
+    /// What `damage` does to it: the harm less what it resists, or as many hit points back for a
+    /// kind it absorbs.
+    pub fn meets(&self, damage: Damage) -> Met {
+        match self.absorbs(damage.kind) {
+            true => Met {
+                heals: resist(damage.amount, self.total(damage.kind)),
+                ..Met::default()
+            },
+            false => Met {
+                harm: resist(damage.amount, self.get(damage.kind)),
+                ..Met::default()
+            },
+        }
+    }
+
+    /// The resistance to `kind`, in percent: [`IMMUNE`] for a kind it is immune to or absorbs and
+    /// for a total of that or more; 0 for untyped damage and unknown kinds. What every rule reads.
     pub fn get(&self, kind: Option<DamageTypeId>) -> i32 {
         let Some(i) = kind.map(|k| usize::from(k.0)) else {
             return 0;
         };
-        if self.immune.get(i).copied().unwrap_or(false) {
+        if self.immune.get(i).copied().unwrap_or(false) || self.absorbs(kind) {
             return IMMUNE;
         }
-        effective(self.total.get(i).copied().unwrap_or(0))
+        self.total(kind).min(IMMUNE)
     }
 
-    /// The total resistance to `kind` added up from every source, uncapped (an immunity aside):
-    /// what is left after a later penalty is [`effective`] of it less the penalty.
+    /// The total resistance to `kind` added up from every source (an immunity aside).
     pub fn total(&self, kind: Option<DamageTypeId>) -> i32 {
         kind.and_then(|k| self.total.get(usize::from(k.0)))
             .copied()
@@ -217,6 +287,17 @@ impl Resistances {
             .map(|i| DamageTypeId(i as u8))
             .map(|k| (k, self.get(Some(k))))
             .filter(|(_, p)| *p != 0)
+    }
+
+    /// What there is to say of each kind, in content order.
+    pub fn words(&self) -> impl Iterator<Item = (DamageTypeId, ResistanceWord)> + '_ {
+        self.iter().filter_map(|(kind, percent)| {
+            let word = match self.absorbs(Some(kind)) {
+                true => ResistanceWord::Absorbs,
+                false => ResistanceWord::of(percent)?,
+            };
+            Some((kind, word))
+        })
     }
 
     /// Whether there is nothing to tell.
@@ -233,11 +314,21 @@ pub enum ResistanceWord {
     Vulnerable,
     /// Above 0, short of immunity.
     Resistant,
-    /// An immunity ([`IMMUNE`]): nothing of that kind hurts it.
+    /// [`IMMUNE`] or more: nothing of that kind hurts it.
     Immune,
+    /// It heals ([`Met::heals`]).
+    Absorbs,
 }
 
 impl ResistanceWord {
+    /// Every word, in the order they are listed in.
+    pub const LISTED: [Self; 4] = [
+        Self::Absorbs,
+        Self::Immune,
+        Self::Resistant,
+        Self::Vulnerable,
+    ];
+
     /// The word for `percent`; `None` at 0.
     pub fn of(percent: i32) -> Option<Self> {
         match percent {
@@ -254,6 +345,7 @@ impl ResistanceWord {
             ResistanceWord::Vulnerable => crate::msg::words::RESISTANCE_VULNERABLE,
             ResistanceWord::Resistant => crate::msg::words::RESISTANCE_RESISTANT,
             ResistanceWord::Immune => crate::msg::words::RESISTANCE_IMMUNE,
+            ResistanceWord::Absorbs => crate::msg::words::RESISTANCE_ABSORBS,
         }
     }
 
@@ -264,6 +356,7 @@ impl ResistanceWord {
             ResistanceWord::Vulnerable => crate::msg::words::RESISTANCE_VULNERABLE_TO,
             ResistanceWord::Resistant => crate::msg::words::RESISTANCE_RESISTANT_TO,
             ResistanceWord::Immune => crate::msg::words::RESISTANCE_IMMUNE_TO,
+            ResistanceWord::Absorbs => crate::msg::words::RESISTANCE_ABSORBS,
         }
     }
 }
@@ -355,10 +448,16 @@ mod tests {
         assert_eq!(resist(4, 75), 1);
         assert_eq!(resist(10, 30), 7);
         assert_eq!(resist(7, IMMUNE), 0);
-        assert_eq!(resist(7, 150), 0, "clamped");
+        assert_eq!(resist(7, 150), 0, "no healing");
         assert_eq!(resist(1, -50), 2);
         assert_eq!(resist(3, -100), 6);
-        assert_eq!(resist(3, -300), 6, "clamped");
+        assert_eq!(resist(3, -300), 12, "no floor");
+        assert_eq!(
+            resist(3, i32::MIN),
+            i32::try_from(3 * (i64::from(i32::MAX) + 101) / 100).unwrap()
+        );
+        assert_eq!(resist(i32::MAX, i32::MIN), i32::MAX);
+        assert_eq!(resist(i32::MAX, i32::MAX), 0);
         assert_eq!(resist(0, -50), 0);
         assert_eq!(resist(-4, 0), 0);
     }
@@ -384,64 +483,81 @@ mod tests {
     }
 
     #[test]
-    fn resistances_add_up_uncapped_and_count_capped_and_immunity_is_apart() {
+    fn resistances_add_up_and_all_of_it_counts_but_for_an_immunity_apart() {
         let (fire, cold) = (DamageTypeId(0), DamageTypeId(1));
         let r = Resistances::sum(3, [], [(fire, 20), (fire, 30), (cold, -40), (fire, 40)]);
-        assert_eq!(r.total(Some(fire)), 90, "kept as added up");
-        assert_eq!(r.get(Some(fire)), MAX_RESISTANCE, "75 counts");
-        assert_eq!(r.get(Some(cold)), -40);
-        assert_eq!(r.get(Some(DamageTypeId(2))), 0);
-        assert_eq!(r.get(None), 0);
-        // The owner's case: 200 fire counts as 75, and a −100 on top still leaves 75.
-        let stacked = Resistances::sum(1, [], [(fire, 120), (fire, 80)]);
-        assert_eq!(
-            (stacked.total(Some(fire)), stacked.get(Some(fire))),
-            (200, 75)
-        );
-        let cursed = Resistances::sum(1, [], [(fire, 200), (fire, -100)]);
-        assert_eq!(cursed.get(Some(fire)), MAX_RESISTANCE);
-        let cursed = Resistances::sum(1, [], [(fire, 200), (fire, -150)]);
-        assert_eq!(cursed.get(Some(fire)), 50);
-        // A 100 from any source is a resistance like another: it counts as 75.
-        assert_eq!(
-            Resistances::sum(1, [], [(fire, IMMUNE)]).get(Some(fire)),
-            75
-        );
-        // Immunity stands apart from every amount.
+        assert_eq!(r.iter().collect::<Vec<_>>(), [(fire, 90), (cold, -40)]);
+        assert_eq!((r.get(Some(DamageTypeId(2))), r.get(None)), (0, 0));
+        // The owner's case: 108 is immune, and 25 less is 83.
+        for (sources, total, counts) in [
+            (vec![(fire, 58), (fire, 50)], 108, IMMUNE),
+            (vec![(fire, 58), (fire, 50), (fire, -25)], 83, 83),
+            (vec![(fire, IMMUNE)], 100, IMMUNE),
+            (vec![(fire, -80), (fire, -120)], -200, -200),
+            (vec![(fire, i32::MAX), (fire, 1)], i32::MAX, IMMUNE),
+        ] {
+            let r = Resistances::sum(1, [], sources);
+            assert_eq!((r.total(Some(fire)), r.get(Some(fire))), (total, counts));
+        }
+        // An immunity stands apart from every amount.
         let immune = Resistances::sum(2, [fire], [(fire, -200)]);
-        assert_eq!(immune.get(Some(fire)), IMMUNE);
         assert_eq!(immune.iter().collect::<Vec<_>>(), [(fire, IMMUNE)]);
-        // The vulnerability floor.
-        let weak = Resistances::sum(2, [], [(cold, -80), (cold, -80)]);
-        assert_eq!(
-            (weak.total(Some(cold)), weak.get(Some(cold))),
-            (-160, MIN_RESISTANCE)
-        );
-        assert_eq!(r.iter().collect::<Vec<_>>(), [(fire, 75), (cold, -40)]);
         assert!(Resistances::none(4).is_empty() && !r.is_empty());
         assert!(Resistances::sum(1, [], [(fire, 50), (fire, -50)]).is_empty());
-        assert_eq!(
-            Resistances::sum(1, [DamageTypeId(9)], [(DamageTypeId(9), 50)]).get(Some(fire)),
-            0
-        );
-        assert_eq!(
-            (effective(140), effective(-101), effective(30)),
-            (75, -100, 30)
-        );
+        let unknown = Resistances::sum(1, [DamageTypeId(9)], [(DamageTypeId(9), 50)]);
+        assert!(unknown.is_empty());
     }
 
     #[test]
-    fn a_dose_takes_what_the_resistance_leaves_or_nothing() {
-        for (severity, percent, taken) in [
-            (3, 0, Some(3)),
-            (3, 50, Some(2)),
-            (3, -100, Some(6)),
-            (1, 75, None),
-            (3, 100, None),
-            (0, 0, None),
-        ] {
-            assert_eq!(dose(severity, percent), taken, "{severity} at {percent} %");
+    fn what_one_absorbs_heals_by_what_it_would_have_done() {
+        let (fire, cold) = (DamageTypeId(0), DamageTypeId(1));
+        for (percent, heals) in [(0, 10), (50, 5), (-50, 15), (100, 0)] {
+            let r = Resistances::sum(2, [], [(cold, percent)]).absorbing([cold]);
+            let met = r.meets(Damage::new(10, Some(cold)));
+            assert_eq!(met, Met { harm: 0, heals }, "{percent} %");
+            let met = r.meets(Damage::new(10, Some(fire)));
+            assert_eq!(met, Met { harm: 10, heals: 0 });
+            assert_eq!(r.get(Some(cold)), IMMUNE, "no status of it takes");
+            let words: Vec<_> = r.words().collect();
+            assert_eq!(words, [(cold, ResistanceWord::Absorbs)]);
         }
+    }
+
+    #[test]
+    fn each_degree_of_a_dose_takes_by_its_chance() {
+        let mut rng = Rng::stream(7, "dose");
+        for (percent, sure) in [(0, 10), (100, 0), (250, 0), (-100, 20), (-200, 30)] {
+            assert_eq!(dose(10, percent, &mut rng), sure, "{percent} %");
+        }
+        // On both sides of the chance.
+        for (percent, chance, sure) in [(50, 50, 0), (75, 25, 0), (-50, 50, 1), (-150, 50, 2)] {
+            for (draw, taken) in [(chance - 1, sure + 1), (chance, sure)] {
+                let mut rng = (0..)
+                    .map(|seed| Rng::stream(seed, "dose"))
+                    .find(|rng| rng.clone().below(100) == draw)
+                    .expect("a stream");
+                assert_eq!(dose(1, percent, &mut rng), taken, "{percent} %, {draw}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_resistance_paces_ticks_and_easing() {
+        for (percent, eases, ticks) in [
+            (0, 30, 100),
+            (50, 20, 50),
+            (100, 15, 0),
+            (-50, 45, 150),
+            (-200, 90, 300),
+        ] {
+            let pace = Pace::at(Some(30), percent);
+            assert_eq!(
+                (pace.eases, pace.ticks),
+                (Some(eases), ticks),
+                "{percent} %"
+            );
+        }
+        assert_eq!(Pace::at(None, 50).eases, None);
     }
 
     #[test]
@@ -450,6 +566,7 @@ mod tests {
         assert_eq!(ResistanceWord::of(1), Some(ResistanceWord::Resistant));
         assert_eq!(ResistanceWord::of(75), Some(ResistanceWord::Resistant));
         assert_eq!(ResistanceWord::of(100), Some(ResistanceWord::Immune));
+        assert_eq!(ResistanceWord::of(108), Some(ResistanceWord::Immune));
         assert_eq!(ResistanceWord::of(-1), Some(ResistanceWord::Vulnerable));
     }
 

@@ -10,8 +10,10 @@
 //!   as often at `n` degrees: the effect banks `seconds × severity` "degree-seconds" ([`Effect::
 //!   tick`]) and ticks for every `tick` of them, so a change of severity changes the pace at
 //!   once and nothing is lost or gained by splitting time. A tick costs the status's `damage` in
-//!   hit points.
-//! - **Easing**: a status with `eases` loses a degree every `eases` seconds ([`Effect::wear`]);
+//!   hit points. A resistance to its damage type makes each second count less ([`Pace`]), and
+//!   what is banked as it eases away is one tick more by that chance ([`Effect::left_over`]).
+//! - **Easing**: a status with `eases` loses a degree every `eases` seconds ([`Effect::wear`]),
+//!   sooner on one who resists its damage type;
 //!   at none it is gone. Without, it lasts until cured.
 //! - **Stacking** ([`Stacking`]): a new dose of a status the actor has adds its degrees (to the
 //!   `max`), or takes the stronger of the two (`refresh` also starts its easing over).
@@ -36,7 +38,7 @@
 
 use crate::combat::{Category, Profile};
 use crate::content::{ActionKind, Content, Stacking, StatusDef, StatusId};
-use crate::damage::Rider;
+use crate::damage::{Pace, Rider};
 use crate::stats::{PerStat, Stat};
 use crate::talent::TalentMods;
 use crate::world::ActorId;
@@ -54,8 +56,9 @@ pub struct Effect {
     pub status: StatusId,
     /// How strong it is, in degrees: 1 up to the status's `max`.
     pub severity: u16,
-    /// Degree-seconds toward its next tick: each second adds its severity, and every `tick` of
-    /// them is a tick. Always below the status's `tick`.
+    /// Hundredths of a degree-second toward its next tick: each second adds its severity times
+    /// its sufferer's pace in percent, and every `tick` degree-seconds is a tick. Always below
+    /// one.
     pub tick: u32,
     /// Seconds toward easing by a degree; always below the status's `eases`.
     pub wear: u32,
@@ -81,10 +84,11 @@ fn until(bank: u64, need: u64, rate: u64) -> u64 {
 }
 
 impl Effect {
-    /// Seconds until its next tick (`None`: it does not tick).
-    pub fn until_tick(&self, def: &StatusDef) -> Option<u64> {
-        let every = u64::from(def.tick?);
-        Some(until(u64::from(self.tick), every, u64::from(self.severity)))
+    /// Seconds until its next tick at its sufferer's `pace` (`None`: it does not tick).
+    pub fn until_tick(&self, def: &StatusDef, pace: Pace) -> Option<u64> {
+        let every = 100 * u64::from(def.tick?);
+        let rate = u64::from(self.severity) * u64::from(pace.ticks);
+        (rate > 0).then(|| until(u64::from(self.tick), every, rate))
     }
 
     /// Seconds until it eases by a degree when it eases every `every` seconds (its sufferer's
@@ -93,27 +97,31 @@ impl Effect {
         Some(until(u64::from(self.wear), u64::from(every?), 1))
     }
 
-    /// `seconds` pass at its present severity, at its sufferer's own pace of easing, a degree
-    /// every `eases` seconds: returns how many times it ticked and how many degrees it eased.
+    /// `seconds` pass at its present severity and its sufferer's own `pace`: returns how many
+    /// times it ticked and how many degrees it eased.
     /// Callers keep `seconds` within [`Effect::until_eases_every`], so its severity held all
     /// along; the severity itself is left to them.
-    pub fn advance_every(
-        &mut self,
-        def: &StatusDef,
-        eases: Option<u32>,
-        seconds: u64,
-    ) -> (u64, u64) {
+    pub fn advance_every(&mut self, def: &StatusDef, pace: Pace, seconds: u64) -> (u64, u64) {
         let ticks = def.tick.map_or(0, |every| {
-            let banked = u64::from(self.tick) + seconds * u64::from(self.severity);
-            self.tick = u32::try_from(banked % u64::from(every)).unwrap_or(0);
-            banked / u64::from(every)
+            let every = 100 * u64::from(every);
+            let rate = u64::from(self.severity) * u64::from(pace.ticks);
+            let banked = u64::from(self.tick) + seconds * rate;
+            self.tick = u32::try_from(banked % every).unwrap_or(0);
+            banked / every
         });
-        let eased = eases.map_or(0, |every| {
+        let eased = pace.eases.map_or(0, |every| {
             let worn = u64::from(self.wear) + seconds;
             self.wear = u32::try_from(worn % u64::from(every)).unwrap_or(0);
             worn / u64::from(every)
         });
         (ticks, eased)
+    }
+
+    /// What one of a damage type that has eased away left banked, of what a tick takes: the
+    /// chance of its last tick, so that a resistance costs its share on the mean.
+    pub fn left_over(&self, def: &StatusDef) -> Option<(u32, u32)> {
+        let every = def.tick.filter(|_| def.damage_type.is_some())?;
+        (self.severity == 0 && self.tick > 0).then_some((self.tick, every.saturating_mul(100)))
     }
 }
 
@@ -195,7 +203,7 @@ impl Effects {
     /// Whether these effects make sense with `content` (a save from other content, or damaged,
     /// does not): known statuses, in order, each once, their severities and timers in range (an
     /// easing at the slower of the status's pace and its sufferer's, whose `talents` may make
-    /// it last longer).
+    /// it last longer, and a vulnerability to its kind without end).
     pub fn is_valid_for(&self, content: &Content, talents: &TalentMods) -> bool {
         let known = content.status_defs().len();
         let in_order = self.0.windows(2).all(|w| w[0].status < w[1].status);
@@ -204,9 +212,12 @@ impl Effects {
                 usize::from(e.status.0) < known && {
                     let def = content.status(e.status);
                     (1..=def.max).contains(&e.severity)
-                        && def.tick.map_or(e.tick == 0, |every| e.tick < every)
+                        && def.tick.map_or(e.tick == 0, |every| {
+                            u64::from(e.tick) < 100 * u64::from(every)
+                        })
                         && def.eases.map_or(e.wear == 0, |every| {
-                            e.wear < every.max(talents.vigour.eases_every(e.status, every))
+                            def.damage_type.is_some()
+                                || e.wear < every.max(talents.vigour.eases_every(e.status, every))
                         })
                 }
             })
@@ -429,6 +440,7 @@ mod tests {
         let content = content();
         let (status, bleeding) = def(&content, "bleeding");
         let every = u64::from(bleeding.tick.expect("bleeding ticks"));
+        let pace = Pace::at(bleeding.eases, 0);
         let mut one = Effect {
             status,
             severity: 1,
@@ -437,12 +449,12 @@ mod tests {
             by: None,
         };
         let mut three = Effect { severity: 3, ..one };
-        assert_eq!(one.until_tick(&bleeding), Some(every));
-        assert_eq!(three.until_tick(&bleeding), Some(every.div_ceil(3)));
+        assert_eq!(one.until_tick(&bleeding, pace), Some(every));
+        assert_eq!(three.until_tick(&bleeding, pace), Some(every.div_ceil(3)));
         // Within an easing, three degrees tick three times as often.
         let span = u64::from(bleeding.eases.expect("bleeding eases")) - 1;
-        let (a, _) = one.advance_every(&bleeding, bleeding.eases, span);
-        let (b, _) = three.advance_every(&bleeding, bleeding.eases, span);
+        let (a, _) = one.advance_every(&bleeding, pace, span);
+        let (b, _) = three.advance_every(&bleeding, pace, span);
         assert_eq!((a, b), (span / every, 3 * span / every));
         // A span passed in pieces ticks exactly as often as in one go.
         let mut whole = Effect {
@@ -452,10 +464,10 @@ mod tests {
             ..one
         };
         let mut pieces = whole;
-        let (t, _) = whole.advance_every(&bleeding, bleeding.eases, 50);
+        let (t, _) = whole.advance_every(&bleeding, pace, 50);
         let split: u64 = [7, 13, 1, 29]
             .iter()
-            .map(|&s| pieces.advance_every(&bleeding, bleeding.eases, s).0)
+            .map(|&s| pieces.advance_every(&bleeding, pace, s).0)
             .sum();
         assert_eq!((t, whole), (split, pieces));
     }

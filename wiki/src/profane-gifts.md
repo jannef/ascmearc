@@ -54,11 +54,11 @@ tier of the table.
 
 {{#include generated/profane-corpses.md}}
 
-A gift's resistance adds to the rest of yours, with no cap on the total, but at most 75 % of it
-ever counts (see [resistance](damage-types.md#armour-and-resistance)). So a signature's 100 % is
-75 % with 25 to spare: [Rime-blooded](#talent-rime-blooded) keeps you at 75 % to cold even beside a 25 % weakness to it.
-No gift makes you immune. Eat both wyrms and their gifts add up: 100 − 25 = 75 % to fire and to
-cold alike, all of it counting.
+A gift's resistance adds to the rest of yours, and all of it counts (see
+[resistance](damage-types.md#armour-and-resistance)). So a signature's 100 % makes you immune:
+[Rime-blooded](#talent-rime-blooded) alone keeps all cold from you. A weakness still takes its share off. Eat both
+wyrms and their gifts add up: 100 − 25 = 75 % to fire and to cold alike, so you are immune to
+neither until something else you wear or drink adds the missing 25 %.
 
 [Hate-wyrm's heart](#talent-hate-wyrms-heart) lets you breathe fire, as the Wyvern's [Fire breath](horoscope.md#talent-fire-breath)
 does but far stronger. It is used from the [abilities menu](abilities.md#the-abilities-menu). If your sign

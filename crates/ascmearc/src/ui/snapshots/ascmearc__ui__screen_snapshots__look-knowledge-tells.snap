@@ -8,7 +8,7 @@ expression: shown
  z │ A withered skeleton (hostile,      │
    │ unhurt), on stone floor.           │
    │ You know the skeleton is immune to │
-   │ poison and necrotic, resistant to  │
-   │ piercing, and vulnerable to        │
-   │ bludgeoning.                       │
+   │ poison, resistant to piercing, and │
+   │ vulnerable to bludgeoning, and     │
+   │ absorbs necrotic harm.             │
    └────────────────────────────────────┘

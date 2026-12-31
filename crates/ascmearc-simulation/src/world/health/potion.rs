@@ -46,6 +46,7 @@ use crate::action::{Event, Meal};
 use crate::content::{
     ActionKind, Cleansing, Content, Draught, Effect, LevelKind, StatUse, StatusId, Trait,
 };
+use crate::dice::Dice;
 use crate::lang::{Arg, Msg, Phrase};
 use crate::msg;
 use crate::rng::draw;
@@ -147,22 +148,7 @@ impl World {
         let key = self.state.actors.key(by);
         match does {
             Draught::Heal { dice, cures } => {
-                let points = dice.roll(&mut draw!(self, "potion/heal/{key}")).max(0);
-                // A heal by magic (`magic_heal.rs`): bleeding stops too.
-                let healed = self.heal_by_magic(by, points, events) > 0;
-                if own && !self.healing_wounds(by) {
-                    self.say(if healed {
-                        msg::health::WOUNDS_CLOSE_YOU
-                    } else {
-                        msg::health::FEEL_HEALTHY
-                    });
-                }
-                let better = seen.filter(|_| healed);
-                let shown = better.is_some();
-                if let Some(who) = better {
-                    self.say(Msg::new(msg::creatures::LOOKS_BETTER).role("who", who));
-                }
-                self.draught_cures(by, cures, events) || shown
+                self.healing_draught((by, by), seen, (dice, cures), events)
             }
             Draught::Cure { cures, diseases } => {
                 let from = events.len();
@@ -263,6 +249,40 @@ impl World {
                 false
             }
         }
+    }
+
+    /// A healing potion's `dice` and `cures` do their work on actor `id`, who drank it or whom
+    /// `by` threw it at (`flask.rs`): a heal by magic (`magic_heal.rs`), so bleeding stops too and
+    /// an undead is seared, and cured of nothing. Whether the player saw it work on the creature
+    /// they see as `seen`.
+    pub(super) fn healing_draught(
+        &mut self,
+        (by, id): (ActorId, ActorId),
+        seen: Option<Phrase>,
+        (dice, cures): (&Dice, &[String]),
+        events: &mut Vec<Event>,
+    ) -> bool {
+        let key = self.state.actors.key(id);
+        let points = dice.roll(&mut draw!(self, "potion/heal/{key}")).max(0);
+        let hp = |w: &Self| w.state.actors.get(&id).map(|a| a.hp);
+        let (wounds, before) = (self.healing_wounds(id), hp(self));
+        let healed = self.heal_by_magic((by, id), points, events) > 0;
+        if wounds {
+            return seen.is_some() && hp(self) != before;
+        }
+        if id == self.state.player {
+            self.say(if healed {
+                msg::health::WOUNDS_CLOSE_YOU
+            } else {
+                msg::health::FEEL_HEALTHY
+            });
+        }
+        let better = seen.filter(|_| healed);
+        let shown = better.is_some();
+        if let Some(who) = better {
+            self.say(Msg::new(msg::creatures::LOOKS_BETTER).role("who", who));
+        }
+        self.draught_cures(id, cures, events) || shown
     }
 
     /// A draught cures actor `by` by each of `cures`. Whether the player saw it rid of

@@ -61,6 +61,7 @@ const HIT: Blow = Blow {
     strike: Strike::Hit { critical: false },
     damage: 1,
     kind: None,
+    ..Blow::missed(None)
 };
 
 #[test]
@@ -343,9 +344,10 @@ fn widowmakers_poison_rides_every_blow_and_is_the_powers_not_the_knifes() {
     assert!(!poisons(&me));
 }
 
+/// A degree by its power, one by its poison damage.
 #[test]
-fn a_widowmaker_hit_poisons_a_degree_and_a_miss_does_not() {
-    for (rolled, poisoned) in [(Rolled::Hit, Some(1)), (Rolled::Miss, None)] {
+fn a_widowmaker_hit_poisons_two_degrees_and_a_miss_does_not() {
+    for (rolled, poisoned) in [(Rolled::Hit, Some(2)), (Rolled::Miss, None)] {
         let (mut w, player, foe, _) = widowmaker();
         let profile = w.state.actors[&player].melee(w.content());
         rig_blow(&mut w, (player, foe), rolled);

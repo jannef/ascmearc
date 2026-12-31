@@ -109,7 +109,7 @@ fn a_vision_potion_lends_its_eyes_in_the_dark() {
 }
 
 #[test]
-fn a_resistance_potion_resists_as_gear_never_immunity() {
+fn a_resistance_potion_resists_as_gear() {
     let mut w = world("[\"potion_of_warmth\"]");
     let fire = w.content.damage_type_id("fire").expect("fire");
     let player = w.state.player;
@@ -117,14 +117,12 @@ fn a_resistance_potion_resists_as_gear_never_immunity() {
     run(&mut w, "eat:a");
     assert_eq!(severity(&w, w.state.player, "warmed"), Some(1));
     assert_eq!(w.resistances_of(player).get(Some(fire)), 50);
-    // With a talent's ward too, it adds up as gear does, capped short of immunity.
+    // With a talent's ward too, it adds up as gear does.
     let mut w = world("[\"potion_of_warmth\"]");
     w.player_takes("kindled", None);
     run(&mut w, "eat:a");
     let player = w.state.player;
-    let resisted = w.resistances_of(player).get(Some(fire));
-    assert_eq!(resisted, 75);
-    assert!(resisted < crate::damage::IMMUNE);
+    assert_eq!(w.resistances_of(player).get(Some(fire)), 75);
 }
 
 #[test]

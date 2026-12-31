@@ -306,7 +306,7 @@ pub(super) struct CreatureSpec {
     #[serde(default)]
     pub sneak: u32,
     /// What it resists, in percent per damage type: `resist = { acid
-    /// = 50 }`, negative a vulnerability; any amount, of which at most 75 counts (an immunity is
+    /// = 50 }`, negative a vulnerability; any amount (an immunity that nothing lowers is
     /// `immune`). Never its number; Knowledge tells it in words.
     #[serde(default, deserialize_with = "super::status::by_kind")]
     pub resist: Vec<(DamageTypeId, i32)>,
@@ -1022,13 +1022,11 @@ pub struct CreatureDef {
     /// Rules only (the wiki states it).
     pub sneak: u32,
     /// Gameplay: what it resists, in percent per damage type, negative
-    /// a vulnerability; added to every other source, of which at most 75 counts
-    /// (`damage::effective`). The player learns it by play, or in words by Knowledge
-    /// (`world/skills/knowledge.rs`).
+    /// a vulnerability; added to every other source (`damage::Resistances`). The player learns it
+    /// by play, or in words by Knowledge (`world/skills/knowledge.rs`).
     pub resist: Vec<(DamageTypeId, i32)>,
-    /// Gameplay: the damage types it is immune to (its `immune` ids that name one, and the
-    /// spell types' `immune_tags`, `spell_type::lay_immunities`): nothing of them hurts it,
-    /// whatever its resistances add up to. Known to the player as resistances are.
+    /// Gameplay: the damage types it is immune to (its `immune` ids that name one): nothing of them
+    /// hurts it, whatever its resistances add up to. Known to the player as resistances are.
     pub immune_kinds: Vec<DamageTypeId>,
     /// Gameplay: its acid, eating at a foe's gear (`world/combat/corrode.rs`).
     pub corrodes: Option<Corrodes>,

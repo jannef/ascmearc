@@ -1,12 +1,16 @@
+# Poison: a hit point every half a minute for each degree, easing a degree every half a minute, so a
+# stronger dose lasts longer; strong poison weakens. A sick head gathers mana at half the pace.
 [[status]]
 id = "poisoned"
 name = "Poisoned"
 max = 10
 stacking = "add"
-tick = 120
+tick = 30
 damage = 1
 damage_type = "poison"
-eases = 120
+# Every hit that does poison damage, whatever deals it.
+harm_gives = 1
+eases = 30
 regen = 50
 mana_regen = 50
 penalty = { from = 4, strength = -1, dexterity = -1 }

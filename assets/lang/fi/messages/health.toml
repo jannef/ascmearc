@@ -63,6 +63,7 @@ getting_hungry = { text = "Sinulle tulee nälkä.", of = "779ca2" }
 # `what`: the stat's word ("voima").
 gift_passes = { text = "Sinuun siirtyy hiukan sen {what:bare}.", of = "a4e4da" }
 hard_time_getting_down = { text = "Saat vaivoin kaiken alas.", of = "97a5e3" }
+healing_sears = { text = "Parantava valo korventaa {who:par}.", of = "a829e4" }
 healing_wounds_you = { text = "Parannus repii sinua sisältä.", of = "4ee310" }
 is_status = { text = "{who:Nom} on {status:nom}.", of = "3d7f6e" }
 it_is = { text = "Se on {what:counted_nom}.", of = "843fc2" }
@@ -95,6 +96,7 @@ nothing_to_treat = { text = "Ei ole mitään hoidettavaa.", of = "2bd960" }
 pipe_not_yours = { text = "Yskit ja köhit: piippu on {smoker:counted_gen} nautinto.", of = "49e410" }
 pipe_wants_full_belly = { text = "Piippu vaatii ensin täyden vatsan.", of = "c9d29f" }
 potion_inert = { text = "Se valuu lävitsesi kuin vesi eikä tee mitään.", of = "bba2ef" }
+potion_breaks = { text = "Pullo särkyy.", of = "2703e4" }
 potion_shatters = { text = "Pullo särkyy; juoma imeytyy maahan.", of = "1a7f22" }
 profane_takes_you = { text = "Epäpyhä vie sinut, eikä sinusta jää mitään jäljelle...", of = "b3cf7d" }
 put_out_pipe = { text = "Sammutat piippusi; poltit {time:gen}.", of = "3e6807" }

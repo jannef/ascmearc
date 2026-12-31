@@ -26,13 +26,21 @@ use crate::geom::Pos;
 use crate::world::{ActorId, World};
 
 impl World {
-    /// `blow` as the thrust-through under way deals it: `share` percent of its damage.
+    /// `blow` as the thrust-through under way deals it: `share` percent of its damage
+    /// and of what the target absorbs of it.
     pub(super) fn thrust_share(blow: Blow, share: Option<u8>) -> Blow {
-        let Some(percent) = share.filter(|_| blow.damage > 0) else {
+        let Some(percent) = share else {
             return blow;
         };
-        let damage = (blow.damage * i32::from(percent) / 100).max(1);
-        Blow { damage, ..blow }
+        let part = |whole: i32| match whole > 0 {
+            true => (whole * i32::from(percent) / 100).max(1),
+            false => whole,
+        };
+        Blow {
+            damage: part(blow.damage),
+            heals: part(blow.heals),
+            ..blow
+        }
     }
 
     /// The thrust-through of a resolved melee `blow` by `attacker` (from `from`) at the one on

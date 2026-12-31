@@ -287,7 +287,7 @@ fn no_magic_touches_a_hole_in_the_world() {
         w.spell_hurts(Caster::Place, me, (EAST, false), burn, events);
         assert_eq!(hp_lost(w, me) > 0, touched, "a blast");
         w.player_mut().hp = 1;
-        assert_eq!(w.heal_by_magic(me, 5, events) > 0, touched, "a heal");
+        assert_eq!(w.heal_by_magic((me, me), 5, events) > 0, touched, "a heal");
         let sloth = spell_id("curse_of_sloth");
         let caster = w.state.actors[&foe].clone();
         let cast = Cast::echo(&caster, &content, (sloth, content.spell(sloth)));

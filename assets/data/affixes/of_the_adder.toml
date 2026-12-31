@@ -1,4 +1,5 @@
-# Poison resistance, in percent: Blight, and each dose of the poisoned status shrinks with it too.
+# Poison resistance, in percent: against its harm and against Poisoned (each degree may not
+# take, and it costs less and wears off sooner).
 [[suffix]]
 id = "of_the_adder"
 name = "of the Adder"

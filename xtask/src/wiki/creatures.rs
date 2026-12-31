@@ -645,7 +645,9 @@ pub(super) fn creature_defences(content: &Content) -> String {
         // Immunities first: no resistance, nothing of the kind hurts it.
         let immune = (content.born_immune(c).into_iter())
             .map(|kind| format!("immune to {}", damage_link(content, kind)));
-        let mut resists: Vec<String> = immune
+        let absorbs = (content.absorbed_by(c.traits))
+            .map(|kind| format!("absorbs {}", damage_link(content, kind)));
+        let mut resists: Vec<String> = (immune.chain(absorbs))
             .chain(content.born_resist(c).into_iter().map(|(kind, percent)| {
                 let name = damage_link(content, kind);
                 match percent {

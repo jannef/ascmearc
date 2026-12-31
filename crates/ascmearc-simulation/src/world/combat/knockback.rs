@@ -151,7 +151,7 @@ impl World {
         );
         let rolled: i32 = (0..cells).map(|_| dice.roll(&mut rng).max(0)).sum();
         let amount = if critical { 2 * rolled } else { rolled };
-        let amount = self.resisted(target, Damage { amount, kind });
+        let amount = self.taken_or_absorbed(target, Damage { amount, kind }, events);
         // A creature's is told by the events (`perceive_events`).
         let tells = by == self.state.player;
         let seen = !tells || self.sees_doer(target, at);
@@ -165,7 +165,12 @@ impl World {
             return;
         }
         let mut made = Vec::new();
-        let died = self.hurt(target, amount, Harm::Actor(by), &mut made);
+        let died = self.hurt_by(
+            target,
+            &Blow::plain(amount, kind),
+            Harm::Actor(by),
+            &mut made,
+        );
         if died && seen && tells {
             let dies = self.content.creature(type_id).dies_arg();
             self.say(death_message(&end, dies));

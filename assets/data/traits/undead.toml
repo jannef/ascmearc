@@ -1,3 +1,4 @@
 [[trait]]
 id = "undead"
 implies = ["lifeless", "unholy"]
+absorbs = ["necrotic"]

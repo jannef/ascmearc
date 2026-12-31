@@ -50,6 +50,7 @@ fn hit(damage: i32, critical: bool) -> Blow {
         strike: Strike::Hit { critical },
         damage,
         kind: None,
+        ..Blow::missed(None)
     }
 }
 

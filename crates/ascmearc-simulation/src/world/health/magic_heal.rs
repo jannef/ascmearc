@@ -7,8 +7,11 @@
 //! The Phoenix's rising cures the same way ([`World::cure_by_magic`], `stars.rs`), and a
 //! priest's prayer for wounds ends Bleeding itself (`pray.rs`).
 //!
-//! Healing magic wounds one who is inside out ([`World::healing_wounds`]): it takes the hit
-//! points it would have given, and cures nothing.
+//! Healing magic wounds the undead, as fire (`heal_harm.rs`), and one who is inside out
+//! ([`World::healing_wounds`]): it takes the hit points it would have given, and cures nothing.
+//!
+//! What harm heals ([`World::absorbed`]: necrotic harm, the undead) is no healing magic: it gives
+//! back hit points and no more.
 //!
 //! Mundane healing is not magic and stays as it was: the Heal skill's bandaging, resting and
 //! natural healing, a creature's own regeneration, Vigour, and what
@@ -19,7 +22,9 @@
 //! longer bleeding.").
 
 use crate::action::Event;
-use crate::content::StatusId;
+use crate::combat::Blow;
+use crate::content::{StatusId, Trait};
+use crate::damage::Damage;
 use crate::lang::Msg;
 use crate::msg;
 use crate::status::MAGICAL_HEALING;
@@ -27,12 +32,13 @@ use crate::world::combat::fight::Harm;
 use crate::world::{ActorId, World};
 
 impl World {
-    /// Actor `id` is healed by magic: `back` hit points, never past its maximum nor fewer than it
-    /// has, then [`World::cure_by_magic`]; nothing if no magic touches it. Returns the hit
-    /// points it got back.
+    /// Actor `id` is healed by `by`'s magic (its own, or a place's: `id`): `back` hit points, never
+    /// past its maximum nor fewer than it has, then [`World::cure_by_magic`]; nothing if no magic
+    /// touches it. Returns the hit points it got back. What it does to one it wounds is said here,
+    /// and is an attack of the player's.
     pub(in crate::world) fn heal_by_magic(
         &mut self,
-        id: ActorId,
+        (by, id): (ActorId, ActorId),
         back: i32,
         events: &mut Vec<Event>,
     ) -> i32 {
@@ -40,28 +46,72 @@ impl World {
             return 0;
         }
         if self.healing_wounds(id) {
-            if id == self.state.player {
-                self.say(msg::health::HEALING_WOUNDS_YOU);
+            let (blow, of) = match self.has_trait(id, Trait::Undead) {
+                true => {
+                    let sears = Damage::new(back, self.content.damage_type_id("fire"));
+                    let of = if by == id {
+                        Harm::Healing
+                    } else {
+                        Harm::Actor(by)
+                    };
+                    let harm = self.taken_or_absorbed(id, sears, events);
+                    (Blow::plain(harm, sears.kind), of)
+                }
+                false => (Blow::plain(back, None), Harm::Healing),
+            };
+            // One immune to fire takes nothing, and nothing is said.
+            if blow.damage > 0 {
+                if id == self.state.player {
+                    self.say(msg::health::HEALING_WOUNDS_YOU);
+                } else if let Some(who) = self.seen_phrase(&self.state.actors[&id]) {
+                    self.say(Msg::new(msg::health::HEALING_SEARS).role("who", who));
+                }
+                self.hurt_by(id, &blow, of, events);
             }
-            self.hurt(id, back.max(0), Harm::Healing, events);
+            if by == self.state.player {
+                self.provoke(id);
+            }
             return 0;
         }
+        let gained = self.healed(id, back);
+        self.cure_by_magic(id, events);
+        gained
+    }
+
+    /// Actor `id` gets `back` hit points back, never past its maximum nor fewer than it has.
+    /// Returns those it got.
+    fn healed(&mut self, id: ActorId, back: i32) -> i32 {
         let Some(actor) = self.state.actors.get_mut(&id) else {
             return 0;
         };
         let before = actor.hp;
         let max = actor.max_hp();
         actor.hp = actor.hp.saturating_add(back.max(0)).min(max).max(before);
-        let gained = actor.hp - before;
-        self.cure_by_magic(id, events);
-        gained
+        actor.hp - before
     }
 
-    /// Whether healing by magic wounds actor `id` (Inside out): who tells of a heal says nothing
-    /// of closing wounds then, and [`World::heal_by_magic`] tells what it does.
+    /// Harm that actor `id` absorbs gives it `back` hit points (`damage::Resistances::meets`),
+    /// told after the harm if it closes any wound the player sees.
+    pub(in crate::world) fn absorbed(&mut self, id: ActorId, back: i32, events: &mut Vec<Event>) {
+        if self.healed(id, back) <= 0 {
+            return;
+        }
+        let actor = &self.state.actors[&id];
+        let line = match self.seen_phrase(actor) {
+            _ if id == self.state.player => msg::health::WOUNDS_CLOSE_YOU.into(),
+            Some(who) => Msg::new(msg::health::WOUNDS_CLOSE).role("who", who),
+            None => return,
+        };
+        let at = actor.pos;
+        events.push(Event::Told { line, at });
+    }
+
+    /// Whether healing by magic wounds actor `id` (the undead, and Inside out): who tells of a heal
+    /// says nothing of closing wounds then, and [`World::heal_by_magic`] tells what it does.
     pub(in crate::world) fn healing_wounds(&self, id: ActorId) -> bool {
-        (self.state.actors.get(&id))
-            .is_some_and(|a| a.talent_mods(&self.content).vigour.mended_by.is_some())
+        (self.state.actors.get(&id)).is_some_and(|a| {
+            a.is(Trait::Undead) || a.talent_mods(&self.content).vigour.mended_by.is_some()
+        })
     }
 
     /// Every status of actor `id` that magical healing cures ends ([`MAGICAL_HEALING`]): the

@@ -4,7 +4,7 @@
 //! replays; the content checks.
 
 use crate::action::{MissileEnd, SpellShape};
-use crate::content::ZoneKind;
+use crate::content::{Stance, ZoneKind};
 use crate::test_support::{
     Scene, actor_at, carried, hp_lost, refuses, run, said as texts, scene, severity,
 };
@@ -230,14 +230,12 @@ fn a_zone_flask_lays_its_zone_by_the_thrower() {
 }
 
 #[test]
-fn a_potion_without_a_throw_table_spills_uselessly() {
-    let mut w = world("############\n#@..D......#\n############\n");
-    let dummy = actor_at(&w, 4, 1);
+fn a_potion_without_a_throw_table_spills_uselessly_on_an_empty_cell() {
+    let mut w = world("############\n#@.........#\n############\n");
     let healing = w.content.object_id("potion_of_healing").expect("healing");
     let out = run(&mut w, "throw:e:4,1");
     assert!(out[0].took_turn);
     assert_eq!(carried(&w, "potion_of_healing"), 0);
-    assert_eq!(hp_lost(&w, dummy), 0);
     assert!(!w.state.known_scrolls.contains(&healing), "nothing learned");
     assert!(texts(&w).contains(&"The potion shatters; the draught soaks away.".to_string()));
     assert!(
@@ -246,6 +244,94 @@ fn a_potion_without_a_throw_table_spills_uselessly() {
             .iter()
             .any(|e| matches!(e, Event::Spell { .. }))
     );
+}
+
+/// The potion of healing thrown at a creature of type `letter` (`D`, `s`) four cells off, five
+/// hundred hit points short of its maximum, an "ally", a "foe", or a bystander: the world, the
+/// creature, and the hit points it had before and has after.
+fn healed(letter: char, side: &str) -> (World, ActorId, i32, i32) {
+    let map = format!("############\n#@..{letter}......#\n############\n");
+    let bones = DUMMY.replacen("\"dummy\"", "\"bones\"\ntraits = [\"undead\"]", 1);
+    let mut w = (hall(&map).legend('s', "creature = \"bones\""))
+        .file("data/creatures/bones.toml", &bones)
+        .world();
+    let them = actor_at(&w, 4, 1);
+    let player = w.state.player;
+    if side == "foe" {
+        let outraged = w.content.factions().id("outraged");
+        (w.state.actors.get_mut(&them).expect("there").rare_mut()).faction_override = outraged;
+    }
+    if side == "ally" {
+        let ally = crate::world::Ally {
+            master: player,
+            order: Order::Follow,
+            source: AllySource::Summoned { spell: None },
+            retinue: false,
+            until: None,
+            rooted: false,
+        };
+        let content = w.content.clone();
+        w.state.actors.set_ally(&content, them, Some(ally));
+    }
+    let hp = w.state.actors[&them].max_hp() - 500;
+    w.state.actors.get_mut(&them).expect("there").hp = hp;
+    run(&mut w, "throw:e:4,1");
+    assert_eq!(carried(&w, "potion_of_healing"), 0);
+    let after = w.state.actors[&them].hp;
+    (w, them, hp, after)
+}
+
+#[test]
+fn a_thrown_healing_potion_heals_whoever_it_breaks_on_and_angers_no_one() {
+    for side in ["ally", "bystander", "foe"] {
+        let (w, them, before, after) = healed('D', side);
+        assert!(
+            (2..=16).contains(&(after - before)),
+            "2d8 back: {before}, {after}"
+        );
+        assert_eq!(w.state.actors[&them].master().is_some(), side == "ally");
+        let hostile = w.stance(w.state.player, them) == Stance::Hostile;
+        assert_eq!(hostile, side == "foe", "{side}");
+        let healing = w.content.object_id("potion_of_healing").expect("healing");
+        assert!(w.state.known_scrolls.contains(&healing), "seen to work");
+        let said = texts(&w);
+        assert!(
+            said.contains(&"The potion shatters.".to_string()),
+            "{said:?}"
+        );
+        assert!(
+            said.contains(&"It was a potion of healing.".to_string()),
+            "{said:?}"
+        );
+    }
+}
+
+#[test]
+fn a_thrown_healing_potion_sears_an_undead_and_is_an_attack_on_it() {
+    let (w, them, before, after) = healed('s', "bystander");
+    assert!(
+        (2..=16).contains(&(before - after)),
+        "2d8 of fire: {before}, {after}"
+    );
+    assert_eq!(w.stance(w.state.player, them), Stance::Hostile);
+    let healing = w.content.object_id("potion_of_healing").expect("healing");
+    assert!(w.state.known_scrolls.contains(&healing), "seen to work");
+}
+
+#[test]
+fn a_healing_draught_that_sears_cures_nothing() {
+    let dice = "1d2".parse().expect("dice");
+    let cures = ["antidote".to_owned()];
+    for (letter, left) in [('s', Some(2)), ('D', None)] {
+        let (mut w, them, ..) = healed(letter, "bystander");
+        let poisoned = w.content.status_id("poisoned").expect("poisoned");
+        let content = w.content.clone();
+        let def = content.status(poisoned);
+        (w.edit_actor(them).expect("there").effects).add(poisoned, def, 2, None);
+        let by = w.state.player;
+        w.healing_draught((by, them), None, (&dice, &cures), &mut Vec::new());
+        assert_eq!(severity(&w, them, "poisoned"), left, "{letter}");
+    }
 }
 
 #[test]

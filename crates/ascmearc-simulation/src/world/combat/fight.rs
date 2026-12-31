@@ -17,7 +17,8 @@
 //! the physical kinds, and the target's resistances ([`World::resistances_of`]) take their
 //! share off each kind after it. A hit resisted to nothing ([`Strike::Resisted`]) does no harm
 //! ("Your torch does the salamander no harm."): the only hint of a creature's resistances.
-//! [`World::target_of`] gathers the three; [`World::resisted`] is for harm that is not a blow.
+//! [`World::target_of`] gathers the three; [`World::taken_or_absorbed`] is for harm that is no
+//! blow.
 //!
 //! Damage takes hit points; at 0 the target dies ([`Event::Died`]). A creature is removed from
 //! the world and drops what it carried on its cell; the player's run ends ([`Death`]): every
@@ -64,7 +65,7 @@ use crate::content::{
     Build, Content, CreatureDef, CreatureId, DamageTypeId, ObjectDef, ObjectId, SpellData,
     StatusId, Trait, TrapId, WeaponSkillId,
 };
-use crate::damage::{self, Damage, Protection, Resistances};
+use crate::damage::{Damage, Protection, Resistances};
 use crate::dice::Dice;
 use crate::lang::{Arg, Modifier, Msg, Phrase, Word};
 use crate::msg;
@@ -223,8 +224,8 @@ pub(in crate::world) enum Harm {
     Drowning,
     /// Fire on the ground (`world/levels/fire.rs`): no one killed, and no one earns anything.
     Fire,
-    /// Healing magic turned on the one it heals (Inside out): no one killed, and no one earns
-    /// anything.
+    /// Healing magic turned on the one it heals (Inside out, an undead's own): no one killed, and
+    /// no one earns anything.
     Healing,
     /// What never kills: it leaves the last hit point (the plunge into freezing water; a disease
     /// that does not kill; a protected miscast).
@@ -580,9 +581,12 @@ pub(in crate::world) fn attack_message(
             msg::combat::HIT
         })
         .role("verb", hit.clone()),
+        Strike::Absorbed if both_seen => struck(msg::combat::ABSORBS),
         Strike::Soaked if both_seen => off(guard.soak.as_ref(), word("armour")),
         Strike::Resisted if both_seen => struck(msg::combat::DOES_NO_HARM),
-        Strike::Soaked | Strike::Resisted => ends(msg::combat::HIT_NO_HARM).role("verb", hit),
+        Strike::Soaked | Strike::Resisted | Strike::Absorbed => {
+            ends(msg::combat::HIT_NO_HARM).role("verb", hit)
+        }
         Strike::Missed { by } => match by.filter(|_| both_seen) {
             None => ends(msg::combat::MISSES),
             Some(Category::Dexterity | Category::Dodge) => struck(msg::combat::DODGES),
@@ -710,11 +714,17 @@ impl World {
     }
 
     /// What actor `id` takes of `damage` that is no blow (a blast, a bolt, a fall, the plunge
-    /// into freezing water): the amount less what it resists of the kind
-    /// ([`damage::resist`]); untyped harm in full.
-    pub(crate) fn resisted(&self, id: ActorId, damage: Damage) -> i32 {
-        let percent = self.resistances_of(id).get(damage.kind);
-        damage::resist(damage.amount, percent)
+    /// into freezing water): the amount less what it resists of the kind, untyped harm in full.
+    /// What it absorbs instead heals it here and now ([`World::absorbed`]).
+    pub(crate) fn taken_or_absorbed(
+        &mut self,
+        id: ActorId,
+        damage: Damage,
+        events: &mut Vec<Event>,
+    ) -> i32 {
+        let met = self.resistances_of(id).meets(damage);
+        self.absorbed(id, met.heals, events);
+        met.harm
     }
 
     /// A missile `with` loosed by `attacker` reaches actor `target`, attacking it with `profile`

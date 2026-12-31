@@ -479,7 +479,7 @@ impl World {
                 self.say(Msg::new(line).role("who", who));
             }
         }
-        self.heal_by_magic(target, back, events);
+        self.heal_by_magic((cast.by, target), back, events);
     }
 
     /// What cleanse `def` would end of the player's: the statuses it cures, and with `diseases`

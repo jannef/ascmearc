@@ -160,6 +160,11 @@ fn known(view: &PerceptionView<'_>, p: Pos) -> Option<String> {
     let content = view.content();
     let actor = view.actor_at(p)?;
     let known = view.known_resistances(actor);
+    let kinds = |word| -> Vec<Arg> {
+        (known.iter().filter(|(_, w)| *w == word))
+            .map(|(k, _)| Phrase::id(format!("damage_type:{}", content.damage_type(*k).id)).into())
+            .collect()
+    };
     let parts: Vec<Arg> = [
         (ResistanceWord::Immune, T::IMMUNE_TO),
         (ResistanceWord::Resistant, T::RESISTANT_TO),
@@ -167,24 +172,29 @@ fn known(view: &PerceptionView<'_>, p: Pos) -> Option<String> {
     ]
     .into_iter()
     .filter_map(|(word, text)| {
-        let kinds: Vec<Arg> = (known.iter())
-            .filter(|(_, w)| *w == word)
-            .map(|(k, _)| Phrase::id(format!("damage_type:{}", content.damage_type(*k).id)).into())
-            .collect();
+        let kinds = kinds(word);
         (!kinds.is_empty()).then(|| clause(text, [("kinds", Arg::List(kinds))]))
     })
     .collect();
-    if parts.is_empty() {
-        return None;
-    }
+    let absorbs = kinds(ResistanceWord::Absorbs);
+    let text = match (parts.is_empty(), absorbs.is_empty()) {
+        (true, true) => return None,
+        (false, true) => T::KNOWN,
+        (true, false) => T::KNOWN_ABSORBS,
+        (false, false) => T::KNOWN_ABSORBS_TOO,
+    };
     let who = match proper_name(content, actor) {
         Some(proper) => proper,
         None if actor.ally => made_of(content, actor, kind(content, actor)).owned_by(you()),
         None => made_of(content, actor, kind(content, actor)),
     };
     Some(ui_with(
-        T::KNOWN,
-        &[("who", who.into()), ("parts", Arg::List(parts))],
+        text,
+        &[
+            ("who", who.into()),
+            ("parts", Arg::List(parts)),
+            ("kinds", Arg::List(absorbs)),
+        ],
     ))
 }
 
@@ -1055,8 +1065,8 @@ mod tests {
         assert_eq!(
             known(&view, Pos::new(1, 1)).as_deref(),
             Some(
-                "You know the skeleton is immune to poison and necrotic, resistant to piercing, \
-                 and vulnerable to bludgeoning."
+                "You know the skeleton is immune to poison, resistant to piercing, and vulnerable \
+                 to bludgeoning, and absorbs necrotic harm."
             )
         );
         assert_eq!(known(&view, Pos::new(5, 1)), None, "above their Knowledge");

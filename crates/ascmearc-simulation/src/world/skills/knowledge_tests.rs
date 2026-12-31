@@ -281,7 +281,7 @@ fn knowledge_above_a_creatures_level_tells_what_it_resists_and_at_it_nothing() {
     assert!(told.contains(&("piercing", "resistant")), "{told:?}");
     assert!(told.contains(&("bludgeoning", "vulnerable")), "{told:?}");
     assert!(told.contains(&("poison", "immune")), "{told:?}");
-    assert!(told.contains(&("necrotic", "immune")), "{told:?}");
+    assert!(told.contains(&("necrotic", "absorbs")), "{told:?}");
     assert_eq!(told.len(), 4, "{told:?}");
     // One that has risen above its type is told by its own level.
     let id = w.perception().actor_at(skeleton).expect("seen").id;

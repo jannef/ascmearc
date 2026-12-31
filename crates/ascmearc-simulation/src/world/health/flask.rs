@@ -26,12 +26,16 @@
 //! **What the player learns**: a flask whose breaking cell they see is said ("A sweet mist puffs
 //! from the shards.", its `words`) and its type learned ("It was a sleeping draught."); one they
 //! do not see is only heard ("You hear a crash of glass."; creatures hear it by the hearing
-//! rules), and nothing is learned. A potion without a `throw` table spills where it lands, uselessly: "The
-//! potion shatters; the draught soaks away." where seen, and nothing is learned.
+//! rules), and nothing is learned. A potion without a `throw` table spills where it lands,
+//! uselessly: "The potion shatters; the draught soaks away." where seen, and nothing is learned.
+//!
+//! **A healing potion** (one whose drink heals, [`Draught::Heal`]) is no flask, but does to the one
+//! it breaks on what it does drunk ([`World::healing_draught`]): friend or foe healed, an undead
+//! seared, which alone is an attack. Seen to work, its type is learned. On an empty cell it spills.
 
 use super::object_phrase;
 use crate::action::{AttackKind, Event, MissileEnd};
-use crate::content::{ObjectId, TrapNoise};
+use crate::content::{Draught, ObjectId, TrapNoise};
 use crate::geom::Pos;
 use crate::lang::{Arg, Msg};
 use crate::msg;
@@ -120,8 +124,23 @@ impl World {
             self.say(msg::health::CRASH_OF_GLASS);
         }
         let Some(flask) = &def.flask else {
+            let struck = self.state.actor_at(&level, center).map(|a| a.id);
+            let heals = match def.drink.as_ref().map(|d| &d.does) {
+                Some(Draught::Heal { dice, cures }) => struck.map(|id| (id, (dice, &cures[..]))),
+                _ => None,
+            };
             if seen {
-                self.say(msg::health::POTION_SHATTERS);
+                self.say(match heals {
+                    Some(_) => msg::health::POTION_BREAKS,
+                    None => msg::health::POTION_SHATTERS,
+                });
+            }
+            if let Some((id, draught)) = heals {
+                let own = id == self.state.player;
+                let who = self.seen_phrase(&self.state.actors[&id]).filter(|_| !own);
+                if self.healing_draught((by, id), who, draught, events) || own {
+                    self.learn_broken(object);
+                }
             }
             return;
         };
@@ -130,15 +149,20 @@ impl World {
                 let key = crate::content::data_line::flask_words(&def.id);
                 self.say(crate::lang::data_line(Arg::said(key)));
             }
-            if self.learn_scroll(object) {
-                let what = object_phrase(&content, object).count(1);
-                self.say(Msg::new(msg::health::IT_WAS).role("what", what));
-            }
+            self.learn_broken(object);
         }
         let cast = Cast::by_flask(by, &content, flask);
         self.spell_goes_off(&cast, (center, center), events);
         if by == self.state.player {
             self.died_undealt(Cause::Flask(object));
+        }
+    }
+
+    /// The player saw what the potion of kind `object` that broke does, and learns its type.
+    fn learn_broken(&mut self, object: ObjectId) {
+        if self.learn_scroll(object) {
+            let what = object_phrase(&self.content, object).count(1);
+            self.say(Msg::new(msg::health::IT_WAS).role("what", what));
         }
     }
 }

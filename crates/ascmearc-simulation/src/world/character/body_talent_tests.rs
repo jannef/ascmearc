@@ -113,15 +113,15 @@ fn the_breath_is_back_as_winded_wears_off() {
 fn poison_resistance_shortens_poison_and_spares_the_scores() {
     let strength = |w: &World| w.state.player().effective_stats().score(Stat::Strength);
     let player = |w: &World| w.state.player;
-    // Strong poison lowers Strength; poisoned once, it lasts its two minutes.
+    // Strong poison lowers Strength; poisoned once, it lasts half a minute.
     let mut w = world();
     run(&mut w, "afflict:poisoned*5");
     assert!(strength(&w) < 14);
     let mut w = world();
-    run(&mut w, "afflict:poisoned wait*11");
+    run(&mut w, "afflict:poisoned wait*4");
     assert!(
         suffers(&w, player(&w), "poisoned"),
-        "66 s in, still poisoned"
+        "24 s in, still poisoned"
     );
     // With the talent: not weakened, and it wears off twice as fast.
     let mut w = world();
@@ -130,7 +130,7 @@ fn poison_resistance_shortens_poison_and_spares_the_scores() {
     assert_eq!(strength(&w), 14);
     let mut w = world();
     take(&mut w, "poison_resistance");
-    run(&mut w, "afflict:poisoned wait*11");
+    run(&mut w, "afflict:poisoned wait*4");
     assert!(!suffers(&w, player(&w), "poisoned"));
 }
 
@@ -157,6 +157,7 @@ fn clotting_stanches_a_big_hit_and_bleeding_stops_sooner() {
         strike: Strike::Hit { critical: false },
         damage: w.state.player().max_hp() / 2,
         kind: content.damage_type_id("slashing"),
+        ..Blow::missed(None)
     };
     w.wounded(w.state.player, &blow, None, &mut Vec::new());
     assert!(!w.state.player().effects.has(status(&w, "bleeding")));
@@ -262,6 +263,7 @@ fn a_staggering_blow_staggers_on_a_confirmed_critical_in_melee() {
         strike: Strike::Hit { critical },
         damage: 1,
         kind: None,
+        ..Blow::missed(None)
     };
     w.after_blow(
         player,
