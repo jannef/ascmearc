@@ -18,8 +18,8 @@ const SEEDS: [u64; 3] = [1, 2, 3];
 /// The Wildlands' bridge: two squares side by side, the river running north to south through
 /// both, the road west to east over it.
 const BRIDGE: (&str, [Pos; 2]) = ("showcase", [Pos::new(62, 21), Pos::new(63, 21)]);
-/// The Ascmearc's ford over Blæcwæter: two squares side by side, the road west to east.
-const FORD: (&str, [Pos; 2]) = ("ascmearc", [Pos::new(85, 28), Pos::new(86, 28)]);
+/// The Ascmearc's ford over Rīn: two squares side by side, the road west to east.
+const FORD: (&str, [Pos; 2]) = ("ascmearc", [Pos::new(36, 47), Pos::new(37, 47)]);
 
 /// The drainage of `campaign`'s surface for `seed`.
 fn fall_of(campaign: &str, seed: u64) -> Arc<fall::Fall> {
@@ -707,5 +707,36 @@ fn a_watercourse_runs_from_a_river_on_into_a_river() {
         }
     }
     assert!(held > 0, "no watercourse in any campaign");
+    assert!(faults.is_empty(), "{faults:#?}");
+}
+
+/// A river whose arrows run off the map runs on out of the world, as one that comes in from the
+/// map's edge does: its course never stops short of the edge.
+#[test]
+fn a_river_that_leaves_the_map_runs_to_its_edge() {
+    let (mut faults, mut leaving) = (Vec::new(), 0);
+    for campaign in CONTENT.campaigns() {
+        let Some(map) = CONTENT.overworld_of(&campaign.id) else {
+            continue;
+        };
+        let pieces = |p: Pos| {
+            let origin = Pos::new(p.x * SQUARE.0, p.y * SQUARE.1);
+            course::Course::of(&CONTENT, map, SQUARE).near(origin, SQUARE, SQUARE.0)
+        };
+        let on_map = |(x, y): (i32, i32)| {
+            let square = Pos::new(x.div_euclid(SQUARE.0), y.div_euclid(SQUARE.1));
+            map.terrain.get(square).is_some()
+        };
+        for (p, flow) in &map.flow {
+            if map.terrain.get(p.step(flow.dir)).is_some() {
+                continue;
+            }
+            leaving += 1;
+            if !pieces(*p).iter().any(|s| on_map(s.from) && !on_map(s.to)) {
+                faults.push(format!("{}: {p}", campaign.id));
+            }
+        }
+    }
+    assert!(leaving > 0, "no river leaves a map");
     assert!(faults.is_empty(), "{faults:#?}");
 }

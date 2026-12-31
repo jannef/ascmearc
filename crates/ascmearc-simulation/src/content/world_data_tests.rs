@@ -86,7 +86,7 @@ fn a_world_level_121_columns_wide_is_refused() {
     let map = ".".repeat(121);
     let wide = format!("name = \"Wide\"\nkind = \"outdoor\"\nmap = '''\n{map}\n'''\n");
     let err = edited(
-        |t| format!("{t}\n[[surface]]\nlevel = \"wide\"\nchunk = [60, 30]\n"),
+        |t| format!("{t}\n[[surface]]\nlevel = \"wide\"\nchunk = [30, 60]\n"),
         &[("campaigns/ascmearc/levels/wide.toml", &wide)],
     )
     .expect_err("a level wider than a chunk");
@@ -96,20 +96,20 @@ fn a_world_level_121_columns_wide_is_refused() {
 #[test]
 fn two_levels_placed_in_one_chunk_are_refused() {
     // Holtwīc moved into Cēaptūn's square.
-    let err = edited(|t| t.replace("chunk = [18, 17]", "chunk = [18, 28]"), &[])
+    let err = edited(|t| t.replace("chunk = [12, 24]", "chunk = [22, 10]"), &[])
         .expect_err("two levels in one chunk");
     assert!(
-        err.contains("chunk (18, 28) holds `ceaptun` already"),
+        err.contains("chunk (22, 10) holds `ceaptun` already"),
         "{err}"
     );
 }
 
 #[test]
 fn a_level_placed_away_from_its_location_is_refused() {
-    let err = edited(|t| t.replace("chunk = [18, 17]", "chunk = [60, 30]"), &[])
+    let err = edited(|t| t.replace("chunk = [12, 24]", "chunk = [30, 60]"), &[])
         .expect_err("Holtwīc away from its square");
     assert!(err.contains("`holtwic`"), "{err}");
-    assert!(err.contains("(18, 17)"), "{err}");
+    assert!(err.contains("(12, 24)"), "{err}");
 }
 
 #[test]
@@ -142,14 +142,14 @@ fn nothing_is_beyond_the_map() {
 
 const HOLTWIC: &str = "campaigns/ascmearc/levels/holtwic.toml";
 
-/// Holtwīc's level file with `edit` made to its map's last row (its south edge).
-fn holtwic_south_edge(edit: impl FnOnce(&mut Vec<char>)) -> String {
+/// Holtwīc's level file with `edit` made to its map's first row (its north edge).
+fn holtwic_north_edge(edit: impl FnOnce(&mut Vec<char>)) -> String {
     let text = ContentFiles::builtin()
         .get(HOLTWIC)
         .expect(HOLTWIC)
         .to_string();
-    let end = text.find("\n'''").expect("the map's end");
-    let start = text[..end].rfind('\n').expect("the last row") + 1;
+    let start = text.find("map = '''\n").expect("the map") + "map = '''\n".len();
+    let end = start + text[start..].find('\n').expect("the first row");
     let mut row: Vec<char> = text[start..end].chars().collect();
     edit(&mut row);
     let row: String = row.into_iter().collect();
@@ -158,8 +158,8 @@ fn holtwic_south_edge(edit: impl FnOnce(&mut Vec<char>)) -> String {
 
 #[test]
 fn a_placed_level_on_a_road_square_with_no_road_end_is_refused() {
-    // Holtwīc's square has a road to the south; its south edge loses its road.
-    let level = holtwic_south_edge(|row| {
+    // Holtwīc's square has a road to the north; its north edge loses its road.
+    let level = holtwic_north_edge(|row| {
         for c in row.iter_mut().filter(|c| **c == ',') {
             *c = '.';
         }
@@ -171,7 +171,7 @@ fn a_placed_level_on_a_road_square_with_no_road_end_is_refused() {
 
 #[test]
 fn a_run_of_three_dirt_road_cells_on_a_placed_maps_edge_is_refused() {
-    let level = holtwic_south_edge(|row| row[29..32].fill(','));
+    let level = holtwic_north_edge(|row| row[39..42].fill(','));
     let err = edited(|t| t.to_string(), &[(HOLTWIC, &level)]).expect_err("a three-cell run");
     assert!(err.contains("`holtwic`"), "{err}");
     assert!(err.contains("3 cells of `dirt_road`"), "{err}");
@@ -183,7 +183,7 @@ fn a_placed_level_without_eight_cells_of_land_round_it_is_refused() {
     let map = ".".repeat(105);
     let wide = format!("name = \"Wide\"\nkind = \"outdoor\"\nmap = '''\n{map}\n'''\n");
     let err = edited(
-        |t| format!("{t}\n[[surface]]\nlevel = \"wide\"\nchunk = [60, 30]\n"),
+        |t| format!("{t}\n[[surface]]\nlevel = \"wide\"\nchunk = [30, 60]\n"),
         &[("campaigns/ascmearc/levels/wide.toml", &wide)],
     )
     .expect_err("a level with too little land round it");
@@ -193,23 +193,25 @@ fn a_placed_level_without_eight_cells_of_land_round_it_is_refused() {
 
 #[test]
 fn a_placed_level_with_water_on_its_edge_is_refused() {
-    // Water off Holtwīc's south edge: the land beyond knows nothing of it.
-    let level = holtwic_south_edge(|row| row[5] = '~');
+    // Water off Holtwīc's north edge: the land beyond knows nothing of it.
+    let level = holtwic_north_edge(|row| row[5] = '~');
     let err = edited(|t| t.to_string(), &[(HOLTWIC, &level)]).expect_err("water on the edge");
     assert!(err.contains("`holtwic`"), "{err}");
     assert!(err.contains("water"), "{err}");
-    assert!(err.contains("(5, 25)"), "{err}");
+    assert!(err.contains("(5, 0)"), "{err}");
 }
 
 #[test]
 fn a_placed_levels_watercourse_with_no_way_in_is_refused() {
-    // Cēaptūn's race no longer runs in across its north edge: it would rise from nothing.
+    // Cēaptūn's race no longer runs in across its south edge: it would rise from nothing.
     const CEAPTUN: &str = "campaigns/ascmearc/levels/ceaptun.toml";
     let text = ContentFiles::builtin()
         .get(CEAPTUN)
         .expect(CEAPTUN)
         .to_string();
-    let level = text.replacen("↓↓TT\n", "TTTT\n", 1);
+    let race = "↑↑TT\n";
+    let last = text.rfind(race).expect("the race on the last row");
+    let level = format!("{}TTTT\n{}", &text[..last], &text[last + race.len()..]);
     let err = edited(|t| t.to_string(), &[(CEAPTUN, &level)]).expect_err("a race with no way in");
     assert!(err.contains("`ceaptun`"), "{err}");
     assert!(err.contains("0 cells in and 2 out"), "{err}");
@@ -217,10 +219,10 @@ fn a_placed_levels_watercourse_with_no_way_in_is_refused() {
 
 #[test]
 fn a_placed_levels_watercourse_in_and_out_on_one_side_is_refused() {
-    // Running water into and out of Holtwīc across its south edge: the fall could feed neither.
+    // Running water into and out of Holtwīc across its north edge: the fall could feed neither.
     let legend = "[legend]\n\"↑\" = { terrain = \"running_water\", flow = \"N\" }\n\
                   \"↓\" = { terrain = \"running_water\", flow = \"S\" }\n";
-    let level = holtwic_south_edge(|row| {
+    let level = holtwic_north_edge(|row| {
         row[3] = '↑';
         row[8] = '↓';
     })
@@ -253,7 +255,7 @@ fn house(w: usize) -> String {
 #[test]
 fn outskirts_not_beside_their_town_are_refused() {
     let path = "campaigns/ascmearc/vaults/house.toml";
-    let err = edited(outskirts([18, 25], "house"), &[(path, &house(8))])
+    let err = edited(outskirts([22, 7], "house"), &[(path, &house(8))])
         .expect_err("outskirts three squares off");
     assert!(err.contains("not beside"), "{err}");
 }
@@ -261,7 +263,7 @@ fn outskirts_not_beside_their_town_are_refused() {
 #[test]
 fn an_outskirts_house_too_wide_for_its_square_is_refused() {
     let path = "campaigns/ascmearc/vaults/house.toml";
-    let err = edited(outskirts([17, 27], "house"), &[(path, &house(110))])
+    let err = edited(outskirts([21, 9], "house"), &[(path, &house(110))])
         .expect_err("a house as wide as the square");
     assert!(err.contains("does not fit"), "{err}");
 }

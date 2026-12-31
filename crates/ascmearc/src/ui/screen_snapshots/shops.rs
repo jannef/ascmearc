@@ -126,8 +126,8 @@ cases! {
     pass_exit_dialog: Case {
         name: "pass-exit-dialog",
         scenario: "ascmearc",
-        actions: "descend goto:1441,3437",
-        keys: Some("Left"),
+        actions: "descend goto:2696,481",
+        keys: Some("Up"),
         ..BASE
     },
     // The same, asked in the words of why the character came: a priest sent by her
@@ -137,8 +137,8 @@ cases! {
         scenario: "ascmearc",
         seed: Some(1),
         character: Some("human,priest"),
-        actions: "descend goto:1441,3437",
-        keys: Some("Left"),
+        actions: "descend goto:2696,481",
+        keys: Some("Up"),
         ..BASE
     },
     pass_exit_dialog_debt: Case {
@@ -146,8 +146,8 @@ cases! {
         scenario: "ascmearc",
         seed: Some(1),
         character: Some("human,thief"),
-        actions: "descend goto:1441,3437",
-        keys: Some("Left"),
+        actions: "descend goto:2696,481",
+        keys: Some("Up"),
         ..BASE
     },
     // The end screen of a victory, with its epilogue and its coda.

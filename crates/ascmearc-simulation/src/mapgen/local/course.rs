@@ -10,7 +10,8 @@
 //! squares; the course is the lines from each node to the node its squares run down to, the nodes
 //! smoothed [`SMOOTH`] times along those lines (each the mean of itself and the nodes it is
 //! joined to), so the line turns gently where the map's squares step. A course with nowhere to
-//! run on ends in the lake it runs into (a line to the lake square's middle), and one that rises
+//! run on ends in the lake it runs into (a line to the lake square's middle) or runs off the map's
+//! edge, and one that rises
 //! nowhere upstream comes out of the mountain or the map's edge behind it, or the lake it leaves.
 //!
 //! Where two rivers meet, the tributary's last cross-section runs down into the river's, so the
@@ -236,11 +237,11 @@ impl Course {
                 held: (true, true),
             }));
         }
-        // The ends: into the lake it runs into; out of the lake, the mountain, or the map's
-        // edge behind it.
+        // The ends: into the lake it runs into, or off the map; out of the lake, the mountain, or
+        // the map's edge behind it.
         let lake = |p: Pos| fill(p) == Some(Fill::Water);
-        let source =
-            |p: Pos| lake(p) || map.terrain.get(p).is_none() || fill(p) == Some(Fill::Rock);
+        let mouth = |p: Pos| lake(p) || map.terrain.get(p).is_none();
+        let source = |p: Pos| mouth(p) || fill(p) == Some(Fill::Rock);
         let sends: BTreeSet<usize> = links.iter().map(|(a, _)| *a).collect();
         let gets: BTreeSet<usize> = links.iter().map(|(_, b)| *b).collect();
         let mut ended = BTreeSet::new();
@@ -254,7 +255,7 @@ impl Course {
             let at = point(node[&s]);
             if !sends.contains(&s)
                 && !ended.contains(&s)
-                && let Some(q) = ahead(*p, (fx, fy), lake)
+                && let Some(q) = ahead(*p, (fx, fy), mouth)
             {
                 ended.insert(s);
                 segments.push(Segment {

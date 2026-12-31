@@ -175,7 +175,7 @@ fn a_square_of_every_kind_comes_back_alike_with_the_cache_or_without() {
 #[test]
 fn a_placed_levels_squares_come_back_alike_with_the_cache_or_without() {
     // Cēaptūn's square, and its outskirts north of it.
-    for c in [Chunk::new(18, 28), Chunk::new(18, 27)] {
+    for c in [Chunk::new(22, 10), Chunk::new(22, 9)] {
         let mut w = world("ascmearc");
         stand_at(&mut w, Pos::new(c.x, c.y));
         run(&mut w, "descend");

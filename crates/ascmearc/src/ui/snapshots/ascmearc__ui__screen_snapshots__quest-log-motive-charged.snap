@@ -2,8 +2,8 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- The pass opens on the Ascmearc. Far to the east, Fyrbeorg smokes. Somewhere in the south-east the
- last duke keeps his ring.
+ The pass opens on the Ascmearc. Far to the south, Fyrbeorg smokes. Somewhere beyond it the last
+ duke keeps his ring.
 
 
 
@@ -17,7 +17,7 @@ expression: shown
 │ > Why you came                                                                                  │
 │                                                                                                 │
 │ Take the ducal ring out over Beorggeat to the one who paid for it. The duke's seat stands in    │
-│ the south-east of the march.                                                                    │
+│ the south of the march.                                                                         │
 │ You have not found the ring.                                                                    │
 │                                                                                                 │
 │ ↑↓ choose   q or Esc close                                                                      │

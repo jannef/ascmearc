@@ -230,10 +230,13 @@ then.
   you on their way to market.
 - **Hlāwdūn**, the barrow downs: by day the vale's raiders and the barrows' spiders; at night and
   in twilight the barrows' dead, and whatever walks out of Cealdhlāw.
-- **The deep woods** and **Ascdūn**: once you know where
-  [Wulfeshol or Fyrdelf](overworld.md#hidden-locations) lies, what lives there comes out too.
+- **The deep woods**, Dēopholt, Deorcholt, and Lindwudu, and the ash hills of **Ascdūn**: once you
+  know where [Wulfeshol or Fyrdelf](overworld.md#hidden-locations) lies, what lives there comes out
+  too.
 - **Micelfenn**, the great fen: leeches and frogs, and the drowned at night. While Sister Hild's
   errand to the fen minster is under way, the cult walks the fen, and you meet more there.
+- **The far south**, from the shores of Grægsæ up to Rīn's source: wargs, orcs, and ogres by day,
+  and hill trolls at night and in twilight. Nothing weak walks there but the deer.
 - While the [Gilde](guild.md#the-wanted) wants Black Wystan, his archers watch the roads of the
   vale and the downs.
 - A month into your stay, the orcs come down into Burnadenu, a warg with them.

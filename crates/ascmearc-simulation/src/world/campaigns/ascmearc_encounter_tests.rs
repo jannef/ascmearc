@@ -10,10 +10,10 @@ use crate::test_support::{quests, replays_and_saves, run as act, scene, stand_an
 use crate::world::*;
 use std::sync::LazyLock;
 
-/// The road one cell east of Cēaptūn, in Cēapdenu: seven steps east of the pass.
-const ROAD: Pos = Pos::new(19, 28);
+/// The road one cell east of Cēaptūn, in Cēapdenu.
+const ROAD: Pos = Pos::new(23, 10);
 /// The dev action that sets the player down there: nobody is met on the way.
-const TO_ROAD: &str = "goto:19,28";
+const TO_ROAD: &str = "goto:23,10";
 
 /// Built-in content with nobody hungering.
 static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| scene("").without_hunger().content());
@@ -249,7 +249,7 @@ fn the_pedlar_hailed_talks_and_tells_the_ways() {
     );
     let overworld = &w.state.levels["ascmearc"];
     assert!(
-        overworld.terrain.remembered(Pos::new(87, 28)).is_some(),
+        overworld.terrain.remembered(Pos::new(39, 34)).is_some(),
         "the ford"
     );
 }
@@ -345,7 +345,7 @@ fn another_criminal_wanted_no_archers_watch_the_roads() {
 /// On the fen, with Sister Hild's errand to the minster under way or not.
 fn on_the_fen(errand: bool) -> World {
     let mut w = on_the_road();
-    stand_and_look(&mut w, Pos::new(70, 46));
+    stand_and_look(&mut w, Pos::new(33, 59));
     let json = if errand {
         r#"{"records": {"fen_minster": {"stage": "active", "completed": 0}}}"#
     } else {

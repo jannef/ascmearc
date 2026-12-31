@@ -5,9 +5,9 @@
 [errand]
 carries = "unique:ducal_ring"
 objective = "Find the ducal ring of Ascmearc, which the last duke keeps, and carry it out over Beorggeat."
-where = "The duke's seat stands in the south-east of the march."
+where = "The duke's seat stands in the south of the march."
 seeking = "You have not found the ring."
-bearing = "You carry the ring. Beorggeat lies open to the west."
+bearing = "You carry the ring. Beorggeat lies open to the north."
 
 # The objective in the words of the story's motive (data/background/09-errand.toml), in place of
 # `objective`.

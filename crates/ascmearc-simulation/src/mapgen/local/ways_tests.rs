@@ -1,21 +1,22 @@
 //! Which sides keep a way out, and the corner rule.
 
+use super::tests::redrawn;
 use super::*;
-use crate::content::local_area_id;
+use crate::content::{Content, local_area_id};
 use crate::test_support::{CONTENT, open_ground, walked};
 
 const STRAIGHT: [Dir; 4] = [Dir::N, Dir::E, Dir::S, Dir::W];
 const CORNERS: [Dir; 4] = [Dir::NE, Dir::SE, Dir::SW, Dir::NW];
 
-fn area(campaign: &str, seed: u64, cell: Pos) -> LevelTemplate {
-    crate::mapgen::generate(&CONTENT, (campaign, seed), &local_area_id(cell), None)
+fn area(content: &Content, campaign: &str, seed: u64, cell: Pos) -> LevelTemplate {
+    crate::mapgen::generate(content, (campaign, seed), &local_area_id(cell), None)
         .unwrap_or_else(|e| panic!("{campaign} {cell} seed {seed}: {e}"))
 }
 
 /// Whether overworld cell `p` of `campaign` can be walked onto.
-fn walkable_cell(campaign: &str, p: Pos) -> bool {
-    let map = CONTENT.overworld_of(campaign).expect("an overworld");
-    (map.terrain.get(p)).is_some_and(|t| CONTENT.terrain(*t).walkable)
+fn walkable_cell(content: &Content, campaign: &str, p: Pos) -> bool {
+    let map = content.overworld_of(campaign).expect("an overworld");
+    (map.terrain.get(p)).is_some_and(|t| content.terrain(*t).walkable)
 }
 
 /// Whether way `port` lies within the quarter of its side at corner `corner`'s end.
@@ -34,15 +35,34 @@ fn at_corner_end(port: &Port, corner: Dir) -> bool {
     }
 }
 
-/// The four land cells of the Ascmearc's map reached only diagonally (the design names them): each
-/// keeps a way at the end of a side towards every walkable corner, and the player arriving from
-/// that corner lands on a rim cell joined to the rest.
+/// Rock cells of the Ascmearc's map that touch land at a corner alone, a few of them, far apart.
+fn corner_cells() -> Vec<Pos> {
+    let map = CONTENT.overworld_of("ascmearc").expect("an overworld");
+    let open = |p: Pos| walkable_cell(&CONTENT, "ascmearc", p);
+    let mut found: Vec<Pos> = Vec::new();
+    for (p, t) in map.terrain.iter() {
+        if CONTENT.terrain(*t).id == "mountains"
+            && !STRAIGHT.iter().any(|d| open(p.step(*d)))
+            && CORNERS.iter().any(|d| open(p.step(*d)))
+            && found.last().is_none_or(|last| p.y - last.y > 25)
+        {
+            found.push(p);
+        }
+    }
+    found
+}
+
+/// A land cell reached only diagonally keeps a way at the end of a side towards every walkable
+/// corner, and the player arriving from that corner lands on a rim cell joined to the rest.
 #[test]
 fn cells_reached_only_diagonally_keep_a_way_towards_their_corners() {
     let campaign = "ascmearc";
-    for (x, y) in [(26, 5), (82, 12), (108, 15), (10, 51)] {
-        let cell = Pos::new(x, y);
-        let walkable = |d: Dir| walkable_cell(campaign, cell.step(d));
+    let cells = corner_cells();
+    assert!(cells.len() >= 4, "{cells:?}");
+    let drawn: Vec<(Pos, char)> = cells.iter().map(|p| (*p, 'h')).collect();
+    let content = redrawn(&drawn).content();
+    for cell in cells {
+        let walkable = |d: Dir| walkable_cell(&content, campaign, cell.step(d));
         assert!(
             !STRAIGHT.into_iter().any(walkable),
             "{cell}: a straight way in"
@@ -50,7 +70,7 @@ fn cells_reached_only_diagonally_keep_a_way_towards_their_corners() {
         let corners: Vec<Dir> = CORNERS.into_iter().filter(|d| walkable(*d)).collect();
         assert!(!corners.is_empty(), "{cell}: no way in at all");
         for seed in 0..4 {
-            let routed = ports(&CONTENT, (campaign, seed), &local_area_id(cell));
+            let routed = ports(&content, (campaign, seed), &local_area_id(cell));
             for &corner in &corners {
                 let (dx, dy) = corner.delta();
                 let beside = [Dir::from_delta(dx, 0), Dir::from_delta(0, dy)];
@@ -61,7 +81,7 @@ fn cells_reached_only_diagonally_keep_a_way_towards_their_corners() {
                     "{cell} seed {seed}: no way towards {corner}: {routed:?}"
                 );
             }
-            let level = area(campaign, seed, cell);
+            let level = area(&content, campaign, seed, cell);
             let reach = walked(&level, level.player_start.expect("a start"), |p| {
                 open_ground(&level, p)
             });
@@ -81,7 +101,7 @@ fn cells_reached_only_diagonally_keep_a_way_towards_their_corners() {
 /// A square beside the map's rim has no port and no way out on that side; it still has one.
 #[test]
 fn the_maps_rim_has_no_way_out() {
-    let campaign = "ascmearc";
+    let campaign = "showcase";
     let map = CONTENT.overworld_of(campaign).expect("an overworld");
     let (w, h) = (map.terrain.width(), map.terrain.height());
     let on_rim: Vec<Pos> = (0..h)
@@ -102,7 +122,7 @@ fn the_maps_rim_has_no_way_out() {
                 "{cell}: a port off the map: {routed:?}"
             );
             assert!(routed.iter().any(|p| p.kind == PortKind::Way), "{cell}");
-            area(campaign, seed, cell);
+            area(&CONTENT, campaign, seed, cell);
         }
     }
 }
@@ -137,7 +157,7 @@ fn diagonal_roads_cross_at_the_corner_alike_in_every_square() {
                 continue;
             }
             crossed += 1;
-            let level = area(campaign, 1, cell);
+            let level = area(content, campaign, 1, cell);
             let walkable = |p: Pos| content.terrain(level.terrain[p]).walkable;
             for &corner in &setting.crossings {
                 for p in corner_cells(corner) {

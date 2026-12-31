@@ -1,7 +1,7 @@
 //! The Ascmearc's overworld: the campaign and its map, its
 //! regions, the start on Beorggeat (the way out, which ends the run) with its arrival line, the town five
-//! road cells east, the hidden entrances (nothing of them reaches perception before a reveal), the
-//! rivers crossed only at the bridge and the ford, the castle, and the endings and epilogues.
+//! road cells south, the hidden entrances (nothing of them reaches perception before a reveal), the
+//! rivers crossed only at the bridges and the fords, every place reached on foot and none crowding another, the castle, and the endings and epilogues.
 
 use crate::content::{LevelTemplate, SURFACE};
 use crate::dump::{self, Layer};
@@ -12,15 +12,15 @@ use crate::test_support::{
 use crate::weather::Weather;
 use crate::world::*;
 
-const PASS: Pos = Pos::new(12, 28);
-const TOWN: Pos = Pos::new(18, 28);
-const BARROW: Pos = Pos::new(34, 25);
+const PASS: Pos = Pos::new(22, 4);
+const TOWN: Pos = Pos::new(22, 10);
+const BARROW: Pos = Pos::new(41, 20);
 /// Lytelscræf, the starter cave: two cells from the pass, in sight of the start.
-const CAVE: Pos = Pos::new(14, 27);
-const FENNMYNSTER: Pos = Pos::new(70, 48);
-/// Heretogaburg, the last duke's seat: on its island in Grægsæ, the south-east corner.
-const CASTLE: Pos = Pos::new(113, 56);
-const FYRDELF: Pos = Pos::new(97, 21);
+const CAVE: Pos = Pos::new(21, 6);
+const FENNMYNSTER: Pos = Pos::new(33, 57);
+/// Heretogaburg, the last duke's seat: on its island in Grægsæ, far to the south.
+const CASTLE: Pos = Pos::new(35, 102);
+const FYRDELF: Pos = Pos::new(41, 80);
 
 fn overworld() -> &'static LevelTemplate {
     CONTENT
@@ -65,8 +65,8 @@ fn a_run_starts_on_beorggeat_with_its_arrival_line() {
     );
     assert_eq!(
         lines[1],
-        "The pass opens on the Ascmearc. Far to the east, Fyrbeorg smokes. Somewhere in the \
-         south-east the last duke keeps his ring."
+        "The pass opens on the Ascmearc. Far to the south, Fyrbeorg smokes. Somewhere beyond \
+         it the last duke keeps his ring."
     );
     let place = w.perception().place(PASS).expect("Beorggeat is named");
     assert_eq!(place.name, "Beorggeat");
@@ -89,24 +89,24 @@ fn beorggeat_leads_nowhere_but_out_of_the_march() {
         .collect();
     assert_eq!(
         open,
-        [PASS.step(Dir::E)],
-        "the only way on is the road east"
+        [PASS.step(Dir::S)],
+        "the only way on is the road south"
     );
     let mut w = quiet("ascmearc");
-    act(&mut w, "move:W move:NW move:SW");
+    act(&mut w, "move:N move:NW move:NE");
     // `<` on it is leaving (`depart`), never a level behind it: `ending_tests` below; `>` comes
     // down onto the pass on the walk (`walk_live_tests.rs`).
     assert_eq!(w.player_pos(), PASS);
 }
 
 #[test]
-fn the_town_lies_five_road_cells_east_of_the_pass() {
-    for x in PASS.x + 1..TOWN.x {
-        assert_eq!(terrain_at(Pos::new(x, PASS.y)), "road", "({x}, 28)");
+fn the_town_lies_five_road_cells_south_of_the_pass() {
+    for y in PASS.y + 1..TOWN.y {
+        assert_eq!(terrain_at(Pos::new(PASS.x, y)), "road", "row {y}");
     }
     assert_eq!(terrain_at(TOWN), "town");
     let mut w = quiet("ascmearc");
-    act(&mut w, "move:E*6");
+    act(&mut w, "move:S*6");
     assert_eq!(w.player_pos(), TOWN);
     // Said on arriving; the early snow slows the walk, so weather news may follow it.
     assert!(
@@ -165,16 +165,65 @@ fn every_way_in_leads_to_the_place_it_is_named_for() {
 }
 
 #[test]
-fn the_rivers_are_crossed_only_at_the_bridge_and_the_ford() {
+fn the_rivers_are_crossed_only_at_the_bridges_and_the_fords() {
     let walkable = (overworld().terrain.cells().iter())
         .filter(|t| CONTENT.terrain(**t).walkable)
         .count();
     assert_eq!(reached(PASS, &[]).len(), walkable, "all the land is one");
     let dry = reached(TOWN, &["bridge", "ford"]);
-    for beyond in [FENNMYNSTER, FYRDELF, Pos::new(62, 43), Pos::new(94, 28)] {
+    for beyond in [BARROW, FENNMYNSTER, FYRDELF, CASTLE] {
         assert!(!dry.contains(&beyond), "{beyond} lies over a river");
     }
-    assert!(dry.contains(&BARROW), "the barrow is on this side");
+    assert!(dry.contains(&PASS), "the pass is on this side");
+}
+
+/// Every place of the map: its name, its cell, and whether its entrance is hidden.
+fn places() -> Vec<(String, Pos)> {
+    let map = overworld();
+    let open = (map.stairs.iter()).map(|s| {
+        let name = s.name.as_ref().expect("a name");
+        (crate::messages::english_arg(&CONTENT, name, "bare"), s.pos)
+    });
+    let hidden = (map.hidden.iter()).map(|(p, h)| (h.name.clone(), *p));
+    open.chain(hidden).collect()
+}
+
+#[test]
+fn every_place_and_every_road_is_reached_on_foot_from_the_pass() {
+    let on_foot: BTreeSet<Pos> = reached(PASS, &[]).into_iter().collect();
+    let places = places();
+    assert!(places.len() > 20, "{} places", places.len());
+    for (name, at) in places {
+        assert!(on_foot.contains(&at), "{name} at {at}");
+    }
+    let ways = ["road", "bridge", "ford", "steading", "town", "village"];
+    for (at, _) in overworld().terrain.iter() {
+        if ways.contains(&terrain_at(at)) {
+            assert!(on_foot.contains(&at), "{} at {at}", terrain_at(at));
+        }
+    }
+}
+
+/// Six cells or more lie between any two places, so that each has land of its own; those that
+/// lie closer are meant to (the map's comment says which and why).
+#[test]
+fn no_place_crowds_another_but_those_meant_to() {
+    let meant = [
+        ("Beorggeat", "Lytelscræf"),
+        ("Cēaptūn", "Lytelscræf"),
+        ("Cēaptūn", "Līctūn"),
+        ("Fyrdelf", "Ūtgang"),
+    ];
+    let places = places();
+    for (i, (a, at)) in places.iter().enumerate() {
+        for (b, to) in &places[i + 1..] {
+            let pair = |(x, y): &(&str, &str)| (a == x && b == y) || (a == y && b == x);
+            if !meant.iter().any(pair) {
+                let apart = (at.x - to.x).abs().max((at.y - to.y).abs());
+                assert!(apart >= 6, "{a} at {at} and {b} at {to}: {apart} cells");
+            }
+        }
+    }
 }
 
 /// The start, the player two cells north of the hidden Fennmynster, which they see.
@@ -239,7 +288,7 @@ fn revealed_descending_on_it_enters_its_branchs_first_floor() {
 
 #[test]
 fn a_run_of_the_ascmearc_replays_and_saves() {
-    replays_and_saves(quiet("ascmearc"), "move:E*6 move:S*3 wait reveal:fyrdelf");
+    replays_and_saves(quiet("ascmearc"), "move:S*9 wait reveal:fyrdelf");
 }
 
 #[test]
@@ -372,7 +421,7 @@ fn with_the_ring_and_the_duke_slain_beorggeat_offers_over_beorggeat_first() {
 #[test]
 fn off_the_pass_no_ending_is_offered() {
     let mut w = quiet("ascmearc");
-    act(&mut w, "move:E");
+    act(&mut w, "move:S");
     assert!(w.ending_here().is_empty());
 }
 
@@ -525,7 +574,7 @@ fn the_epilogue_samples_read_as_written() {
             "the_ring_in_exile",
             [
                 "You went over Beorggeat by night with the ring under your shirt, and far behind \
-                 you, in a dark hall in the south-east, something knew it.",
+                 you, in a dark hall in the south, something knew it.",
                 "The duke's servants came for you at last, in a lowland inn, on a night of rain. \
                  You were not in your room. You never are.",
                 "There was nobody to tell when you came out of the march, so you told the road \

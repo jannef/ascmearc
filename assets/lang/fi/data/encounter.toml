@@ -157,6 +157,21 @@ name = { by = "slot.form", gen = "kulkukauppiaan", par = "kulkukauppiasta", else
 [ascmearc.road_villagers]
 name = { by = "slot.form", gen = "matkalla olevien kyläläisten", par = "matkalla olevia kyläläisiä", else = "joukko kyläläisiä matkalla", of = "80a81d" }
 
+[ascmearc.south_deer]
+name = { by = "slot.form", gen = "peuralauman", par = "peuralaumaa", else = "peuralauma", of = "776713" }
+
+[ascmearc.south_ogre]
+name = { by = "slot.form", gen = "isohisen", par = "isohista", else = "isohinen", of = "5a327d" }
+
+[ascmearc.south_orcs]
+name = { by = "slot.form", gen = "örkkien ryöstöjoukon", par = "örkkien ryöstöjoukkoa", else = "örkkien ryöstöjoukko", of = "9243ff" }
+
+[ascmearc.south_troll]
+name = { by = "slot.form", gen = "mäkipeikon", par = "mäkipeikkoa", else = "mäkipeikko", of = "db1d2c" }
+
+[ascmearc.south_wargs]
+name = { by = "slot.form", gen = "hukkalauman", par = "hukkalaumaa", else = "hukkalauma", of = "fadfe5" }
+
 [ascmearc.vale_badger]
 name = { by = "slot.form", gen = "mäyrän", par = "mäyrää", else = "mäyrä", of = "a6a7f2" }
 

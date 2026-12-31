@@ -1,7 +1,7 @@
 //! The walk live (`docs/design/continuous-world.md` §9.1, §9.2, §9.5, §9.6, §13 O17b): a run of
 //! the campaign comes down from its map onto `world:0`, where a step off a square is a step into
 //! the next with no edge to leave by; the squares crossed are marked on the map; a scenario may
-//! start on the walk at a place; the endings at the map's Beorggeat are met at the pass's west
+//! start on the walk at a place; the endings at the map's Beorggeat are met at the pass's north
 //! end; a map encounter opens on the walk; and a hand-made level's square is the level itself,
 //! come down onto from the map and climbed back up to from below.
 
@@ -32,34 +32,34 @@ fn walkable(w: &World, p: Pos) -> bool {
 }
 
 /// The Ascmearc's run come down from the map onto the walk in the square of the map's road one
-/// step east of Beorggeat.
+/// step south of Beorggeat.
 fn on_the_road() -> World {
     let mut w = world("ascmearc");
-    assert_eq!(turns(&mut w, "move:E descend"), [true, true]);
+    assert_eq!(turns(&mut w, "move:S descend"), [true, true]);
     w
 }
 
 #[test]
-fn a_step_east_off_a_square_lands_in_the_next_with_no_level_change() {
+fn a_step_south_off_a_square_lands_in_the_next_with_no_level_change() {
     let mut w = on_the_road();
     assert_eq!(w.state.current_level, SURFACE);
     let here = Chunk::of(w.player_pos());
-    // A walkable cell on the square's east rim with a walkable cell across the line.
-    let x = here.origin().x + CHUNK - 1;
-    let from = (here.origin().y..here.origin().y + CHUNK)
-        .map(|y| Pos::new(x, y))
-        .find(|&p| walkable(&w, p) && walkable(&w, p.step(Dir::E)))
-        .expect("a way east");
+    // A walkable cell on the square's south rim with a walkable cell across the line.
+    let y = here.origin().y + CHUNK - 1;
+    let from = (here.origin().x..here.origin().x + CHUNK)
+        .map(|x| Pos::new(x, y))
+        .find(|&p| walkable(&w, p) && walkable(&w, p.step(Dir::S)))
+        .expect("a way south");
     stand_at(&mut w, from);
-    let out = w.apply(&"move:E".parse().expect("action"));
+    let out = w.apply(&"move:S".parse().expect("action"));
     assert!(out.took_turn);
     assert!(
         !(out.events.iter()).any(|e| matches!(e, crate::action::Event::LevelChanged { .. })),
         "no level change"
     );
     assert_eq!(w.state.current_level, SURFACE);
-    assert_eq!(w.player_pos(), from.step(Dir::E));
-    assert_eq!(Chunk::of(w.player_pos()), Chunk::new(here.x + 1, here.y));
+    assert_eq!(w.player_pos(), from.step(Dir::S));
+    assert_eq!(Chunk::of(w.player_pos()), Chunk::new(here.x, here.y + 1));
 }
 
 #[test]
@@ -72,15 +72,15 @@ fn depart_at_the_pass_west_end_offers_beorggeats_endings() {
     assert_eq!(turns(&mut w, "descend"), [true]);
     assert_eq!(w.state.current_level, SURFACE);
     let pass = Chunk::new(p.x, p.y);
-    // The pass's west end: its way's cells beside the square's west rim, where it goes on out
+    // The pass's north end: its way's cells beside the square's north rim, where it goes on out
     // of the land as the way out (the rim's cells across, never walked).
     let o = pass.origin();
     let out = w.content.terrain_id("way_out").expect("the way out");
-    let mouth: Vec<Pos> = (o.y..o.y + CHUNK)
-        .map(|y| Pos::new(o.x + 1, y))
-        .filter(|&q| w.state.current().terrain.get(q.step(Dir::W)) == Some(&out))
+    let mouth: Vec<Pos> = (o.x..o.x + CHUNK)
+        .map(|x| Pos::new(x, o.y + 1))
+        .filter(|&q| w.state.current().terrain.get(q.step(Dir::N)) == Some(&out))
         .collect();
-    assert!(!mouth.is_empty(), "the pass goes out on its west rim");
+    assert!(!mouth.is_empty(), "the pass goes out on its north rim");
     assert!(mouth.iter().all(|&q| walkable(&w, q)));
     for q in mouth {
         stand_at(&mut w, q);
@@ -90,7 +90,7 @@ fn depart_at_the_pass_west_end_offers_beorggeats_endings() {
         let offered = w.perception().departure().map(|e| e.id.clone());
         assert_eq!(offered.as_ref(), on_the_map.first());
     }
-    // Inside the pass, off its west end, nothing is met.
+    // Inside the pass, off its north end, nothing is met.
     stand_at(&mut w, Pos::new(o.x + CHUNK / 2, o.y + CHUNK / 2));
     assert!(w.ending_here().is_empty());
 }
@@ -168,7 +168,7 @@ fn a_square_crossed_within_the_margin_is_marked_on_the_map() {
 #[test]
 fn an_ambush_met_on_the_map_opens_on_the_walk_in_its_square() {
     let mut w = world("ascmearc");
-    assert_eq!(turns(&mut w, "move:E move:E"), [true, true]);
+    assert_eq!(turns(&mut w, "move:S move:S"), [true, true]);
     let cell = w.player_pos();
     let entry = (w.view().encounter_tables())
         .flat_map(|t| &t.entries)

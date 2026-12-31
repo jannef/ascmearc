@@ -3,12 +3,25 @@ use crate::content::{Turn, Vault, local_area_id};
 use crate::grid::Grid;
 use crate::mapgen::shallows::laid;
 use crate::rng::parse_seed;
-use crate::test_support::{CONTENT, Memo, open_ground, scene, stamps, walked};
+use crate::test_support::{CONTENT, Memo, Scene, open_ground, scene, stamps, walked};
 use ascmearc_floors::search;
 use proptest::prelude::*;
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
 use std::sync::Arc;
+
+/// The built-in content with cells of the Ascmearc's map drawn anew, each as its legend's sign.
+pub(super) fn redrawn(cells: &[(Pos, char)]) -> Scene {
+    let map = "campaigns/ascmearc/levels/ascmearc.toml";
+    let text = include_str!("../../../../../assets/campaigns/ascmearc/levels/ascmearc.toml");
+    let head = text.find("map = '''\n").expect("a map") + "map = '''\n".len();
+    let mut rows: Vec<Vec<char>> = text[head..].lines().map(|l| l.chars().collect()).collect();
+    for (p, sign) in cells {
+        rows[p.y as usize][p.x as usize] = *sign;
+    }
+    let rows: Vec<String> = rows.into_iter().map(String::from_iter).collect();
+    scene("").file(map, &format!("{}{}\n", &text[..head], rows.join("\n")))
+}
 
 fn area(seed: u64, x: i32, y: i32) -> LevelTemplate {
     crate::mapgen::generate(

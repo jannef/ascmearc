@@ -3044,7 +3044,7 @@ mod tests {
 
     /// The Ascmearc's run at Beorggeat, where leaving is offered: on its map, the run's start, or
     /// on the walk at the pass's far end, reached by dev actions (`descend`, then `goto` along
-    /// the square's west side until leaving is offered).
+    /// the square's north side until leaving is offered).
     fn at_beorggeat(walk: bool) -> App {
         let content = CONTENT.clone();
         let mut world =
@@ -3052,9 +3052,9 @@ mod tests {
         if walk {
             world.apply(&Action::Descend);
             let o = ascmearc_simulation::chunk::Chunk::of(world.player_pos()).origin();
-            let ys = o.y..o.y + ascmearc_simulation::chunk::CHUNK;
+            let xs = o.x..o.x + ascmearc_simulation::chunk::CHUNK;
             let at =
-                (ys.flat_map(|y| [o.x, o.x + 1].map(|x| format!("goto:{x},{y}")))).find(|goto| {
+                (xs.flat_map(|x| [o.y, o.y + 1].map(|y| format!("goto:{x},{y}")))).find(|goto| {
                     let action = ascmearc_simulation::action::parse_actions(goto).expect("goto");
                     world.apply(&action[0]);
                     world.perception().departure().is_some()
@@ -3070,7 +3070,7 @@ mod tests {
     #[test]
     fn stepping_out_through_the_pass_asks_to_leave() {
         let mut app = at_beorggeat(true);
-        frame(&mut app, &[WEST]);
+        frame(&mut app, &[NORTH]);
         frame(&mut app, &[(KeyCode::KeyY, "y")]);
         assert_eq!(actions(&app), [Action::Depart]);
     }
@@ -3079,7 +3079,7 @@ mod tests {
     #[test]
     fn travelling_out_over_the_pass_on_the_map_asks_to_leave() {
         let mut app = at_beorggeat(false);
-        frame(&mut app, &[WEST]);
+        frame(&mut app, &[NORTH]);
         frame(&mut app, &[(KeyCode::KeyY, "y")]);
         assert_eq!(actions(&app), [Action::Depart]);
     }
@@ -3090,7 +3090,7 @@ mod tests {
         let mut app = at_beorggeat(true);
         app.then.push(apply_each);
         let before = app.game().world.time();
-        frame(&mut app, &[WEST]);
+        frame(&mut app, &[NORTH]);
         frame(&mut app, &[ESC]);
         assert!(names(&app).is_empty());
         assert!(actions(&app).is_empty());

@@ -54,7 +54,7 @@ fn check(what: &str, golden: [u64; 3], made: impl Fn(u64) -> Result<Terrain, Gen
 /// `local::generate_sized` makes it before its contents).
 #[test]
 fn a_square_s_terrain_is_unchanged() {
-    let id = local_area_id(Pos::new(50, 22));
+    let id = local_area_id(Pos::new(14, 41));
     assert!(
         CONTENT.local_area("ascmearc", &id).is_some(),
         "{id} is a square"
@@ -62,9 +62,9 @@ fn a_square_s_terrain_is_unchanged() {
     check(
         "the square",
         [
-            1386792982276067120,
-            225659514156684667,
-            11404159962489162037,
+            11482278630803150905,
+            13705983680861573319,
+            17842604636794157159,
         ],
         |seed| {
             let effort = &mut Effort::default();
@@ -153,7 +153,7 @@ fn a_deep_rock_chunk_s_terrain_is_unchanged() {
         ],
         |seed| {
             let lay = super::Lay::of_run(&CONTENT, "ascmearc", seed).expect("an overworld");
-            lay.terrain(&CONTENT, ("ascmearc", seed), "rock:98,21,10")
+            lay.terrain(&CONTENT, ("ascmearc", seed), "rock:42,80,10")
         },
     );
 }
@@ -173,31 +173,31 @@ fn a_bridge_square_s_terrain_is_unchanged() {
     );
 }
 
-/// A ford square: the Ascmearc's ford's west square (85, 28).
+/// A ford square: the Ascmearc's ford over Rīn's west square (36, 47).
 #[test]
 fn a_ford_square_s_terrain_is_unchanged() {
     check(
         "the ford",
         [
-            11528058840197840820,
-            7889406687509150384,
-            12149209031145551576,
+            10626234958275357624,
+            14650275537990115051,
+            11608404352549775188,
         ],
-        |seed| square("ascmearc", seed, "local:85,28"),
+        |seed| square("ascmearc", seed, "local:36,47"),
     );
 }
 
-/// The pass, Beorggeat (12, 28): rock with a way cut through it (`fill.rs`).
+/// The pass, Beorggeat (22, 4): rock with a way cut through it (`fill.rs`).
 #[test]
 fn the_pass_s_terrain_is_unchanged() {
     check(
         "the pass",
         [
-            5220803730335174643,
-            4510977880697551069,
-            13275020761531010981,
+            3041359538839691551,
+            12409137591976981833,
+            3055752370303724087,
         ],
-        |seed| square("ascmearc", seed, "local:12,28"),
+        |seed| square("ascmearc", seed, "local:22,4"),
     );
 }
 

@@ -194,8 +194,8 @@ fn waits_is_checked_at_load() {
 fn the_asking_replays_and_saves() {
     // Walk to her (the village replay's way), ask, and go on talking.
     let actions = format!(
-        "move:N*8 move:E*11 move:NE move:N*3 move:E*11 ask:SE:{HAND_IN} ask:SE:{HAND_IN} \
-         chat:SE wait*3"
+        "move:S*8 move:W*11 move:SW move:S*3 move:W*11 ask:NW:{HAND_IN} ask:NW:{HAND_IN} \
+         chat:NW wait*3"
     );
     let (w, _) = replays_and_saves(quiet("holtwic"), &actions);
     assert_eq!(stage(&w, QUEST), Some(Stage::Active));

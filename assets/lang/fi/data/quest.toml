@@ -79,11 +79,11 @@ done = { text = "Se on siis tehty? Paimenet sanovat, että valot nummilla ovat s
 [lost_shaft]
 name = { text = "Kadonnut kuilu", of = "5985c2" }
 offer = { text = "Olette käynyt alhaalla kummussa ja palannut, kuulin. Juuri sellaista henkilöä olen odottanutkin. Vanhoja kaivoksia kutsutaan Fyrdelfiksi, ja kuilu on merkitty tilikirjoihin, jos niitä osaa lukea. Menkää kaksi tasoa alas ja kertokaa minulle, ovatko käytävät yhä pystyssä.", of = "a1d9f7" }
-accept = { text = "Erinomaista. Merkitsen sen karttaanne. Sinne ei vie tietä: seuratkaa jokea pohjoiseen kahlaamon ohi ja kiivetkää tuhkakukkuloille.", of = "4b8247" }
+accept = { text = "Erinomaista. Merkitsen sen karttaanne. Sinne ei vie tietä: seuratkaa Rīniä etelään suon läpi ja kiivetkää tuhkakukkuloille sen itäpuolella.", of = "b3ecc6" }
 early = { text = "Vanhoihin kaivoksiin? Ei, en usko, ei vielä. Palasitte kummusta, mikä on totisesti teidän ansiotanne, mutta se, mikä asuu Fyrbeorgin alla, söisi teidät välipalaksi. Tulkaa tapaamaan minua, kun olette hieman karaistuneempi.", of = "4404bb" }
 reminder = { text = "Fyrdelf, kaksi tasoa alas. Se sijaitsee Ascdūnissa, Fyrbeorgin alla olevilla kukkuloilla.", of = "6decd7" }
 done = { text = "Ne ovat siis pystyssä, ja jokin kulkee niissä. Se selittää miehet, jotka eivät koskaan palanneet. Olkaa hyvä, kuten sovittiin.", of = "656b13" }
-where = { text = "Kuilu sijaitsee Ascdūnissa, Fyrbeorgin alla olevilla kukkuloilla, kahlaamosta pohjoiseen.", of = "1f33fe" }
+where = { text = "Kuilu sijaitsee Ascdūnissa, Fyrbeorgin alla olevilla kukkuloilla, Rīnin itäpuolella suolta etelään.", of = "2bbda3" }
 
 [fire_deep]
 name = { text = "Tuli syvyydessä", of = "73b34c" }
@@ -96,11 +96,11 @@ where = { text = "Se on Fyrdelfin kahdennellatoista, alimmalla tasolla.", of = "
 [gnome_letter]
 name = { text = "Kirje syvyyksiin", of = "cc7445" }
 offer = { text = "Nyt kun lohikäärme on kuollut, kaivoksissa voidaan jälleen kaivaa, ja kivet kaipaavat hiojaa. Kauppiaat kuiskivat syvämaahisista, harmaasta kansasta, joka hioo jalokiviä taidolla, jota kenelläkään täällä ylhäällä ei ole, kaupungissa Syvätien pohjalla. Veisittekö tämän kirjeen sille, joka puhuu heidän puolestaan? Siinä ehdotetaan kauppaa, mitä kohteliaimmin.", of = "b1afa1" }
-accept = { text = "Erinomaista. Syvätie on Dēopgang: portaat, jotka on hakattu Grægweallin juureen, kaukana lounaassa Lindwudun takana. Yksitoista tasoa alas, kuulemani mukaan. Pitäkää sinetti ehjänä, olkaa niin hyvä.", of = "086340" }
+accept = { text = "Erinomaista. Syvätie on Dēopgang: portaat, jotka on hakattu Grægweallin juureen, kaukana etelässä Lindwudun takana. Yksitoista tasoa alas, kuulemani mukaan. Pitäkää sinetti ehjänä, olkaa niin hyvä.", of = "a3bda4" }
 reminder = { text = "Kirjeeni sille, joka puhuu syvämaahisten puolesta, Dēopgangin pohjalla.", of = "d8c052" }
 # Said by Peran, who is handed the letter: Karelian.
 done = { text = "Kirje? Ylhäält? No jopas. Faktori Wulfrun, ja sinetti kans. Kauppaa, se sannoo, oikein kohteliaast. Käräjät halluu märehtiä sitä. Tässä, miun kultaine, alastulost. Reilu kivi se o, Gimmwīcis hiottu.", of = "23f401" }
-where = { text = "Dēopgangin portaat on hakattu Grægweallin juureen, kaukana lounaassa Lindwudun takana. Gimmwīc on sen pohjalla.", of = "54099f" }
+where = { text = "Dēopgangin portaat on hakattu Grægweallin juureen, kaukana etelässä Lindwudun takana. Gimmwīc on sen pohjalla.", of = "d65082" }
 
 # Wat One-Eye: the Gilde's chain.
 [guild_quarry]
@@ -141,7 +141,7 @@ offer = { text = "Musta Wystan. Ryösti Fennhāmin tiellä kuus vuotta, aina 'ra
 done = { text = "Musta Wystan! Kaikki ne hienot käytöstavat, ja silti se piti panna maahan. Tie on turvallinen, Kilta maksaa, ja sä oot nyt Rautaa.", of = "b09710" }
 
 [guild_wanted.variant.osrick]
-where = { text = "Bānfeld on hautakumpujen kenttä Hlāwdūnissa, tiestä etelään.", of = "bae858" }
+where = { text = "Bānfeld on hautakumpujen kenttä Hlāwdūnissa, Rīnin kahlaamosta etelään.", of = "ecfd9a" }
 offer = { text = "Veli Osrick, se jonka Mynsteri heitti pihalle. Ruumisvaras: kaivo kuolleet ylös ja myi ne puoskareille, ja sit alko nostaa niitä uudestaan jaloilleen. Se on Bānfeldissä, Hlāwdūnilla.", of = "53f8da" }
 done = { text = "Pysyykö Osrick tällä kertaa maassa? Sisaret haluu kuulla sen. Tässä Killan kukkaro, ja sä oot nyt Rautaa.", of = "32a45b" }
 
@@ -152,11 +152,11 @@ done = { text = "Kersantti, arkussa! Linnake maksaa arkusta, Kilta maksaa keikas
 
 [guild_deep]
 name = { text = "Yksitoista kerrosta alas", of = "c0482d" }
-offer = { text = "Beorhtburnan tiestä etelään on ruohikossa portaat, Grundlēas, eikä ne vie koskaan kahdesti samaan paikkaan. Kilta haluu jonkun meikäläisen seisomaan yhdennelletoista kerrokselle alas, kymmenennen ohi, muista, ja sen ohi mikä sitä vahtii. Tuu takas kertoo, millasta ilma siellä on.", of = "da5e8d" }
+offer = { text = "Beorhtburnasta etelään, tiestä länteen, on ruohikossa portaat, Grundlēas, eikä ne vie koskaan kahdesti samaan paikkaan. Kilta haluu jonkun meikäläisen seisomaan yhdennelletoista kerrokselle alas, kymmenennen ohi, muista, ja sen ohi mikä sitä vahtii. Tuu takas kertoo, millasta ilma siellä on.", of = "0b3f44" }
 accept = { text = "Yksitoist kerrosta. Laske askeleet, äläkä luota niihin, jotka jää taakse.", of = "91cc73" }
-reminder = { text = "Grundlēas, Beorhtburnan tiestä etelään. Yhdestoista kerros alas, kymmenennen ohi.", of = "b1d503" }
+reminder = { text = "Grundlēas, Beorhtburnasta etelään, tiestä länteen. Yhdestoista kerros alas, kymmenennen ohi.", of = "18399e" }
 done = { text = "Yksitoist alas ja takas ylös pää paikallaan! Terästä, se on. Kilta ei sano sitä kahdesti.", of = "c01d96" }
-where = { text = "Grundlēas on ruohikossa Beorhtburnan tiestä etelään.", of = "9805f4" }
+where = { text = "Grundlēas on ruohikossa Beorhtburnasta etelään, tiestä länteen.", of = "53ad40" }
 
 # Gammer Wynflæd: the escort and the rowan.
 [taken_under_the_hill]
@@ -167,16 +167,16 @@ offer = { text = "Se on Ælfrun, kultaseni, Osgarin tyttö. Meni hakeen risuja m
 accept = { text = "Tässä, mä näytän sulle, missä kumpu on. Pidä rautaa mukanas, äläkä syö mitään mitä ne tarjoo. Se on ihan sen pohjalla.", of = "9bdb21" }
 reminder = { text = "Ælfrun on yhä kukkulan alla, kultaseni, Ælfhāmin pohjalla. Tuo se kotiin Holtwīciin.", of = "500049" }
 done = { text = "Siunatkoon sua, siunatkoon. Kotona, ja yhä oma ittensä. Ota nää, mun omaa keitostani, ja muista ettet kiitä niistä ketään metsässä. Yks vielä on, jonka luo mä sut lähettäisin, kultaseni, ylös metsään: oppinut mies tornissa. Kysy multa hänestä.", of = "b83a85" }
-where = { text = "Ælfhām on paatsamametsässä, Holtwīcista koilliseen.", of = "9b9263" }
+where = { text = "Ælfhām on paatsamametsässä, Holtwīcista etelään kahlaamon takana.", of = "c3f2ab" }
 
 [rowan_for_the_wizard]
 name = { text = "Pihlajanoksa", of = "48c5c9" }
-offer = { text = "Metsässä pitää tornia oppinut mies, kultaseni, mestari Ordgar, kummusta luoteeseen. Kirjoja ja messinkiä ja tähtiä. Vie hänelle tää multa: pihlajaa, ja punasta lankaa. Hän tietää kenen se on.", of = "ddce93" }
+offer = { text = "Metsässä pitää tornia oppinut mies, kultaseni, mestari Ordgar, kummusta lounaaseen. Kirjoja ja messinkiä ja tähtiä. Vie hänelle tää multa: pihlajaa, ja punasta lankaa. Hän tietää kenen se on.", of = "67498b" }
 accept = { text = "Tässä, mä merkkaan tornin sulle. Varo portaita: hän pitää ne kovina kävijöille, eikä hän vieraista välitä.", of = "90f6f5" }
 reminder = { text = "Mun pihlaja on mestari Ordgarille, kultaseni, hänen tornin huipulle metsässä.", of = "d9db3d" }
 # Said by Ordgar, who is handed the rowan: kirjakieli.
 done = { text = "Pihlajaa ja punaista lankaa. Wynflædin, ja lähetetty tarkoituksella; hän ei tee mitään turhaan. Sitten olet sitä, mitä hän sinusta ajattelee, ja minulla on sinulle käyttöä. Istu toki. Minulla on riita, jonka luo en voi kävellä, ja olet portaillani ansainnut kuulla siitä. Kysy minulta siitä.", of = "34078e" }
-where = { text = "Drȳtorr seisoo Holegnwudussa, haltiakummusta luoteeseen; velho asuu ylintä kerrosta.", of = "60ebcc" }
+where = { text = "Drȳtorr seisoo Holegnwudussa, haltiakummusta lounaaseen; velho asuu ylintä kerrosta.", of = "8b4f7e" }
 
 # Master Ordgar: the wizards' quarrel (kirjakieli; the skills' lines the narrator's).
 [the_wizards_quarrel]

@@ -20,13 +20,13 @@ fn price(w: &World, npc: &str, topic: &str) -> Option<u32> {
     topics.filter(|t| t.id == topic).find_map(|t| t.price)
 }
 
-const TOWN_CELL: Pos = Pos::new(18, 28);
+const TOWN_CELL: Pos = Pos::new(22, 10);
 const START: Pos = Pos::new(46, 17);
 
 #[test]
 fn the_town_is_come_down_into_from_its_map_cell_and_left_by_the_quick_leave() {
     let mut w = quiet("ascmearc");
-    act(&mut w, "move:E*6");
+    act(&mut w, "move:S*6");
     assert_eq!(w.player_pos(), TOWN_CELL);
     // Said on arriving; the early snow slows the walk, so weather news may follow it.
     assert!(

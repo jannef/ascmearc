@@ -183,37 +183,37 @@ mutter = { chance = 2, verb = "hums", lines = [
 id = "barrows"
 name = "The barrows"
 reply = "East along the road, the downs are full of them: Hlāwdūn, the barrow downs. The big one, Cealdhlāw, you can see from the road. Shepherds won't graze near it. Lights at night, and cold air breathing out of the ground. The reeve worries about it more than he says."
-route = [[18, 28], [34, 28], [34, 26]]
+route = [[22, 10], [35, 10], [39, 14], [39, 20], [40, 20]]
 
 [[dialogue.topic]]
 id = "marsh"
 name = "The marsh"
-reply = "South and east the land goes soft: Micelfenn, the great fen, where Blæcwæter runs out to the sea. Fevers, mostly, and worse things in the reeds. There was a minster out there once. Sister Hild could tell you more, if she's a mind to."
-route = [[18, 28], [18, 41], [20, 43], [62, 43], [66, 45], [72, 45]]
+reply = "South, up the river, the land goes soft: Micelfenn, the great fen, where Rīn comes down from the grey sea. Fevers, mostly, and worse things in the reeds. There was a minster out there once. Sister Hild could tell you more, if she's a mind to."
+route = [[22, 10], [22, 17], [20, 19], [20, 23], [21, 24], [21, 26], [22, 27], [22, 37], [25, 40], [25, 43], [28, 46], [28, 48], [30, 50], [30, 51], [26, 55], [27, 58]]
 
 [[dialogue.topic]]
 id = "mines"
 name = "The mines"
 reply = "Cēaptūn grew rich on ore from the hills under Fyrbeorg, in my grandmother's day. Then the diggings went quiet, and the men who went to see why didn't come back. Wulfrun still keeps the ledgers. Ask her, but don't ask her when she's counting."
-route = [[18, 28], [94, 28], [95, 23]]
+route = [[22, 10], [22, 17], [20, 19], [20, 23], [21, 24], [21, 26], [22, 27], [22, 37], [25, 40], [25, 43], [28, 46], [28, 48], [30, 50], [30, 51], [26, 55], [24, 66], [22, 75], [22, 77], [20, 79], [20, 81], [21, 82], [30, 82], [39, 82]]
 
 [[dialogue.topic]]
 id = "volcano"
 name = "The volcano"
-reply = "Fyrbeorg, the fire mountain, smokes over the north-east of the march, and has since before anyone remembers. That's where the ash comes from: grey on the snow, grey in the river. The old folk say the things under the hills answer to it. I say shut the window."
-route = [[18, 28], [94, 28], [104, 20], [108, 17], [109, 16], [108, 15]]
+reply = "Fyrbeorg, the fire mountain, smokes over the march, away to the south, and has since before anyone remembers. That's where the ash comes from: grey on the snow, grey in the river. The old folk say the things under the hills answer to it. I say shut the window."
+route = [[22, 10], [22, 17], [20, 19], [20, 23], [21, 24], [21, 26], [22, 27], [22, 37], [25, 40], [25, 43], [28, 46], [28, 48], [30, 50], [30, 51], [26, 55], [24, 66], [22, 75], [22, 77], [20, 79], [20, 81], [21, 82], [30, 82], [36, 78], [46, 76]]
 
 [[dialogue.topic]]
 id = "pass"
 name = "The pass"
 reply = "Beorggeat, the mountain gate. You came down it, I expect, like everyone. There's snow on it most of the year, but a body can get over if they've a mind to. Not many go back, mind. Whatever brought them here keeps them here. Welcome."
-route = [[18, 28], [12, 28]]
+route = [[22, 10], [22, 4]]
 
 [[dialogue.topic]]
 id = "seat"
 name = "The duke's seat"
-reply = "Heretogaburg, love, out on its island in Grægsæ, right down in the south-east corner. There's a causeway to it off the west shore. The dukes 'eld court there, back when there was dukes. Nobody's seen a light in it in my lifetime, an' them as walks out along that causeway don't walk back. If yer goin', and yer've the look of someone who is, eat first."
-route = [[18, 28], [94, 28], [99, 51], [108, 51], [112, 55], [113, 56]]
+reply = "Heretogaburg, love, out on its island in Grægsæ, a long way south, past the fen and the fire mountain. There's a causeway to it off the west shore. The dukes 'eld court there, back when there was dukes. Nobody's seen a light in it in my lifetime, an' them as walks out along that causeway don't walk back. If yer goin', and yer've the look of someone who is, eat first."
+route = [[22, 10], [22, 17], [20, 19], [20, 23], [21, 24], [21, 26], [22, 27], [22, 37], [25, 40], [25, 43], [28, 46], [28, 48], [30, 50], [30, 51], [26, 55], [24, 66], [22, 75], [22, 77], [20, 79], [20, 96], [21, 97], [30, 97], [34, 101], [35, 102]]
 
 # Reeve Leofric: the town's peace and its coin. The town's first man, so posh.
 [[dialogue]]
@@ -236,7 +236,7 @@ lines = [
 [[dialogue.topic]]
 id = "town"
 name = "Cēaptūn"
-reply = "Cēaptūn, the market town. The pass road meets the river roads here, so we trade: wool, ore when there was any, whatever comes over the mountains. A store, a forge, an armourer, the provisioner, the Mynster, and Godgifu's inn. And a wall on the pass side."
+reply = "Cēaptūn, the market town. The pass road meets the river roads here, so we trade: wool, ore when there was any, whatever comes over the mountains. A store, a forge, an armourer, the provisioner, the Mynster, and Godgifu's inn. And a wall on the wood's side."
 
 [[dialogue.topic]]
 id = "barrow"
@@ -281,7 +281,7 @@ bonus = { fire_deep = 6 }
 [[dialogue.topic]]
 id = "diggings"
 name = "The old diggings"
-reply = "The mines lay in the hills under Fyrbeorg, east past the ford. Deep galleries, good iron, and silver now and then. Then the shafts went quiet. The men who went to see what happened never came back, and nobody has gone since."
+reply = "The mines lay in the hills under Fyrbeorg, south past the fen. Deep galleries, good iron, and silver now and then. Then the shafts went quiet. The men who went to see what happened never came back, and nobody has gone since."
 
 [[dialogue.topic]]
 id = "trade"

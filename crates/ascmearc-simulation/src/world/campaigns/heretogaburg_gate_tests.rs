@@ -10,7 +10,7 @@ use crate::world::test_actors::creature_at;
 use crate::world::*;
 
 /// The causeway's last square before Heretogaburg on the Ascmearc's overworld.
-const CAUSEWAY: Pos = Pos::new(112, 55);
+const CAUSEWAY: Pos = Pos::new(34, 101);
 const FLOOR: &str = "heretogaburg:1";
 
 /// A run come from the causeway down onto the castle's square, with the level-up its danger brings

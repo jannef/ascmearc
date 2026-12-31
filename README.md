@@ -17,9 +17,9 @@ stays crisp and readable.
 ## The game
 
 You come over the mountains into **the Ascmearc**, the ash march, through a snowy pass. You came
-for the ducal ring, which the last duke, undead, keeps in his castle on an island in the
-south-east. Between the pass and the castle lie a market town, a village at the end of the north
-road, cold barrows, a drowned minster, a duergar mine, a hidden fey hall, and a fire mountain that
+for the ducal ring, which the last duke, undead, keeps in his castle on an island in a
+grey lake far to the south. Between the pass and the castle lie a market town, a village on the
+edge of a holly wood, cold barrows, a drowned minster, a duergar mine, a hidden fey hall, and a fire mountain that
 smokes over it all.
 
 - **A way out.** Bring the ring back over the pass and the run ends in victory; kill the duke

@@ -135,13 +135,16 @@ fn stack(n: u32) -> String {
 }
 
 /// A cell: mostly on or near a map, sometimes far off it, now and then past what action text
-/// takes (`action::MOST_COORDINATE`: refused by the parser).
+/// takes (`action::MOST_COORDINATE`, `LEAST_COORDINATE`: refused by the parser).
 fn cell(a: u32, b: u32) -> String {
-    let most = crate::action::MOST_COORDINATE;
+    let (least, most) = (
+        crate::action::LEAST_COORDINATE,
+        crate::action::MOST_COORDINATE,
+    );
     match a % 13 {
         0 => format!("{},{}", -(b as i32 % 1000), b % 2000),
-        1 => format!("{},{}", most - (b % 3) as i32, -most + (b % 3) as i32),
-        2 => format!("{},{}", -most, most),
+        1 => format!("{},{}", most - (b % 3) as i32, least + (b % 3) as i32),
+        2 => format!("{least},{most}"),
         3 => format!(
             "{},{}",
             i32::MAX - (b % 3) as i32,

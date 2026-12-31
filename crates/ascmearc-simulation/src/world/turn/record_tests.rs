@@ -7,7 +7,7 @@ use crate::test_support::{builtin, chunked_world, chunked_world_of, world};
 use crate::world::Residency;
 
 /// The square of the overworld map the fixture loads, deep inside the world.
-const SQUARE: Chunk = Chunk::new(14, 27);
+const SQUARE: Chunk = Chunk::new(21, 6);
 
 /// The cell `(x, y)` from the square's top-left.
 fn at(x: i32, y: i32) -> Pos {
@@ -63,7 +63,7 @@ fn a_chunks_static_lights_read_back_as_written() {
 }
 
 /// The square east of [`SQUARE`].
-const EAST: Chunk = Chunk::new(15, 27);
+const EAST: Chunk = Chunk::new(22, 6);
 
 #[test]
 fn each_cell_reads_the_danger_of_its_own_chunk() {
@@ -80,7 +80,7 @@ fn each_cell_reads_the_danger_of_its_own_chunk() {
 #[test]
 fn a_cell_of_a_chunk_not_made_reads_the_levels_own_record() {
     let level = chunked_world(&[SQUARE]);
-    assert_eq!(level.record_at(at(3, 4)).id, "local:14,27");
+    assert_eq!(level.record_at(at(3, 4)).id, "local:21,6");
     assert_eq!(level.record_at(at(CHUNK, 4)).id, "world:0");
 }
 

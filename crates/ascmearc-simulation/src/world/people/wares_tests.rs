@@ -27,7 +27,7 @@ fn said(world: &World, text: &str) -> bool {
 }
 
 /// How the pedlar is met: on the road, at noon, and hailed.
-const MET: &str = "goto:19,28 skip:4h meet:road_pedlar encounter:hail";
+const MET: &str = "goto:23,10 skip:4h meet:road_pedlar encounter:hail";
 
 /// A run of `content` on the road east of Cēaptūn, the pedlar met ([`MET`]), the player put
 /// beside him: his id and the way to him.

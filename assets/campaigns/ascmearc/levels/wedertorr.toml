@@ -1,6 +1,6 @@
 # Wedertorr's clearing and ground floor (docs/dev/world.md): a hand-made outdoor level, the open top
 # of a down on Hlāwdūn with Mistress Ælfswīð's tower standing on it, entered from its hidden cell on
-# the Ascmearc's overworld (W, at 42, 23; revealed by Master Ordgar's quarrel), arriving on the
+# the Ascmearc's overworld (W; revealed by Master Ordgar's quarrel), arriving on the
 # track from the south (@). on the walk it is its square of the surface (data/world.toml), and `<`
 # goes up to the map at its cell when no enemy is about.
 #

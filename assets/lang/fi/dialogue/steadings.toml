@@ -15,7 +15,7 @@ lines = [
     { text = "Kylvetään syksyllä, leikataan helteillä. Niinku mun faijakin teki.", of = "6c6f07" },
     { text = "Varikset kävi taas ylimmällä pellolla. Colan pitäis pelotella niitä.", of = "79cdf2" },
     { text = "Joinain vuosina tähkissä on tuhkaa. Jauhoja siitä silti tulee, ku pesee.", of = "06d391" },
-    { text = "Holtwīciin on tunnin matka tietä ylös. Hyvää väkeä. Vähän kummallista, kyllä.", of = "fd5e00" },
+    { text = "Holtwīciin on kolmen tunnin matka tietä alas. Hyvää väkeä. Vähän kummallista, kyllä.", of = "c02f9b" },
     { text = "Vuoret takana, metsä edessä. Täällä ei oo kenenkään maata ku meidän.", of = "1c358a" },
 ]
 mutter = [
@@ -26,8 +26,8 @@ mutter = [
 
 [ascmearc.eadwine.topic]
 wheat = { text = "Vehnää pitkillä pelloilla, papuja lyhyillä, ja yks kesannolla, vuoron perään. Sadonkorjuun jälkeen kärryt menee Cēaptūniin, myllylle ja torille. Hyvä vuosi, ni syödään hyvin koko talvi. Huono vuosi, ni syödään siemenviljat ja rukoillaan.", of = "07f8c2" }
-holtwic = { text = "Tietä ylös, siellä missä se loppuu. Mökkiläisiä, tusina taloa, ja vanha Wynflæd-mummo, joka tuntee metsän. Hyviä naapureita. Ne ei mee puihin pimeellä, enkä menis mäkään.", of = "4596a5" }
-lytelscraef = { text = "Vuoren juurella on luola, täältä etelään solan luona. Lytelscræf, sitä sanotaan. Rottia ja lepakoita ja pieniä koiranaamasia otuksia, kärmäläisiä. Kundit menee sinne näyttämään ja tulee pureskeltuina takas. Useimmat tulee takas.", of = "8a705c" }
+holtwic = { text = "Tietä alas, siellä missä se loppuu. Mökkiläisiä, tusina taloa, ja vanha Wynflæd-mummo, joka tuntee metsän. Hyviä naapureita. Ne ei mee puihin pimeellä, enkä menis mäkään.", of = "8dbb3b" }
+lytelscraef = { text = "Vuoren juurella on luola, täältä pohjoiseen solan luona. Lytelscræf, sitä sanotaan. Rottia ja lepakoita ja pieniä koiranaamasia otuksia, kärmäläisiä. Kundit menee sinne näyttämään ja tulee pureskeltuina takas. Useimmat tulee takas.", of = "63cf20" }
 
 [ascmearc.eadwine.topic_name]
 wheat = { text = "Vehnä", of = "7c033b" }
@@ -55,7 +55,7 @@ mutter = [
 ]
 
 [ascmearc.eadgyth.topic]
-ceaptun = { text = "Kauppakaupunki, tietä alas siellä, missä tiet risteää. Kaikki maksaa tuplasti sen, mitä pitäis, ja vouti ottaa kymmenyksensä siitä, mitä jää. Mut kuitenkin. Sisar Hild Mynsterissä pani mun käden kohdalleen, ku se meni poikki, ja pyysi reilun hinnan.", of = "034341" }
+ceaptun = { text = "Kauppakaupunki, takas tietä ylös, siellä missä tiet risteää. Kaikki maksaa tuplasti sen, mitä pitäis, ja vouti ottaa kymmenyksensä siitä, mitä jää. Mut kuitenkin. Sisar Hild Mynsterissä pani mun käden kohdalleen, ku se meni poikki, ja pyysi reilun hinnan.", of = "0585b1" }
 
 [ascmearc.eadgyth.topic_name]
 ceaptun = { text = "Cēaptūn", of = "5d84f5" }
@@ -109,7 +109,7 @@ mutter = [
 [ascmearc.eadburh.topic]
 orchard = { text = "Makeita omenoita syötäväks, happamia puristimeen. Siiderit me viedään Cēaptūniin Gæsthūsiin, ja Godgifu maksaa kolikoissa, mikä on enemmän ku useimmat tekee. Joka talvi me lauletaan puille ja kaadetaan kupillinen niitten juurille. Naura vaan. Kantaahan ne satoo, eikö.", of = "aec19a" }
 lictun = { text = "Kirkkomaa, tietä ylös kaupunkia kohti. Dudda-vaari kaivaa haudat ja sisar Hild sanoo sanat. Mun ukko on siellä. Mä kävelen sinne, ku jalat antaa myöten. Dudda sanoo, et maa on hiljanen. Enimmäkseen, se sanoo. Mä en kysy loppua.", of = "e8a52b" }
-barrows = { text = "Ylhäällä nummilla, pohjoiseen ja itään, on ne vanhat kummut. Cealdhlāw tien vieressä, ja ylempänä kokonainen kenttä niitä, enemmän ku jaksaa laskee. Niillä on valoja joinain öinä. Mun ukko sano, et anna kuolleitten pitää kultansa, ja se oli oikeessa useimmista asioista.", of = "1a3076" }
+barrows = { text = "Ylhäällä nummilla, itään joen yli, on ne vanhat kummut. Cealdhlāw tien vieressä, ja etelämpänä kokonainen kenttä niitä, enemmän ku jaksaa laskee. Niillä on valoja joinain öinä. Mun ukko sano, et anna kuolleitten pitää kultansa, ja se oli oikeessa useimmista asioista.", of = "f3ff59" }
 
 [ascmearc.eadburh.topic_name]
 orchard = { text = "Omenatarha", of = "953188" }
@@ -145,7 +145,7 @@ greet_evil = [
 lines = [
     { text = "Ohraa pelloilla, maltaita ladossa, kaljaa tynnyrissä. Se on Berewīc.", of = "72090f" },
     { text = "Jokainen kuski itätiellä pysähtyy tässä. Ne sanoo, et se on kalja. Se oon mä.", of = "d9810a" },
-    { text = "Kahlaamolle on päivän matka itään. Varo jokee tulvalla, se vie hevosia.", of = "6c47ac" },
+    { text = "Kahlaamolle on puolen päivän matka etelään. Varo jokee tulvalla, se vie hevosia.", of = "8f9967" },
     { text = "Brand on lampaitten kanssa. Tai nukkuu ladossa. Jompikumpi.", of = "223621" },
     { text = "Tää satsi pantiin ukkospäivänä. Potkii ku muuli, tää.", of = "48e035" },
     { text = "Näitsä valot ylhäällä nummilla? Älä mee tsiigaa. Väki ei tuu takas.", of = "ec02cc" },
@@ -159,7 +159,7 @@ mutter = [
 [ascmearc.goda.topic]
 ale = { text = "Ohra liotetaan, idätetään ladon lattialla, kuivataan tulen päällä, sit mäskätään ja keitetään ja annetaan käydä. Viikko siihen menee, ja hyvä nenä. Mä myyn kuskeille, ja Gæsthūsiin, ku Godgifulta loppuu, mikä on joka sadonkorjuu. Kukaan ei pane kaljaa niinku Goda, kulta. Kysy keltä vaan tiellä.", of = "552a90" }
 east_road = { text = "Cēaptūnista itään, nummien yli, kahlaamolle mustan veden yli ja sen takana olevaan kylään. Kuskeja, karjanajajia, joku kulkukauppias. Rosvojakin joinain vuosina, ja pahempaa pimeen tultua. Sä kävelet sen päivällä, kulta, ja pysähdyt Godan luona.", of = "312104" }
-downs = { text = "Hlāwdūn, meistä pohjoiseen, pelkkää ruohoo ja vanhoja kumpuja. Cealdhlāw on se iso kumpu tien vieressä, kylmä ku hauta, mikä se onkin. Ylempänä on kokonainen kenttä niitä. Lampaat ei syö kummankaan lähellä, ja lampailla on enemmän järkee ku seikkailijoilla.", of = "238d0e" }
+downs = { text = "Hlāwdūn, meistä etelään, pelkkää ruohoo ja vanhoja kumpuja. Cealdhlāw on se iso kumpu tien vieressä, kylmä ku hauta, mikä se onkin. Kauempana on kokonainen kenttä niitä. Lampaat ei syö kummankaan lähellä, ja lampailla on enemmän järkee ku seikkailijoilla.", of = "351438" }
 
 [ascmearc.goda.topic_name]
 ale = { text = "Kalja", of = "b63484" }
@@ -195,10 +195,10 @@ greet_evil = [
 lines = [
     { text = "Ankeriasmertoja joessa, kauraa rannalla. Täällä ei oo nälkä koskaan.", of = "ed9cb4" },
     { text = "Joki tulvii joka kevät. Jättää hyvää mutaa. Vie jonkun lampaan.", of = "f22a96" },
-    { text = "Tie jatkuu meistä itään, suolle. Kukaan ei mee niin pitkälle.", of = "d8acb2" },
+    { text = "Tie jatkuu meistä etelään, suolle. Kukaan ei mee niin pitkälle.", of = "f0109c" },
     { text = "Savuankerias säilyy koko talven. Cēaptūnin väki maksaa siitä hyvin.", of = "290a7f" },
     { text = "Æbbe hoitaa mertat nykyään. Paremmin ku mä, se.", of = "feb22e" },
-    { text = "Näin portaat, jotka meni alas ruohikossa, etelässä, kaukana tien takana. Annoin niitten olla.", of = "e5a173" },
+    { text = "Näin portaat, jotka meni alas ruohikossa, lännessä, kaukana tiestä. Annoin niitten olla.", of = "aa7903" },
 ]
 mutter = [
     { text = "Pajua pitäis leikata mertoihin.", of = "45af1e" },
@@ -207,9 +207,9 @@ mutter = [
 ]
 
 [ascmearc.wulfhere.topic]
-river = { text = "Beorhtburna, kirkas joki, tulee vuorilta alas ja virtaa itään mustaan veteen. Kirkas ja kylmä, täynnä ankeriaita ja taimenia. Pajumertat yöks, tyhjennetään aamulla. Vaan tulvalla se on paha. Sillon se ottaa, mitä haluaa.", of = "0b8ce9" }
-fen = { text = "Micelfenn, idässä, missä joet kohtaa. Kaislaa ja mustaa vettä niin pitkälle ku silmä näkee. Valoja siellä öisin, liikkuu ympäriinsä. Väki sanoo, et sinne on uponnu vanha kirkko jonnekin, kellot ja kaikki. Mä oon kuullu ne kellot. Kerran. Mä en kalasta siihen suuntaan enää.", of = "7e795d" }
-steps = { text = "Etelässä, tyhjässä ruohikossa, on portaat hakattu paljaaseen kallioon, alaspäin. Ei taloo, ei muuria, vaan portaat. Mun ukki sano, et ne menee alas loputtomiin, eikä koskaan samaan paikkaan kahdesti. Väkee menee sinne. Jotkut tulee ylös, kummien juttujen kanssa.", of = "68c50d" }
+river = { text = "Beorhtburna, kirkas joki, tulee vuorilta alas ja virtaa itään Rīniin. Kirkas ja kylmä, täynnä ankeriaita ja taimenia. Pajumertat yöks, tyhjennetään aamulla. Vaan tulvalla se on paha. Sillon se ottaa, mitä haluaa.", of = "051ab8" }
+fen = { text = "Micelfenn, etelässä, missä Rīn leviää yli äyräittensä. Kaislaa ja mustaa vettä niin pitkälle ku silmä näkee. Valoja siellä öisin, liikkuu ympäriinsä. Väki sanoo, et sinne on uponnu vanha kirkko jonnekin, kellot ja kaikki. Mä oon kuullu ne kellot. Kerran. Mä en kalasta siihen suuntaan enää.", of = "d8a6f7" }
+steps = { text = "Lännessä, tyhjässä ruohikossa, on portaat hakattu paljaaseen kallioon, alaspäin. Ei taloo, ei muuria, vaan portaat. Mun ukki sano, et ne menee alas loputtomiin, eikä koskaan samaan paikkaan kahdesti. Väkee menee sinne. Jotkut tulee ylös, kummien juttujen kanssa.", of = "98ce0f" }
 
 [ascmearc.wulfhere.topic_name]
 river = { text = "Joki", of = "54995b" }
@@ -226,7 +226,7 @@ lines = [
     { text = "Kaheksantoista ankeriasta viime yönä. Ennätys, se.", of = "801987" },
     { text = "Jokee pitää tuntee. Missä se on syvä, missä vuolas.", of = "adb25a" },
     { text = "Mulla on joskus oma vene. Maalaan sen punaseks.", of = "3bcde6" },
-    { text = "Isä ei mee itään enää. Ei niitten kellojen jälkeen.", of = "cb13eb" },
+    { text = "Isä ei mee etelään enää. Ei niitten kellojen jälkeen.", of = "ce64d0" },
     { text = "Cēaptūnin kundit tulee kalaan eikä saa mitään. Naurattaa.", of = "e5c6a8" },
 ]
 mutter = [

@@ -1,0 +1,38 @@
+# The far south, off the road: the shores of Grægsæ, Ēastmearc, and the upper valley under
+# Rēcbeorgas. No one farms here, and what is met is what the settled valley's folk stay home for.
+
+[[table]]
+id = "far_south"
+when = { regions = ["Grægsæ", "Ēastmearc", "Rēcbeorgas"], landscapes = ["plains", "grassland", "hills", "swamp", "farmland", "forest", "dense_forest"] }
+
+[[table.entry]]
+id = "south_deer"
+name = "a herd of deer"
+weight = 3
+stance = "wildlife"
+group = [{ creature = "deer", count = "1d4+1" }]
+
+[[table.entry]]
+id = "south_wargs"
+name = "a pack of wargs"
+weight = 3
+group = [{ creature = "warg", count = "1d3+1" }]
+
+[[table.entry]]
+id = "south_orcs"
+name = "an orc raiding party"
+weight = 3
+group = [{ creature = "orc", count = "1d3+1" }, { creature = "warg", count = "1d2" }]
+
+[[table.entry]]
+id = "south_ogre"
+name = "an ogre"
+weight = 2
+group = [{ creature = "ogre", count = "1" }]
+
+[[table.entry]]
+id = "south_troll"
+name = "a hill troll"
+weight = 2
+when = { phase = ["night", "twilight"] }
+group = [{ creature = "hill_troll", count = "1" }]

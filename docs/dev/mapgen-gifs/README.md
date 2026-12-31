@@ -2,8 +2,8 @@
 
 The real generators at work, one frame per step ([mapgen.md](../mapgen.md)). Yellow marks the
 cells a step changed; red, green, or magenta marks are plans and picks. The `ascmearc` campaign,
-seed 7, unless said; a `pipeline-` GIF is the whole floor in the code's order, the other the
-generator alone.
+seed 7, unless said, its surface squares those of its map before the valley (#4643); a `pipeline-`
+GIF is the whole floor in the code's order, the other the generator alone.
 
 - Rooms, `banfeld:1`: [pipeline](pipeline-rooms.gif), [generator](rooms.gif), [loops](loops.gif).
 - Automata caves, as `wyrtholm:1` was: [pipeline](pipeline-caves.gif), [generator](caves.gif); deep water,

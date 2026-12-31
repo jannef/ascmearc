@@ -1111,7 +1111,7 @@ fn parse_cell(text: &str) -> Result<Pos, String> {
     let (x, y) = text.split_once(',').ok_or_else(bad)?;
     let coord = |v: &str| {
         (v.trim().parse::<i32>().ok())
-            .filter(|c| c.abs() <= MOST_COORDINATE)
+            .filter(|c| (LEAST_COORDINATE..=MOST_COORDINATE).contains(c))
             .ok_or_else(bad)
     };
     Ok(Pos::new(coord(x)?, coord(y)?))
@@ -1119,13 +1119,18 @@ fn parse_cell(text: &str) -> Result<Pos, String> {
 
 /// The farthest a cell of action text lies from 0 on either axis: past every cell of every
 /// level, the surface's included (a chunk to each square of its campaign's map: the Ascmearc's is
-/// 14,400 cells wide), and near enough that the cell arithmetic (`Pos::dist2` of two such cells,
-/// lines, sight) never overflows: checked below.
-pub const MOST_COORDINATE: i32 = 16_000;
+/// 18,000 cells high), and, with [`LEAST_COORDINATE`], near enough that the cell arithmetic
+/// (`Pos::dist2` of two such cells, lines, sight) never overflows: checked below.
+pub const MOST_COORDINATE: i32 = 24_000;
+/// The farthest a cell of action text lies below 0 on either axis: off every level's edge.
+pub const LEAST_COORDINATE: i32 = -8_000;
 
-// Two cells of action text are at most 2 × MOST_COORDINATE apart on each axis: their squared
-// distance, summed over both, fits an `i32`.
-const _: () = assert!(8 * (MOST_COORDINATE as i64) * (MOST_COORDINATE as i64) <= i32::MAX as i64);
+// Two cells of action text are at most this far apart on each axis: their squared distance,
+// summed over both, fits an `i32`.
+const _: () = {
+    let apart = MOST_COORDINATE as i64 - LEAST_COORDINATE as i64;
+    assert!(2 * apart * apart <= i32::MAX as i64);
+};
 
 /// The most times `ACTION*N` repeats an action ([`parse_actions`]).
 pub const MOST_REPEATS: usize = 100_000;
@@ -1315,7 +1320,7 @@ mod tests {
         }
 
         fn cell() -> impl Strategy<Value = Pos> {
-            let c = -MOST_COORDINATE..=MOST_COORDINATE;
+            let c = LEAST_COORDINATE..=MOST_COORDINATE;
             (c.clone(), c).prop_map(|(x, y)| Pos::new(x, y))
         }
 

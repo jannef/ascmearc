@@ -2,30 +2,51 @@
 
 The Ascmearc is the world you play in. Every new run starts there. **New run**
 goes straight on to creating your character (see [Your character](character.md)), and the run
-begins at eight in the morning on **Beorggeat**, the pass in the mountain wall on the march's
-western edge: "The pass opens on the Ascmearc. Far to the east, Fyrbeorg smokes. Somewhere in the
-south-east the last duke keeps his ring." Snow lies on the pass, but it can be crossed: going back
+begins at eight in the morning on **Beorggeat**, the pass in the mountains at the march's
+northern end: "The pass opens on the Ascmearc. Far to the south, Fyrbeorg smokes. Somewhere beyond
+it the last duke keeps his ring." Snow lies on the pass, but it can be crossed: going back
 over it ends your run (see [Leaving the march](#leaving-the-march)).
 
 It is an old, plain-spoken land of farmers and barrow-diggers. A market town lives off the pass, a
 cold barrow lies in the downs, a minster lies drowned in the fen, and a fire mountain smokes over
-it all. How [travel](overworld.md#travel), [sight](sight.md#line-of-sight),
+it all.
+
+The march is one long mountain valley, and **Rīn**, the great river, runs down it from south to
+north. You go upstream, and the farther south you go, the more dangerous the land gets.
+
+How [travel](overworld.md#travel), [sight](sight.md#line-of-sight),
 [locations](overworld.md#locations), and [local areas](overworld.md#local-areas) work on the
 overworld is explained on [The overworld](overworld.md).
 
 ## Getting about
 
-The road runs six cells east from the pass to **Cēaptūn**, the market town. It is under two hours'
+The road runs six cells south from the pass to **Cēaptūn**, the market town. It is under two hours'
 walk, and in sight from the pass by day. From the town, roads lead on:
 
-- east over the barrow downs of Hlāwdūn to the ford over Blæcwæter and the land beyond;
-- south over the bridge on Beorhtburna and along its bank;
-- north to the edge of the holly wood.
+- east over the bridge on Rīn, then south over the barrow downs of Hlāwdūn to the ford over
+  Blæcwæter;
+- south past Līctūn, over the bridge on Beorhtburna, and along Rīn to the edge of the great fen;
+- west and then south to Holtwīc, at the edge of the holly wood.
 
-The march is about 120 cells across, three to four days by road. Rivers can be crossed only at the
-bridge and the ford. The one exception is **Mylenburna**, a brook you can wade anywhere. It comes
-down from the mountains north of the holly wood, runs south past Holtwīc and through Cēaptūn, and
-joins Beorhtburna east of the bridge.
+The march is 150 cells long and up to about 45 wide. From the pass to the lake is a journey of about
+a day and a night without rest. The road keeps to Rīn's west bank and stops at the fen. South of the
+fen an old road begins again and runs to the lake. The east bank is wilder.
+
+Rivers can be crossed only at a bridge or a ford. Rīn has four crossings:
+
+- the bridge east of Cēaptūn;
+- a ford between the holly wood and the downs;
+- a ford south of the fen, between Deorcholt and the ash hills of Ascdūn;
+- a ford in the wild valley south of the lake.
+
+Two side rivers run into Rīn. Beorhtburna comes from the west: the south road crosses it by a
+bridge, and south of Holtwīc a ford crosses it in the wood. Blæcwæter comes from the east, and the
+east road fords it. Two brooks can be waded anywhere: Rīn itself near its source, and
+**Mylenburna**, which rises in the meadows south of Cēaptūn, runs north through the town, and joins
+Rīn by the gorge.
+
+South of the lake the valley goes on to Rīn's source. Nobody lives there, and it has no places
+yet, but you can walk all of it.
 
 ### Cēaptūn
 
@@ -37,8 +58,8 @@ cats wander its lanes; the Mynster, the temple, where you may
 organist plays in the corner, across the north road from the smithy; and the Gildhalle of the [Weyfarers' Gilde](guild.md), where Wat One-Eye gives out work, with its
 [yard of training dummies](guild.md#the-yard) across the lane (see
 [Shops](shops.md) and [People and talk](npcs.md)). It stands at a crossroads: two roads cross on
-its square, one west through the gate towards the pass and east over the mill race, the other
-north past the inn and south past the reeve's house. The mill race on the town's east side is
+its square, one west through the gate towards Holtwīc and east over the mill race, the other
+north past the inn towards the pass and south past the reeve's house. The mill race on the town's east side is
 Mylenburna itself, running through the town. The townsfolk's homes stand outside the town, along
 the north and south roads.
 
@@ -61,7 +82,7 @@ its cell on the [overworld](overworld.md) ([Leaving an area](overworld.md#leavin
 
 ### Holtwīc
 
-At the end of the north road, some three hours' walk from the town on the edge of the holly wood,
+At the end of the west road, some five hours' walk from the town on the edge of the holly wood,
 lies **Holtwīc**, a farming village. It has cottages round a green and a well, barley fields
 behind their hedges, and cottars who will pass the time of day. A dog and a cat live there, and
 three hens scratch about in a fenced pen; its gate opens like a door. It is safe, and has no
@@ -81,7 +102,7 @@ square of the land with no [stairs](terrain.md#stairs): walk out into the land, 
 ### Drȳtorr
 
 **Drȳtorr**, the wizard's tower, stands in a clearing at the western edge of the holly wood,
-north-west of the fairy mound. It is a [hidden location](overworld.md#hidden-locations): Gammer
+south-west of the fairy mound. It is a [hidden location](overworld.md#hidden-locations): Gammer
 Wynflæd marks it on your map when she sends you there with her rowan, once the girl from the
 village is home, or once she is dead ([quests](quests.md#who-gives-quests)). **Master Ordgar**, the wizard, lives at
 the top. He is a scholar, dry and exact, and he is friendly.
@@ -132,8 +153,8 @@ on the stair when nothing hostile is near.
 
 ### Wedertorr
 
-**Wedertorr**, the weather tower, stands alone on the bare top of a down on Hlāwdūn, east of
-Cealdhlāw. It is a [hidden location](overworld.md#hidden-locations): Master Ordgar marks it on
+**Wedertorr**, the weather tower, stands alone on the bare top of a down on Hlāwdūn, south of
+Cealdhlāw and Blæcwæter. It is a [hidden location](overworld.md#hidden-locations): Master Ordgar marks it on
 your map when he gives you [the wizards' quarrel](quests.md#the-wizards-quarrel). **Mistress
 Ælfswīð**, the wizard, lives at the top. She calls storms, she is short with callers, and she is
 friendly until the quarrel says otherwise. The first time you climb to her during the quarrel,
@@ -169,7 +190,7 @@ From the floors above, the windows look out over the down far below, as they do 
 ### Steorratorr
 
 **Steorratorr**, the star tower, stands on the green plain of Ēastmearc where it runs down to the
-grey sea. It is the tallest of the three towers. It is a
+lake, which its people call the grey sea. It is the tallest of the three towers. It is a
 [hidden location](overworld.md#hidden-locations): Master Ordgar marks it on your map, with
 Wedertorr, when he gives you [the wizards' quarrel](quests.md#the-wizards-quarrel). **Master
 Sigeric**, the wizard, lives at the top. He makes wonders, he thinks very well of himself, and
@@ -212,7 +233,7 @@ own dead are buried, and the crypts below it fill as they do. Its own page,
 
 ### Gimmwīc
 
-Far below the south-west corner, at the bottom of [Dēopgang](dungeon-guide.md#dēopgang), lies
+Far below the mountains in the west, at the bottom of [Dēopgang](dungeon-guide.md#dēopgang), lies
 **Gimmwīc**, the town of the **deep gnomes**. They are small, grey, bald folk of the deep who love
 gemstones and making things more than anything else. They are friendly, and nothing comes there to
 fight you. You cannot play one yet.
@@ -253,20 +274,20 @@ they stay open both ways for good. Searching will not find them while they are s
 ### The steadings
 
 Four lone farms, [steadings](overworld.md#steadings), stand on their own in the march:
-**Hwætestede** by the fields west of the north road, **Æppelstede** on the grass south-east of the
-town, **Berewīc** beside the east road, and **Ēastede** beside the south road past the river. Each
-has its house, outbuildings, garden, orchard, and fields, and its people at home. They are
+**Hwætestede** by the fields beside the west road, **Æppelstede** on the grass south-east of the
+town, **Berewīc** beside the east road over the bridge, and **Ēastede** beside the south road past
+Beorhtburna. Each has its house, outbuildings, garden, orchard, and fields, and its people at home. They are
 friendly, they stay at their farm, and they [talk](npcs.md#chatting): about the farm, the
 weather, the town, the roads, and the dungeons nearby.
 
 - **Hwætestede**, the wheat farm, is Ēadwine's. His wife Ēadgyth keeps the house, Cola the
-  farmhand is meant to be scaring rooks, and a dog watches the yard. Ēadwine knows Holtwīc up the
+  farmhand is meant to be scaring rooks, and a dog watches the yard. Ēadwine knows Holtwīc down the
   road and the little cave by the pass.
 - **Æppelstede**, the apple orchard, is old Ēadburh's. Her grandson Lēofa is usually up a tree,
   and hens scratch in the garden. Ēadburh presses cider, and knows Līctūn and the barrows.
 - **Berewīc**, the barley farm, is Goda's. She brews ale for half the east road, and her quiet
   husband Brand keeps the sheep. Goda knows the east road and the downs.
-- **Ēastede**, the river farm, is Wulfhere's. He traps eels in the river with his daughter Æbbe,
+- **Ēastede**, the river farm, is Wulfhere's. He traps eels in Beorhtburna with his daughter Æbbe,
   and a dog watches the yard. Wulfhere knows the river, the fen, and the steps in the grass.
 
 ### The dungeons
@@ -293,16 +314,17 @@ Bānfeld on the downs, and Brocenburg in the holly wood. You are shown only one 
 
 Under the volcano, **[Ūtgang](dungeon-guide.md#ūtgang)**, a way up from the bottom of Fyrdelf, is
 hidden too, and no one tells of it: you find its mouth, one square east of Fyrdelf's, by climbing
-out of it. Somewhere in the holly wood near Holtwīc, a fairy mound hides
+out of it. Somewhere in the holly wood south of Holtwīc, a fairy mound hides
 **[Ælfhām](dungeon-guide.md#ælfhām)**, the hall of the dark court of the fey.
 
-In the south-east corner, on an island in the grey lake of Grægsæ, stands
+Far to the south, on an island in the grey lake of Grægsæ, stands
 **[Heretogaburg](#leaving-the-march)**, the castle of the dukes of Ascmearc. A causeway of road
 runs out to it from the lake's west shore. It is not hidden. It has eight floors, [danger](dungeons.md#who-lives-there-and-how-many) 26
 on the first and 2 more on every floor, 40 on the eighth (see
 [Heretogaburg](dungeon-guide.md#heretogaburg)).
 
-In the south-west corner, at the foot of Grægweall, steps cut into the mountain lead down into
+West of the lake's northern end, at the foot of Grægweall beyond Deorcholt, steps cut into the
+mountain lead down into
 **[Dēopgang](dungeon-guide.md#dēopgang)**, the deepest dungeon of the march. It is not hidden. At its bottom is [Gimmwīc](#gimmwīc), the deep gnomes' town.
 
 The map below shows them all anyway. A few places lead "nowhere yet": `>` there says so.
@@ -323,7 +345,7 @@ the old order of the realm, and evil now leaks up from deep under the march. He 
 sits in his hall at the top of Heretogaburg with his dead household about him. He never leaves
 that floor. He carries the ring, but he does not wear it.
 
-**To leave, walk out over Beorggeat.** On the land, follow the pass west to its far end and
+**To leave, walk out over Beorggeat.** On the land, follow the pass north to its far end and
 step onto the way out, where the path goes on over the mountains. On the map, step from
 Beorggeat into the mountains. Pressing `<` on Beorggeat does the same. The game asks first, and
 you can say no; staying costs no time. Leaving always ends the run, but how it ends depends on

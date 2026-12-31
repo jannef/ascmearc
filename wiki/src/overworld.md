@@ -48,7 +48,7 @@ At night the overworld is drawn in a faint cold light, so the cells in sight sta
 
 ## The Ascmearc
 
-The overworld you play on is the Ascmearc's, 120 by 60 cells. Its places, regions, names, and the
+The overworld you play on is the Ascmearc's, 60 cells wide and 150 long. Its places, regions, names, and the
 whole map are on [The Ascmearc](ascmearc.md).
 
 ## Locations

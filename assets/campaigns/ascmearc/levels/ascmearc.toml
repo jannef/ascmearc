@@ -1,117 +1,210 @@
-# The overworld of the Ascmearc: the ash march at map
-# scale, 120x60. A step is a journey across a square of the walk: the terrain's `walk_percent`
-# of 120 steps on open ground, slowed by the map's percent (data/rules/tuning.toml's [map]).
+# The overworld of the Ascmearc: the ash march at map scale, 60x150, one great mountain valley. A
+# step is a journey across a square of the walk: the terrain's `walk_percent` of 120 steps on open
+# ground, slowed by the map's percent (data/rules/tuning.toml's [map]).
 #
-# The player comes in by Beorggeat (P), the pass in Grægweall, the western wall, with no level
-# behind it: crossing it back ends the run (data/endings/beorggeat.toml). Two cells from it, in the foot of the wall, is Lytelscræf (8, the little
-# cave), the starter dungeon, in sight from the start: the one place closer than six cells to
-# another, on purpose. The road runs five cells east to Cēaptūn (T), the market town at the
-# crossroads, then on east over Hlāwdūn, the barrow downs, past Cealdhlāw (1, the cold barrow), to
-# the ford (%) over Blæcwæter and the village beyond (Fordwīc's site, the road's end at 94, 28).
-# South, past Līctūn (g), the town's churchyard beside the road four cells out, the road crosses
-# Beorhtburna by the bridge (b) and follows its south bank to Fennhām's site (the road's end at 62,
-# 43); north, it runs to Holtwīc (V), the village at its end on the edge of Holegnwudu. In the wood
-# seven cells north-east of the village, hidden until the village's wise-woman tells of it, is the
-# fairy mound over Ælfhām (E), the Unseelie court's hall; north-west of it, at the wood's western
-# edge, Master Ordgar's tower, Drȳtorr (I), hidden until she sends the player to him. On Hlāwdūn,
-# east of the barrow, Mistress Ælfswīð's tower, Wedertorr (W), and on the plain by Grægsæ's shore,
-# Master Sigeric's, Steorratorr (S), both hidden until Ordgar's quarrel names them.
+# Grægweall walls it in the west, Rēcbeorgas in the east and round its head. Rīn, the great river,
+# runs its whole length from south to north: from its source at the valley's head (a brook, one cell
+# wide) through Grægsæ, the lake, and Micelfenn, the fen, and out by the gorge in the north. The hero
+# goes upstream, and the danger grows southwards. The road follows the west bank; the east is
+# wilder. From north to south:
 #
-# Rivers (arrows, the way they flow), two cells wide so only a bridge or the ford crosses them:
-# Blæcwæter from the foot of Rēcbeorgas south through Micelfenn into Grægsæ (w), and Beorhtburna
-# from the western wall east into Blæcwæter. Mylenburna, a brook one cell wide and waded anywhere
-# (double arrows), comes out of the northern wall by Holegnwudu, runs south past Holtwīc, through
-# Cēaptūn as the town's mill race (its watercourse), and on south into Beorhtburna. The volcano,
-# Fyrbeorg (^), smokes on the south face of Rēcbeorgas. Two dungeons are hidden until a quest
-# reveals them: Fennmynster (2) in the
-# swamp of Micelfenn and Fyrdelf (3) in the hills of Ascdūn; no road leads to either. So are the
-# four lairs of the wanted (the adventurers' guild's link 4): Wyrtholm (4), an islet out in
-# Micelfenn; Wulfeshol (5), a cave in Deorcholt; Bānfeld (6), a barrow field on Hlāwdūn; and
-# Brocenburg (7), the ruined fort in Holegnwudu. Ūtgang (0), a cave in the hills east of Fyrdelf's, is
-# the way up from the drake's deep at the bottom of Fyrdelf, found only by climbing out of it.
+# - The gorge. The player comes in by Beorggeat (P), the pass beside it, with no level behind it:
+#   crossing it back ends the run (data/endings/beorggeat.toml). Two cells from it, in the foot of
+#   the mountains, is Lytelscræf (8, the little cave), the starter dungeon, in sight from the start:
+#   the one place closer than six cells to another, on purpose.
+# - The settled valley. The road runs five cells south to Cēaptūn (T), the market town at the
+#   crossroads. West, a road runs past Hwætestede to Holtwīc (V), the village on the edge of
+#   Holegnwudu, and ends there. East, a road crosses Rīn by the bridge (b), runs past Berewīc and
+#   over the first of Hlāwdūn, the barrow downs, past Cealdhlāw (1, the cold barrow), and fords (%)
+#   Blæcwæter to Fordwīc's site, its end. South, past Līctūn (g), the town's churchyard beside the
+#   road four cells out, the road crosses Beorhtburna by a bridge, passes Ēastede, and follows Rīn
+#   to Fennhām's site on the fen's edge, where it stops. Grundlēas (9, "the groundless") is open to
+#   anyone who walks there: bare steps going down in the empty grass south of Beorhtburna, four
+#   cells west of the road. Its floors have no end and are never the same twice.
+# - Holegnwudu on the west bank, Hlāwdūn on the east, and a ford over Rīn between them. In the wood,
+#   hidden until Holtwīc's wise-woman tells of it, is the fairy mound over Ælfhām (E), the Unseelie
+#   court's hall; south-west of it, at the wood's western edge, Master Ordgar's tower, Drȳtorr (I),
+#   hidden until she sends the player to him. On the downs stands Mistress Ælfswīð's, Wedertorr (W),
+#   hidden until Ordgar's quarrel names it.
+# - Micelfenn, on both banks, with firm ground along the western wall.
+# - Deorcholt, the dark wood, in the west and Ascdūn, the ash hills, in the east under Fyrbeorg (^),
+#   the volcano; a ford between them. The dukes' old road begins again on the west bank and runs on
+#   to the causeway. Dēopgang (D, "the deep way") is open to anyone who walks there: neat steps cut
+#   into the foot of Grægweall beyond the wood, the deep gnomes' way down to their town, Gimmwīc
+#   (levels/gimmwic.toml), at the bottom of its eleven floors. Where the plain of Ēastmearc runs
+#   down to the lake is Master Sigeric's tower, Steorratorr (S), hidden as Wedertorr is.
+# - Grægsæ, and on its island Heretogaburg (K, "the duke's fort"), the seat of the last duke, reached
+#   by the causeway of road from the west shore.
+# - The upper valley to the source, wild: one ford and no place yet, kept free for later ones.
 #
-# Heretogaburg (K, "the duke's fort"), the seat of the last duke, stands on an island in Grægsæ in
-# the south-east corner, reached by a causeway of road from the lake's west shore.
+# The rivers (arrows, the way they flow) are two cells wide, so only a bridge or a ford crosses
+# them: Rīn, Beorhtburna from the western wall, and Blæcwæter from the eastern. Beorhtburna has a
+# second crossing, the ford in the wood south of Holtwīc. Mylenburna, a brook one cell wide and
+# waded anywhere (double arrows), rises under a crag in the meadows south of the town, runs north past
+# Līctūn and through Cēaptūn as the town's mill race (its watercourse), and into Rīn by the gorge.
 #
-# Grundlēas (9, "the groundless") is open to anyone who walks there: bare steps going down in the
-# empty grass south of the Beorhtburna road, forty cells from Beorggeat. No road leads to it, only
-# the south road's nearest point nine cells north; by road and grass it is some sixty steps from the
-# pass. Its floors have no end and are never the same twice.
+# Two dungeons are hidden until a quest reveals them: Fennmynster (2) at the northern edge of
+# Micelfenn and Fyrdelf (3) in the hills of Ascdūn; no road leads to either. So are the four lairs
+# of the wanted (the adventurers' guild's link 4): Wyrtholm (4), an islet out in Micelfenn;
+# Wulfeshol (5), a cave in Deorcholt; Bānfeld (6), a barrow field on Hlāwdūn; and Brocenburg (7),
+# the ruined fort in Holegnwudu. Ūtgang (0), a cave in the hills east of Fyrdelf's, is the way up
+# from the drake's deep at the bottom of Fyrdelf, found only by climbing out of it.
 #
-# Dēopgang (D, "the deep way") is open to anyone who walks there too: neat steps cut into the foot
-# of Grægweall in the south-west corner, beyond Lindwudu, the deep gnomes' way down to their town,
-# Gimmwīc (levels/gimmwic.toml), at the bottom of its eleven floors.
-#
-# The town leads into Cēaptūn (levels/ceaptun.toml). The locations that lead nowhere yet (the
-# barrow, the hidden two) get their levels from later work (the dungeon branches); the rest of
-# the design's forty sites
-# are plain cells kept free for now, six cells or more apart.
-#
-# Drawn from the design's 1:2 sketch, then edited by hand; keep every walkable cell in a region
-# (a test checks).
+# Places lie six cells or more apart, but for the cave by the pass, the churchyard by the town, and
+# Ūtgang beside Fyrdelf. Edit the map by hand; keep every walkable cell in a region (a test checks).
 name = "The Ascmearc"
 kind = "overworld"
 map = '''
-MMMMMMMMMMMMMMMMMMMMMMMMMMMMMM..........................................................MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM
-MMMMMMMMMMMMMMMMMMMMMMMMMMMMM...........................................................MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM
-MMMMMMMMMMMMMMMMMMMMMMMMMMMMM......................................................M.MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM
-MMMMMMMMMMMMMMMMMMMMMMMMMMMMMM..............fff.....................................MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM
-MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMfffffff.ffffffffff.ffffffffff......................MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM
-MMMMMMMMMMMMMMMMMMMMMM..MMfMMffffffffffFffffffffFfFffffffff..f.f..................MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM
-MMMMMMMMMMMMMMMMMM..M⇓....MfffffffffFfFFFFfFFFFFFFFFFFfffffffff...................MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM
-MMMMMMMMMMMMMMMMM....⇓....ffffffffffFFFFFFFFFFFFFFFFFFffffFffffff...............MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM
-MMMMMMMMMMMMMMMMMM...⇓.f.f.ffffFFFFFFFFFFFFFFFFFFFFFFFFFFfFfffffffff...........MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM
-MMMMMMMMMMMMMMMMMMM..⇓ffffffffffFFFFFFFFFFFFFFFFFFFFFFFFFFFfffffffff.f........MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM
-MMMMMMMMMMMMMMMMM..f.⇓fffffffffFFFFFFFFFFFFFFFFFFFFFFFFFFFFFffffffffff..........MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM
-MMMMMMMMMMMM.MMMMM.If⇓ffffffffFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFffFffffffff.........MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM
-MMMMMMMMMMM..M.....ff⇓ffffffFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFfffff7fff...........M.MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM
-MMMMMMMMMMM.........f⇓fffEffFFfFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFffffffffff...........M..MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM
-MMMMMMMMMM........fff⇓fffffffFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFfffffffffff............MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM
-MMMMMMMMMM........fff⇓ffffffffFFFFFFFFFFFFFFFFFFFFFFFFFFFFFfffffffffff.f.............M.MMMMMM↓↓MMMMM^^MMMMMM.MMMMMMMMMMM
-MMMMMMMMMM...:::::.:f⇓ffffffffffFFFFFFFFFFFFFFFFFFFFFFFFFFffffffffffff.................hhhMMM↙↙MMMMM^^MMMMMMM.......MMM.
-MMMMMMMMMM...:::::V:f⇓ffffffffffFFFFFFFFFFFFFFFFFFFFFFFfFfffffffffffff................hhhhMM↓↓hhhhhhhhhh..hM............
-MMMMMMMMMM...:::::=::⇓ffffffffffffffFFFFFFFFFFFFFFFFFFffffffffffffffff......hh.hh.h...hhhhhh↓↓hhhhhhh...................
-MMMMMMMMMM..H:::::=::⇓ffffffffffffffFfFFFFFFFFFFFFfFFffffffffffffffff"...h..hhhhhhhhhhhhhhhh↙↙hhhhhhhh..................
-MMMMMMMMMM...:::::=::⇓.fffffffffffhfffFfffffffffffFfffFffffffffffffff"...h.hhhhhhhhhhhhhhhh↓↓hhhhhhhhh.hhh..............
-MMMMMMMMMM...:::::=::⇓f""ffffhfhffhhfffffffhfffffffffffffffffffffffff"".hhhhhhhhhhhhhhhhhhh↙↙hhhh30hhhhhhh..............
-MMMMMMMMMM..."""""=""⇓"""hfhhhhhhhhhhhhhhhhfffffffffffffffffffff""f""""hhhhhhhhhhhhhhhhhhh↓↓hhhhhhhhhhhhhhhh............
-MMMMMMMMMM."..""""=""⇓""""hhhhhhhhhhhhhhhhWhfffffffffffffffff"ff""""""hhhhhhhhhhhhhhhhhhhh↙↙hhhhhhhhhhhhhhh.."..........
-MMMMMMMMMM""""":::=::⇓""hhhhhhhhhhhhhhhhhhhhhffffffffffffff"""""""""""""hhhhhhhhhhhhhhhhh↙↙hhhhhhhhhhhhhhhh"""""........
-MMMMMMMMMMMM""":::=::⇙""hhhhhhhhhh1hhhhhhhhhhhhfffffffffffff""""""""""""hhhhhhhhhhhhhhhh↙↙hhhhhhhhhhhhhhhh""""""".......
-MMMMMMMMMMMMMM":::=:⇙:hhhhhhhhhhhhhhhhhhhhhhhhhh"""f""f"""f""""""""""""""""hhhhhhhhhhhh↙↙hhhhhhhhhhhhh""""""""""""......
-MMMMMMMMMMMMMM8:::=⇙::hhhhhhhhhhhhhhhhhhhhhhh"hh"""""""""""""""""""""""""""""hhhhhhhhh↙↙hhh"hhhhhhhhh"""""""""""""......
-MMMMMMMMMMMMP=====T==================================================================%%========"""h"""""""""""""""""....
-MMMMMMMMMMMMMM":::=⇓::""hhhhhhhhhhhhhhhhhhhhhhh"""""B"""""""""""""""""""""""""hhhhhh↓↓hh""""""""""""""""""""""""""""....
-MMMMMMMMMMMMMM":::=⇘::"""hhhhhhhhhhhhhhhhhhh"h""""""""""""""""""""""""""""""""""....↓↓""""""""""""""""""""""""""""""""..
-MMMMMMMMMMMM""":::=:⇓:"""""hh"hhhhhhhhhhhh6h""""""""""""""""""""""""""""""""""""....↙↙"""""""""""""""""""""""""""""""...
-MMMMMMMMMM"""""hh"=g⇓"""""""h""""hhh""hh"".."""""""""""""""""""""""""""""""""".....↙↙.""""""""""""""""""""""""""""""....
-MMMMMMMMMMh"""hhhh="⇓"""""""""""""h"""""""".""""""""""""""""""""""""""""""""""....↓↓..""""""""""""""""""""""""""""""....
-MMMMMMMMMMhhh""hhh="⇓hhhhh""""""""""""""""..""""""""""""""""""""""""""""""""""....↓↓....""""""""""""""""""""""""".......
-MMMMMMMMMMMhhhhhhh=h⇓hhhhhh"""""""""""""""..".""""""""""""""""""""""""""""""".....↓↓....""""""""""""""""""""""""""......
-MMMMMMMMMMhhhhhhhh=h⇓hhhhhhh""A"""""""".......""""""""""""""""""""""""""""""......↙↙.....f"""""""""""""""""""wwww."..ww.
-MMMMMMMMMMMhhhhhhh=h⇓hhhhhh""""""""""""".......""""""""""""""""""""""""""""".....↓↓....f.f"""""""""""""""""wwwwwwwwwwwww
-MMMMMMMMMM→→→→↘hhh=h⇓hhhhhh"""""""""""........"."""""""""""""""""""""""""""......↓↓ffffffff"f"""..."".....wwwwwwwwwwwwww
-MMMMMMMMMM→→→→↘→→→b→→→→→↘h"""""""""""".........""""""""""""""""""""""""""".......↙↙fffffffffffff....."....wwwwwwwwwwwwww
-MMMMMMMMMMfffff→→→b→→→→→↘→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→↘"""""""""""""sssssssss↓↓sfsssssfssfffff......S..wwwwwwwwwwwwww
-MMMMMMMMMMffffffff=ffffff→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→↘→→→→→→→→→→→→→↘ssssssss↓↓ssssssssssffffff.........wwwwwwwwwwwww
-MMMMMMMMMMffffffffF=ffffffffffffffff".............".......→→→→→→→→→→→→→↘→→→→→→→→↘↘sssssssssfsffff.ff......wwwwwwwwwwwwww
-MMMMMMMMMMMffffFfFFf===========================================..."sssss→→→→→→→→s↓↓sssssssssssfff.ff......wwwwwwwwwwwwww
-MMMMMMMMMMffFFFFFFFFFFFFFFFFFfffffff..........J...................sssssssssssssss↘↘sssssssssssfssf....wwwwwwwwwwwwwwwwww
-MMMMMMMMMMffFFFFFFFFFFFFFFFFfffffffff..........................".sssssssssssssssss↓↓ssssssssssssff...wwwwwwwwwwwwwwwwwww
-MMMMMMMMMMfFFFFFFFFFFFFFFFFFffffffffff..................""".."."ssssssssssssssssss↘↘ssss4sssssssssf..wwwwwwwwwwwwwwwwwww
-MMMMMMMMMMFFFFFFFFFFFFFFFFFFffffffffff......"..".."...."""..""""sssssssssssssssssss↘↘sssssssssssss..wwwwwwwwwwwwwwwwwwww
-MMMMMMMMMMFFFFFFFFFFFFFFFFFFFFfffffff.ff...""""""""""""".""""""""sssss2sssssssssssss↘↘sssssssssss...wwwwwwwwwwwwwwwwwwww
-MMMMMMMMMMFFFFFFFF5FFFFFFFFFFFfffffffff."."""""""""""""""""""""""s"ssssssssssssssssss↘↘sssssssss.....wwwwwwwwwwwwwwwwwww
-MMMMMMMMMMMFFFFFFFFFFFFFFFFFfffffffff"""""""""""""""""""""""""""""""ssssssssssssssssss↘↘ssssss..s...wwwwwwwwwwwwwwwwwwww
-MMMMMMMMMMFMFFFFFFFFFFFFFFFFffffffffff"""""""""""""""""""""""""""""""sssssssssssssssssss↘↘ssss......=========wwwwwwwwwww
-MMMMMMMMMMMMMMMMMFFFFFFFFFfffffffffff"""""""""""""""9""""""""""""""""ssssssssssssssssssss↘↘wwwwwwwwwwwwwwwwww=wwwwwwwwww
-MMMMMMMMMMMMMMMMMMMFFFFFFFFfffffffffff.""""""""""""""""""""""""""""""""sssss.sssssssssssss↓↓wwwwwwwwwwwwwwwwww=wwwwwwwww
-MMMMMMMMMMMMMMMMMFFFfffffFffffffffff.."""""""""""""""""""""""""""""""s""""s"s...ss....s...wwwwwwwwwwwwwwwwwwwww=wwwwwwww
-MMMMMMMMMMMMMMMMMMFFfffffffffffffffff.""."""""""""""""""""""""""""""""""""""....ss........wwwwwwwwwwwwwwwwwwwwww=hhwwwww
-MMMMMMMMMMMMMMMMMMffFfffffffffff.........."""""""""""""""""""""""""""""...................wwwwwwwwwwwwwwwwwwwwwwhKhwwwww
-MMMMMMMMMMMMMMMMMMDfffffff.f.ff...........""""""""""."""""."""".""""""""..................wwwwwwwwwwwwwwwwwwwwwwhhhwwwww
-MMMMMMMMMMMMMMMMMMf.ff....f...f.f................."......"..."."..".......................wwwwwwwwwwwwwwwwwwwwwwwwwwwwww
-MMMMMMMMMMMMMMMMMMM.ff..................................."................................wwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+MMMMMMMMMMMMMMMMMMMMMMMMMMMMM↑↑MMMMMMMMMMMMMMMMMMMMMMMMMMMMM
+MMMMMMMMMMMMMMMMMMMMMMMMMMMMM↑↑MMMMMMMMMMMMMMMMMMMMMMMMMMMMM
+MMMMMMMMMMMMMMMMMMMMMMMMMMMM↗↗MMMMMMMMMMMMMMMMMMMMMMMMMMMMMM
+MMMMMMMMMMMMMMMMMMMMMMMMMMMM↑↑MMMMMMMMMMMMMMMMMMMMMMMMMMMMMM
+MMMMMMMMMMMMMMMMMMMMMMPMMMMM↑↑MMMMMMMMMMMMMMMMMMMMMMMMMMMMMM
+MMMMMMMMMMMMMMMMMMMMMM=MMMMM↑↑MMMMMMMMMMMMMMMMMMMMMMMMMMMMMM
+MMMMMMMMMMMMMMMMMMMhh8="hhMMM↖↖MMMMMMMMMMMMMMMMMMMMMMMMMMMMM
+MMMMMMMMMMMMMMMMMhh"""=""⇒⇒⇒⇒⇒↖↖MMMMMMMMMMMMMMMMMMMMMMMMMMMM
+MMMMMMMMMMMMMMhh":::::=:⇗::"""↑↑"""""""MMMMMMMMMMMMMMMMMMMMM
+MMMMMMMMMMM"""""".:.."=⇗:::""""↖↖"""""""""MMMMMMMMMMMMMMMMMM
+MMMMMMM""""""""."=====T=========bb==="""""""MMMMMMMMMMMMMMMM
+MMMMMMM"""""""".==::::=⇖"::"""""↑↑""==""""""MMMMMMMMMMMMMMMM
+MMMMMM"""""""""==:::::=:⇖::"""""↑↑"""==""""""MMMMMMMMMMMMMMM
+MMMMMM""""""""==:f::::=:⇑":"""""↑↑""""=="""""MMMMMMMMMMMMMMM
+MMMMMM""":::"==.:::.::=g⇑":""""""↖↖"B""="""""""MMMMMMMMMMMMM
+MMMMMM""":H:==".:::":"="⇑""""""""↑↑""""=""""""f"MMMMMMMMMMMM
+MMMMMM""":::="".:::::"="⇑""""""""↑↑fff.=""""""f"MMMMMMMMMMMM
+MMMMM""""..f=f.."":::"="⇑""""""""↑↑ffff=ffff.fffMMMMMMMMMMMM
+MMMMMM""".ff=ff."""""=".⇑""""A"""↑↑f..f=ffffffffMMMMMMMMMMMM
+MMMMMM""".ff=ff.""""="""⇑hhh""""↗↗....f=hhhfffffMMMMMMMMMMMM
+MMMMMMff""ff=ffff.."=""""⇖hMh"""↑↑""""f=h1hfhhhfMMMMMMMMMMMM
+MMMMMMMf"fff=.fffff.=""""hMMh""↗↗"""""f=hhhhhhhhMMMMMMMMMMMM
+MMMMMFffffff=f:::ff.=""""hMMh"↗↗"""""".=ffffhhhhMMMMMMMMMMMM
+MMMMMFFFffff=::::ff.=""""hhh""↑↑"".""""=ffffhhhhhMMMMMMMMMMM
+MMMMMFFFffffV::f:"f."=""""""""↑↑"""""hhh=fffhhhhhMMMMMMMMMMM
+MMMMMFFFffff:::::..."=""""""""↑↑"""""hhff=ffhhhhhMMMMMMMMMMM
+MMMMMFFFffff:f:":""""="""""""↗↗hh"""hhfff=ffhhhhhMMMMMMMMMMM
+MMMMMFFFFFffff."""""""=""""""↑↑hh""hhffff=fhhhhhhMMMMMMMMMMM
+MMMMMFFFFFffff..""""""=..."""↑↑hh"fffffhh=hhhhhhMMMMMMMMMMMM
+MMMMMFFFFFFff...""""→→b→→→→→↗↗hhhffffffh=hhhhhhhhMMMMMMMMMMM
+MMMMMFFFFFFF=→→→→→→↗→→b→→→→→↑↑hhhhfffff=hhhhhhhhfMMMMMMMMMMM
+MMMM→→→→→→→→%→→→→→→↗""=ffff.↑↑hhhhhffff=fhhhfffffMMMMMMMMMMM
+MMMM→→→→→→→→%.""""""""=ffff."↖↖hhhhffff=hhhhhhhhhhMMMMMMMMMM
+MMMMMFFFFFFF=.""""""""=""".""↑↑ffffffff=hhhhhh↙←←←←MMMMMMMMM
+MMMMMFFFFFFFF"""""""""="J""""↑↑ff↙←←←←←%←←←←←←↙←←←←MMMMMMMMM
+MMMMFFFFFFFFF"""""9"""="""....↖↖←↙←←←←←%←←←←←←hhhhMMMMMMMMMM
+MMMM""""""""""""""""""=fff""ff↑↑←hffff"=h""""""h""hMMMMMMMMM
+MMMM"""""""fff""""""""==ffffff↑↑hhfffhh=h""""""h"hhhMMMMMMMM
+MMMMMFFFFFFfEfffffFFFFF==ffff""↖↖hhhhhhhh""""""hhhhhMMMMMMMM
+MMMMMFFFFFFffffffFFFFFFf==FF""""↖↖hhhhhhh""""""hhhhh"MMMMMMM
+MMMMMMFFFFfffffffFFFFFFFf=FF""""↑↑hhhhhhhhhhhhh"hhhh"MMMMMMM
+MMMMMMMFFffffffffFFFFFFFF=FFF""""↖↖hhhhhhhhhhhhhhhhh""MMMMMM
+MMMMMMMMffffffffffFFFFFFF=FFFF""""↖↖hhhhfhhhhhhhhhWh"""MMMMM
+MMMMMMMMffffffffffFFFFFFF==FFFF""""↖↖h"ffhhhhhhhhhhh""hMMMMM
+MMMMMMMMfIffffffffFFFFFFFF==FFF""""↑↑""fffhhhhhhhhh"""MMMMMM
+MMMMMMMMffff"fffffFFF"fFFFF==FF""""↑↑"hfffhhhh""hh""""MMMMMM
+MMMMMMMMMfffffffffFFfffFFFFF=fFF""""↖↖h"ffhhh""""""""""MMMMM
+MMMMMMMMMMMfff"fffffffffFFFf========%%===hhh"""""""""""MMMMM
+MMMMMMMMMMMffffffffffffffFFF==fFF""""↖↖""fhh"""""""""""MMMMM
+MMMMMMMMMMMM"ffffffffffffFFFF==Fff""""↖↖"fhhf""""""""""MMMMM
+MMMMMMMMMMMMMMffffffff7ffFFFFF=fff""""↑↑ffhhh""""""""""""MMM
+MMMMMMMMMMMMMMffffffffff"FFFFF=ffF""""↑↑ffh6h"f""""hhh""MMMM
+MMMMMMMMMMMMMMfFfffffFFf"FFFF==FF""""↗↗hffhhhhhhhhhhhh"""MMM
+MMMMMMMMMMMMMMFfffffffffFFF===FFF""""↑↑ffhhhhhhhhhhhh""""MMM
+MMMMMMMMMMMMMFfffffffffFFF=="""""""""↑↑fhhhhhhhhhhh"ff"""MMM
+MMMMMMMMMMMMMFfffffFfffFFF="""""""""↗↗ffhhhhhhhhhhh"f""""MMM
+MMMMMMMMMMMMM"""""""sssssssssssssss"↑↑ffsssssssssss"""sfMMMM
+MMMMMMMMMMMMM""""""ssssssssssssss2s"↑↑ffssssssssss""""fMMMMM
+MMMMMMMMMMMMM""""sssssssfssssssssss↗↗sfssssssssssssssfMMMMMM
+MMMMMMMMMMMM""""sssssfffffssssssss↗↗ssssssssssssssssfMMMMMMM
+MMMMMMMMMMMM""""sssffffffffssssss↗↗ssssssssssssssssfMMMMMMMM
+MMMMMMMMMMM""""ssssffsssssfssssss↑↑sssssfssssssssssfMMMMMMMM
+MMMMMMMMMMM""""sssssssssssssssss↗↗ssssssffsssssssssfMMMMMMMM
+MMMMMMMMMMMh"""sssssssssssss"ss↗↗sssssss"fsssssssssfMMMMMMMM
+MMMMMMMMMMhh"ssssssssssssssss"↗↗ssssssssssssssssfffMMMMMMMMM
+MMMMMMMMMMh""sssssssssssssssss↑↑ssssssssssssssssffhMMMMMMMMM
+MMMMMMMMM""""sssssssssssssfss↗↗ssssssssssss4ssssshhMMMMMMMMM
+MMMMMMMM""""sssssssss""ffffss↑↑sssssssssssssssssffMMMMMMMMMM
+MMMMMM"""""sssss""ss"""fffss↗↗sssssssssssssss""""MMMMMMMMMMM
+MMMMM"""""ssssssssss""""sss↗↗sssssssssssssss""""MMMMMMMMMMMM
+MMMM"""""ssssssssssssssssss↑↑ssssssssssssss"""hMMMMMMMMMMMMM
+MMMM"""""sss"sssssssssssss↗↗sssssss"sssssss""hhMMMMMMMMMMMMM
+MMMM.......sssssssssss....↑↑ssssss.............MMMMMMMMMMMMM
+MMMM......sss.ssssssss....↑↑ssssss............MMMMMMMMMMMMMM
+MMMMFFFFFFFFFffff......"""↑↑.hhhhhhhhhhhhhhhhhMMMMMMMMMMMMMM
+MMMMFFFFFFFFFfff......="""↑↑.hhffhhhhhhhhhhh"hhMM^^MMMMMMMMM
+MMMMFFFFFFFFFff.......="""↑↑.hhhf""hfhhhhhhh"hhMM^^MMMMMMMMM
+MMMMFFFFFFfffff.......="""↑↑.hhh""ffhhhhhhhh"hhMMMMMMMMMMMMM
+MMMMfFFFFFFFffff.....=."""↑↑.hhhhfffhhhhhhhhh"hMMMMMMMMMMMMM
+MMMMfFFFFF5Ffffff...=.."""↑↑.hhh"fffhhhhhhhhh"hhMMMMMMMMMMMM
+MMMMfffFFFFFffFFff..=.."""↑↑.h"""fffhhhhh30hh"hhMMMMMMMMMMMM
+MMMMfffFFFffFFFFff..=.."""↑↑.."""fff..hhhhhhhhhhMMMMMMMMMMMM
+MMMMffFFFFFFFFFFff..=======%%==""fh....hhh""hhhhhMMMMMMMMMMM
+MMMMMfFFFFFFFFFFff..=...."""↖↖.hffh......""""hhhhMMMMMMMMMMM
+MMMMMfFFFFFFFFFFff..=....."".↖↖hh"hh...."""""hhhhMMMMMMMMMMM
+MMMMMMFFFFFFFFFfff..=....."".↑↑........"""""hhhhhhMMMMMMMMMM
+MMMMMMMFFFFFFFFFff..=......"..↖↖...."""""""wwhhhhhhMMMMMMMMM
+MMMMMMMFFFFFFFFF.f..=.........↑↑.."""""""wwwwwwhhhhhMMMMMMMM
+MMMMMMFFFFFFffFFFf..=..........↖↖."""...wwwwwwwwhhhhhMMMMMMM
+MMMMMMDFFFFFffFFFf..=...........↖↖""".S.wwwwwwwwhhhhhMMMMMMM
+MMMMMMMfFFFFFFFFFf..=............↖↖""..wwwwwwwwwhhhhMMMMMMMM
+MMMMMMMMffFFFFFFFff.=............↑↑""""wwwwwwwwwwhhhMMMMMMMM
+MMMMMMMMffFFFFFFFff.=...........wwwww""wwwwwwwwwhhhhhMMMMMMM
+MMMMMMMMMhh.........=ffffwwwwwwwwwwwwwwwwwwwwwww""".hMMMMMMM
+MMMMMMMMMMhh...fffff=ffwwwwwwwwwwwwwwwwwwwwwwwww"""".hMMMMMM
+MMMMMMMMMMhhffffffff=fwwwwwwwwwwwwwwwwwwwwwwwww"""""..hhMMMM
+MMMMMMMMMMhhffffffff=wwwwwwwwwwwwwwwwwwwwwwwww.""""...hhMMMM
+MMMMMMMMMMMhhfffffff===========wwwwwwwwwwwwwwww""""...hhMMMM
+MMMMMMMMMMMhhff...fwwwwwwwwwwww=wwwwwwwwwwwwwww"""....hhMMMM
+MMMMMMMMMMMhhf....wwwwwwwwwwwwww=wwwwwwwwwwwwwww".....hhMMMM
+MMMMMMMMMMMMMh....wwwwwwwwwwwwwww=wwwwwwwwwwwwww.....hhMMMMM
+MMMMMMMMMMMMMh...wwwwwwwwwwwwwwwww=hhwwwwwwwwwwwfff."hhMMMMM
+MMMMMMMMMMMMMh...wwwwwwwwwwwwwwwwwhKhwwwwwwwwwwwfff."hhMMMMM
+MMMMMMMMMMMMMMh..wwwwwwwwwwwwwwwwwhhhwwwwwwwwwwwfff."hhMMMMM
+MMMMMMMMMMMMMMMMh.wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwfff.hhMMMMMM
+MMMMMMMMMMMMMMMMhf.wwwwwwwwwwwwwwwwwwwwwwwwwww.ffff.hhMMMMMM
+MMMMMMMMMMMMMMMMhffwwwwwwwwwwwwwwwwwwwwwwwwww.......hhMMMMMM
+MMMMMMMMMMMMMMMMMhff.wwwwwwwwwwwwwwwwwwwwwww..."...hhMMMMMMM
+MMMMMMMMMMMMMMMMMMhh.""wwwwwwwwwwwwwwwwwww..f.....hMMMMMMMMM
+MMMMMMMMMMMMMMMMMMMMMhh""wwwwwwwwwwwwwww..fff...hMMMMMMMMMMM
+MMMMMMMMMMMMMMMMMMMMMMMMhh""""wwwwww↑↑""".f...hMMMMMMMMMMMMM
+MMMMMMMMMMMMMMMMMMMMMMMMMhhhhff"""".↑↑"""".""hhMMMMMMMMMMMMM
+MMMMMMMMMMMMMMMMMMMMMMMMMhhhhhff""...↖↖""""""hhhMMMMMMMMMMMM
+MMMMMMMMMMMMMMMMMMMMMMMMMMhhhhff""....↖↖""""""hhMMMMMMMMMMMM
+MMMMMMMMMMMMMMMMMMMMMMMMMMhhhhf"""....↑↑"""""".hhhMMMMMMMMMM
+MMMMMMMMMMMMMMMMMMMMMMMMMMMhhhh"".....↑↑"""ffffFFhfMMMMMMMMM
+MMMMMMMMMMMMMMMMMMMMMMMMMMMMhhhh"......↖↖""fFFFFFFhhMMMMMMMM
+MMMMMMMMMMMMMMMMMMMMMMMMMMMMhhhh......""↖↖"fFFFFFFFhhhMMMMMM
+MMMMMMMMMMMMMMMMMMMMMMMMMMMMhhhh....."""↑↑fffFFFFFhhhhMMMMMM
+MMMMMMMMMMMMMMMMMMMMMMMMMMMhhhh..."""""FF↖↖ffFFFFFhhhhMMMMMM
+MMMMMMMMMMMMMMMMMMMMMMMMMMhhh....""""""fF↑↑fFFFFFhhhhhMMMMMM
+MMMMMMMMMMMMMMMMMMMMMMMMMhhh.....""""ff""↑↑FFFFFFFhhfhMMMMMM
+MMMMMMMMMMMMMMMMMMMMMMMMhhhh....."""fff=%%=FFFffffhfMMMMMMMM
+MMMMMMMMMMMMMMMMMMMMMMMhhhh""""""""ffFF↗↗FFffff"""fhMMMMMMMM
+MMMMMMMMMMMMMMMMMMMMMMMhhhh"""""""ffff↗↗FFfff...."hhMMMMMMMM
+MMMMMMMMMMMMMMMMMMMMMMhhhhh"""""fffFFF↑↑FFFff...hfhMMMMMMMMM
+MMMMMMMMMMMMMMMMMMMMMMhhhh"""""fffFFF↗↗FFFFfff.hhfhMMMMMMMMM
+MMMMMMMMMMMMMMMMMMMMMhhh""""""ffFFFFF↑↑FFFfffffhfffMMMMMMMMM
+MMMMMMMMMMMMMMMMMMMMhhh"""""""ffffF"↗↗fFFf".ffhfffMMMMMMMMMM
+MMMMMMMMMMMMMMMMMMMhhhf""""""""...f↗↗"ff"f".hhhMMMMMMMMMMMMM
+MMMMMMMMMMMMMMMMMMhhhffff"""""....↗↗...ff..hhhMMMMMMMMMMMMMM
+MMMMMMMMMMMMMMMMfffFFffff"""".....↑↑...."hhhhMMMMMMMMMMMMMMM
+MMMMMMMMMMMMMMfffFFFFFFff""""....↗↗...."hhhhMMMMMMMMMMMMMMMM
+MMMMMMMMMMMMMMfffFFFFFffff".....↗↗.....hhhhMMMMMMMMMMMMMMMMM
+MMMMMMMMMMMMhhhhFFFFFFFfFf.....↗↗......hhhhMMMMMMMMMMMMMMMMM
+MMMMMMMMMMMMhhhhfFFFFFFFff.....↑↑.....hhhhMMMMMMMMMMMMMMMMMM
+MMMMMMMMMMMMhhhffffFFFFFf"....↗↗.....fhhhMMMMMMMMMMMMMMMMMMM
+MMMMMMMMMMhhh"""..f"FFFff"....↑↑....ffhhMMMMMMMMMMMMMMMMMMMM
+MMMMMMMMMMhhh"""..fFFFFff""...↑↑...fffhMMMMMMMMMMMMMMMMMMMMM
+MMMMMMMMMhhhhhhhh.fFFffffffff↗↗fhfffffMMMMMMMMMMMMMMMMMMMMMM
+MMMMMMMMhhhhhhhhh.FFFffffffff⇑ffhhhhhhMMMMMMMMMMMMMMMMMMMMMM
+MMMMMMMMMhhhhhhhhhfFFfff"ffff⇑f.fhhhhMMMMMMMMMMMMMMMMMMMMMMM
+MMMMMMMMMMMhhhhhhhfFFFFFFFFf⇗f.ffhhhMMMMMMMMMMMMMMMMMMMMMMMM
+MMMMMMMMMMMMhfhhhhfFFFFFFFF⇗Ff.ffhMMMMMMMMMMMMMMMMMMMMMMMMMM
+MMMMMMMMMMMMMMhhhhfFFFFfff⇗FFffffMMMMMMMMMMMMMMMMMMMMMMMMMMM
+MMMMMMMMMMMMMMhhhhfFFFFFFF⇑FFFffMMMMMMMMMMMMMMMMMMMMMMMMMMMM
+MMMMMMMMMMMMMMMMhhfffFFFf⇗FFhhMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM
+MMMMMMMMMMMMMMMMMMMMMhhhfhhhMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM
+MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM
+MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM
 '''
 
 [legend]
@@ -129,14 +222,17 @@ MMMMMMMMMMMMMMMMMMM.ff..................................."......................
 "b" = "bridge"
 "%" = "ford"
 # The rivers, drawn as arrows the way they flow.
+"↑" = { terrain = "river", flow = "N" }
+"↗" = { terrain = "river", flow = "NE" }
 "→" = { terrain = "river", flow = "E" }
-"↘" = { terrain = "river", flow = "SE" }
-"↓" = { terrain = "river", flow = "S" }
 "↙" = { terrain = "river", flow = "SW" }
-# Mylenburna, the brook through Cēaptūn's mill race: double arrows the way it flows.
-"⇓" = { terrain = "brook", flow = "S" }
-"⇙" = { terrain = "brook", flow = "SW" }
-"⇘" = { terrain = "brook", flow = "SE" }
+"←" = { terrain = "river", flow = "W" }
+"↖" = { terrain = "river", flow = "NW" }
+# The brooks, Mylenburna and Rīn at its source: double arrows the way they flow.
+"⇑" = { terrain = "brook", flow = "N" }
+"⇗" = { terrain = "brook", flow = "NE" }
+"⇒" = { terrain = "brook", flow = "E" }
+"⇖" = { terrain = "brook", flow = "NW" }
 "^" = { terrain = "volcano", name = "Fyrbeorg" }
 # The pass is open: a step from it into the mountains, or `<` on it, leaves the march, which ends
 # the run by one of its endings (data/endings/beorggeat.toml); on the walk, a step out onto the way
@@ -146,14 +242,14 @@ MMMMMMMMMMMMMMMMMMM.ff..................................."......................
 # Cēaptūn's churchyard beside the south road, four cells out of town: the one place besides the
 # starter cave closer than six cells to another, on purpose.
 "g" = { terrain = "graveyard", name = "Līctūn", to = "lictun" }
-# The village at the north road's end, on the edge of the holly wood.
+# The village at the west road's end, on the edge of the holly wood.
 "V" = { terrain = "town", name = "Holtwīc", to = "holtwic" }
 "1" = { terrain = "barrow", name = "Cealdhlāw", to = "cealdhlaw:1" }
 # The little cave in the foot of the wall, two cells from the pass: the first and easiest dungeon.
 "8" = { terrain = "cave_mouth", name = "Lytelscræf", to = "lytelscraef:1" }
 # Open to anyone, far from the pass: the branch without a bottom, which forgets each floor left.
 "9" = { terrain = "dungeon_entrance", name = "Grundlēas", to = "grundleas:1", note = "Steps cut in bare rock, going down. Worn letters on the lintel: no stair goes twice to one place." }
-# Open to anyone, in the south-west corner against Grægweall: the deep gnomes' way down, eleven
+# Open to anyone, in the foot of Grægweall beyond Deorcholt: the deep gnomes' way down, eleven
 # floors to their town, Gimmwīc, at its bottom. No road and no quest leads to it.
 "D" = { terrain = "dungeon_entrance", name = "Dēopgang", to = "deopgang:1", note = "Steps cut small and neat into the mountain's foot, going down. A gem is set in the lintel, too high to reach." }
 "2" = { terrain = "swamp", hidden = { id = "fennmynster", terrain = "dungeon_entrance", to = "fennmynster:1", name = "Fennmynster" } }
@@ -161,11 +257,11 @@ MMMMMMMMMMMMMMMMMMM.ff..................................."......................
 # The fairy mound in the holly wood over Ælfhām, the Unseelie court's hall: hidden until Holtwīc's
 # wise-woman tells of it (her quest).
 "E" = { terrain = "forest", hidden = { id = "aelfham", terrain = "barrow", to = "aelfham:1", name = "Ælfhām" } }
-# Drȳtorr, Master Ordgar's tower, at the holly wood's western edge north-west of the mound: hidden
+# Drȳtorr, Master Ordgar's tower, at the holly wood's western edge south-west of the mound: hidden
 # until the wise-woman sends her rowan to him (her second quest). It leads into the tower's
 # clearing, whose tower is the ground floor.
 "I" = { terrain = "forest", hidden = { id = "drytorr", terrain = "tower", to = "drytorr", name = "Drȳtorr" } }
-# Wedertorr, Mistress Ælfswīð's tower, high on Hlāwdūn north of Bānfeld: hidden until Ordgar's
+# Wedertorr, Mistress Ælfswīð's tower, high on Hlāwdūn north-east of Bānfeld: hidden until Ordgar's
 # quarrel marks it. It leads into the tower's clearing.
 "W" = { terrain = "hills", hidden = { id = "wedertorr", terrain = "tower", to = "wedertorr", name = "Wedertorr" } }
 # Steorratorr, Master Sigeric's tower, on the plain of Ēastmearc where it runs down to Grægsæ:
@@ -182,8 +278,8 @@ MMMMMMMMMMMMMMMMMMM.ff..................................."......................
 "7" = { terrain = "forest", hidden = { id = "brocenburg", terrain = "dungeon_entrance", to = "brocenburg:1", name = "Brocenburg" } }
 # The four steadings, lone farms on the design's reserved farm sites: each leads into its own
 # square, made by the `steading` kind (`mapgen/local/steading.rs`), so it has no `to`. Hwætestede by
-# the fields west of the north road, Æppelstede on the grass south-east of the town, Berewīc beside
-# the east road, Ēastede beside the south road past the river. Each has its household (`folk`;
+# the fields beside the west road, Æppelstede on the grass south-east of the town, Berewīc beside
+# the east road over the bridge, Ēastede beside the south road past Beorhtburna. Each has its household (`folk`;
 # `content/folk.rs`), placed in its square at the part of the farm each keeps to; their words are
 # data/dialogue/steadings.toml. Hwætestede, the wheat farm: Ēadwine, his wife Ēadgyth, Cola the
 # farmhand, and the dog. Æppelstede, the orchard: old Ēadburh, her grandson Lēofa up the trees, and
@@ -212,78 +308,106 @@ MMMMMMMMMMMMMMMMMMM.ff..................................."......................
     { creature = "cottar", npc = "aebbe", at = "house" },
     { creature = "hound", at = "yard" },
 ] }
-# Heretogaburg, the seat of the dukes of Ascmearc: on an island in Grægsæ in the march's south-east
-# corner, reached by a causeway of road from the west shore at (99, 51). Open from the start; the
+# Heretogaburg, the seat of the dukes of Ascmearc: on an island in Grægsæ, reached by a
+# causeway of road from the lake's west shore. Open from the start; the
 # last duke keeps his hall at its top with the ducal ring, which the run's errand is after.
 "K" = { terrain = "dungeon_entrance", name = "Heretogaburg", to = "heretogaburg:1", note = "The seat of the dukes of Ascmearc. No banner has flown on it in living memory." }
 
 # Named regions, shown in the status bar: `area = [x0, y0, x1, y1]`, inclusive, first match wins
-# (the forests' deep hearts before the forests, the downs before the vale around them).
+# (the wood's deep heart before the wood, the downs before the valley around them).
+
+# The gorge and its pass.
+[[region]]
+name = "Grægweall"
+area = [0, 0, 59, 5]
 
 # The woods: a horn far off and then the forest itself, seldom (`music`: data/dungeons.toml).
 [[region]]
-name = "Deorcholt"
-area = [10, 44, 27, 55]
-music = { pieces = ["siegfried_horn_call", "siegfried_forest_murmurs"], repeats = 1, pause = 60, silence = 600 }
-
-[[region]]
 name = "Dēopholt"
-area = [28, 6, 60, 19]
+area = [8, 45, 18, 55]
 music = { pieces = ["siegfried_horn_call", "siegfried_forest_murmurs"], repeats = 1, pause = 60, silence = 600 }
-
-[[region]]
-name = "Grægweall"
-area = [0, 0, 9, 59]
-
-[[region]]
-name = "Grægweall"
-area = [0, 0, 29, 5]
-
-[[region]]
-name = "Grægweall"
-area = [10, 25, 13, 31]
-
-[[region]]
-name = "Rēcbeorgas"
-area = [76, 0, 119, 16]
 
 [[region]]
 name = "Holegnwudu"
-area = [10, 0, 75, 21]
+area = [0, 19, 13, 35]
 music = { pieces = ["siegfried_horn_call", "siegfried_forest_murmurs"], repeats = 1, pause = 60, silence = 600 }
+
+# The downs, from the river east.
+[[region]]
+name = "Hlāwdūn"
+area = [36, 17, 59, 33]
 
 [[region]]
 name = "Hlāwdūn"
-area = [20, 22, 46, 32]
+area = [32, 34, 59, 39]
+
+[[region]]
+name = "Hlāwdūn"
+area = [34, 40, 59, 42]
+
+[[region]]
+name = "Hlāwdūn"
+area = [36, 43, 59, 45]
+
+[[region]]
+name = "Hlāwdūn"
+area = [38, 46, 59, 55]
 
 [[region]]
 name = "Cēapdenu"
-area = [10, 20, 69, 39]
-
-[[region]]
-name = "Ascdūn"
-area = [70, 17, 108, 31]
-
-[[region]]
-name = "Ēastmearc"
-area = [94, 17, 119, 44]
-
-[[region]]
-name = "Lindwudu"
-area = [10, 44, 44, 59]
-music = { pieces = ["siegfried_horn_call", "siegfried_forest_murmurs"], repeats = 1, pause = 60, silence = 600 }
+area = [0, 6, 59, 28]
 
 [[region]]
 name = "Burnadenu"
-area = [10, 40, 64, 59]
+area = [14, 29, 37, 37]
+
+[[region]]
+name = "Burnadenu"
+area = [25, 38, 37, 44]
+
+[[region]]
+name = "Burnadenu"
+area = [27, 45, 37, 55]
+
+[[region]]
+name = "Holegnwudu"
+area = [0, 36, 37, 55]
+music = { pieces = ["siegfried_horn_call", "siegfried_forest_murmurs"], repeats = 1, pause = 60, silence = 600 }
 
 [[region]]
 name = "Micelfenn"
-area = [65, 32, 96, 59]
+area = [0, 56, 59, 73]
 
-# The water and its causeway, the way to the dukes' seat: as the hero comes down the Rhine to the
-# Gibichungs' hall. Heretogaburg has its own.
+[[region]]
+name = "Deorcholt"
+area = [0, 74, 13, 92]
+music = { pieces = ["siegfried_horn_call", "siegfried_forest_murmurs"], repeats = 1, pause = 60, silence = 600 }
+
+[[region]]
+name = "Lindwudu"
+area = [14, 74, 28, 92]
+music = { pieces = ["siegfried_horn_call", "siegfried_forest_murmurs"], repeats = 1, pause = 60, silence = 600 }
+
+[[region]]
+name = "Ascdūn"
+area = [29, 74, 59, 85]
+
+[[region]]
+name = "Ēastmearc"
+area = [29, 86, 59, 92]
+
+[[region]]
+name = "Ēastmearc"
+area = [47, 93, 59, 109]
+
+# The water, its western shore, and its causeway, the way to the dukes' seat: as the hero comes
+# down the Rhine to the Gibichungs' hall. Heretogaburg has its own.
 [[region]]
 name = "Grægsæ"
-area = [97, 45, 119, 59]
+area = [0, 93, 46, 109]
 music = { pieces = ["goetterdaemmerung_rhine_journey"], repeats = 1, silence = 600 }
+
+# The upper valley, high in the mountains round the source.
+[[region]]
+name = "Rēcbeorgas"
+area = [0, 110, 59, 149]

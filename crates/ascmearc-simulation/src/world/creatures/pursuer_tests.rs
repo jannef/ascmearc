@@ -261,7 +261,7 @@ fn on_the_map_a_traveller_keeps_their_lead_and_one_who_stays_is_brought_down_to_
         when: w.state.time + crate::time::Duration::hours(1),
     });
     let before = lead(&w);
-    run(&mut w, "move:E");
+    run(&mut w, "move:S");
     assert_eq!(w.state.current().kind(), LevelKind::Overworld);
     assert!(lead(&w) > before, "the journey left it farther behind");
     act(&mut w, "skip:3h");

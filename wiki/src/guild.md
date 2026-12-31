@@ -44,7 +44,7 @@ from the moment the job is given.
    your life. The criminal is a named monster, so only their death counts, however it came and
    whoever dealt it. Pays 500 gold and 800 experience. [Good.](alignment.md)
 5. **Eleven floors down**: reach the eleventh floor of [Grundlēas](dungeon-guide.md#grundlēas),
-   the endless stair in the grass south of the Beorhtburna road. You must get past the tenth floor
+   the endless stair in the grass south of Beorhtburna. You must get past the tenth floor
    and whatever keeps it. Reaching it once is enough. Pays 600 gold and 900 experience.
    [A little good](alignment.md).
 
@@ -63,7 +63,7 @@ Each carries a [unique item](magic-items.md#unique-items) of their own (see
 |---|---|---|---|---|
 | [Mother Sallow](creatures.md#creature-sallow), the Fennhām Poisoner | sold poison to heirs; three dead at one wedding feast | Wyrtholm, the herb islet: caves under an islet | Micelfenn, east of the river | Widowmaker |
 | [Black Wystan](creatures.md#creature-wystan), the Gentleman of the Road | highwayman of the Fennhām road; killed a carter for his boots | Wulfeshol, the wolf's hole: caves | Deorcholt, in Lindwudu | High Toby |
-| [Brother Osrick](creatures.md#creature-osrick), the Resurrection Man | robbed graves for the anatomists, then raised the dead | Bānfeld, the bone field: grave passages under a barrow field | Hlāwdūn, south of the road | the Unhalwed Bedes |
+| [Brother Osrick](creatures.md#creature-osrick), the Resurrection Man | robbed graves for the anatomists, then raised the dead | Bānfeld, the bone field: grave passages under a barrow field | Hlāwdūn, south of the ford over Rīn | the Unhalwed Bedes |
 | [Sergeant Herrick](creatures.md#creature-herrick), the Deserter | killed his captain and ran; hires out to goblins | Brocenburg, the broken fort: cellars under the ruined tower | Holegnwudu, east of the deep wood | the Turncoat |
 
 Their numbers are in [Creatures](creatures.md).

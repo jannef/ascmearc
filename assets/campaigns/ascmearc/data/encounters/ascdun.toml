@@ -1,11 +1,10 @@
-# Ascdūn, the ash hills under Fyrbeorg, off the road (widened to its grass and plains; no level
-# gates): kobolds and goblins,
+# Ascdūn, the ash hills under Fyrbeorg, off the road: kobolds and goblins,
 # the duergar who prospect the old diggings, a hill troll by night, and, once Fyrdelf is known,
 # what climbs out of the delf.
 
 [[table]]
 id = "ascdun"
-when = { regions = ["Ascdūn"], landscapes = ["hills", "grassland", "plains"] }
+when = { regions = ["Ascdūn"], landscapes = ["hills", "grassland", "plains", "forest"] }
 
 [[table.entry]]
 id = "ascdun_kobolds"

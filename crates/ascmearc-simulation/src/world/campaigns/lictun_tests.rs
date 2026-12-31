@@ -16,7 +16,7 @@ use crate::test_support::{
 use crate::world::*;
 
 /// Līctūn's cell on the overworld, beside the south road.
-const YARD_CELL: Pos = Pos::new(19, 32);
+const YARD_CELL: Pos = Pos::new(23, 14);
 /// The chain's levels, the yard first.
 const CHAIN: [&str; 21] = [
     "lictun",
