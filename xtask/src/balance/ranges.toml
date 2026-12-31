@@ -649,7 +649,7 @@ from = "measured, #4207 (a value halves the marks), 200 seeds: 59.3"
 
 [growth_mage_magic_missile_l10]
 range = [90, 100]
-from = "measured, #4207 (a value halves the marks), 200 seeds: 107.4"
+from = "measured, #4207 (a value halves the marks), 200 seeds: 99.3, held at 100 (#4661)"
 
 [growth_mage_magic_missile_l25]
 range = [95, 100]

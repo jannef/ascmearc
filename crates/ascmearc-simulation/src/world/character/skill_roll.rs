@@ -224,14 +224,15 @@ impl World {
             });
         }
         self.roll_skill(id, trained);
-        // A weapon skill's words wait in the news (`World::ranks_news`): said now.
-        self.say_news();
         let due = &mut self.state.progress.due[at];
         due.rolls -= 1;
         if due.is_spent() {
             self.state.progress.due.remove(at);
         }
         self.settle_due();
+        // A weapon skill's words wait in the news (`World::ranks_news`), and those of rolls
+        // passed over: said now.
+        self.say_news();
         Spent::NoTime
     }
 

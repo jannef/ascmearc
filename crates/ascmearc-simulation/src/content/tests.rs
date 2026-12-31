@@ -494,7 +494,39 @@ fn a_skill_above_the_cap_is_refused() {
         .expect("the wizard");
     let above =
         |id: &str| format!("`{id}` starts at {past}, above the most a skill reaches, {most}");
+    let dice = format!("dice = {past}");
     refused(&[
+        (
+            "data/classes/03-priest.toml",
+            "dice = \"2d4\"",
+            &dice,
+            &above("listen"),
+        ),
+        (
+            "data/classes/13-commoner.toml",
+            "dice = \"2d4+4\"",
+            &dice,
+            &above("alchemy"),
+        ),
+        (
+            "data/classes/02-bard.toml",
+            "school_dice = \"2d4+4\"",
+            &format!("school_{dice}"),
+            &above("school_dice"),
+        ),
+        ("races", "dice = \"1d4+2\"", &dice, &above("bluff")),
+        (
+            "races",
+            "class_skill = \"2d4+4\"",
+            &format!("class_skill = {past}"),
+            &above("class_skill"),
+        ),
+        (
+            "data/background/03-childhood.toml",
+            "spot = \"2d4\"",
+            &format!("spot = {past}"),
+            &above("spot"),
+        ),
         (
             lich,
             "skills = { concentration = 100, ",

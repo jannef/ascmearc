@@ -173,6 +173,12 @@ fn a_reward_with_a_bad_skill_is_refused() {
             "skills = { heal = { taught = \"T.\" }, stealth = ",
             "reward: skill `heal` needs `start` or `marks`",
         ),
+        (
+            hild,
+            "heal = { start = \"1d4\"",
+            "heal = { start = \"1d4+97\"",
+            "reward: `heal` starts at 101, above the most",
+        ),
     ]);
 }
 

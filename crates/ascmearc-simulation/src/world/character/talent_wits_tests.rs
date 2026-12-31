@@ -1,5 +1,5 @@
 //! The Scholar, Grit, and Delver talents: each changes the one rule it
-//! names; Skill focus raises the chosen trained skill, past 100 too; Treasure hunter's
+//! names; Skill focus raises the chosen trained skill, up to the cap; Treasure hunter's
 //! prerequisite is either of two.
 
 use crate::action::Meal;

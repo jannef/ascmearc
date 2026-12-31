@@ -480,7 +480,12 @@ impl Races {
             .ok_or_else(|| err(format!("race `{id}`: no `size`, and no `medium` size")))?;
             let skills = (content.skill_grants(spec.skills.0))
                 .map_err(|m| err(format!("race `{id}`: skills: {m}")))?;
-            let optional_skills = super::skill::optional_skills(spec.optional_skills);
+            let optional_skills = super::skill::optional_skills(spec.optional_skills, content)
+                .map_err(|m| err(format!("race `{id}`: {m}")))?;
+            (content
+                .skill_rolls()
+                .check_start([("class_skill", spec.class_skill)]))
+            .map_err(|m| err(format!("race `{id}`: {m}")))?;
             // The top keeps every level's threshold within the experience counter.
             if spec.experience > *FACTORS.end() {
                 return Err(err(format!(

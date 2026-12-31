@@ -867,6 +867,7 @@ impl Content {
             return Ok(kit.0.into_iter().map(Effect::Item).collect());
         }
         if let Some(skills) = spec.skill {
+            self.check_skill_start(skills.0.iter().copied())?;
             return Ok((skills.0.into_iter())
                 .map(|(id, dice)| Effect::Skill(id, dice))
                 .collect());

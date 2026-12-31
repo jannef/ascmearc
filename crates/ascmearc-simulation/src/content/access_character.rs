@@ -192,10 +192,21 @@ impl Content {
         &self,
         mut data: Vec<(SkillId, Dice)>,
     ) -> Result<Vec<(SkillId, Dice)>, String> {
-        (self.skill_rolls())
-            .check_start((data.iter()).map(|&(id, dice)| (self.skill(id).id.as_str(), dice)))?;
+        self.check_skill_start(data.iter().copied())?;
         data.sort_by_key(|&(id, _)| id);
         Ok(data)
+    }
+
+    /// Refuses skills given (`given`) whose dice may roll past the cap
+    /// ([`RollRules::check_start`]).
+    pub(super) fn check_skill_start(
+        &self,
+        given: impl IntoIterator<Item = (SkillId, Dice)>,
+    ) -> Result<(), String> {
+        let named = given
+            .into_iter()
+            .map(|(id, dice)| (self.skill(id).id.as_str(), dice));
+        self.skill_rolls().check_start(named)
     }
 
     /// The horoscope of `data/horoscope.toml`.

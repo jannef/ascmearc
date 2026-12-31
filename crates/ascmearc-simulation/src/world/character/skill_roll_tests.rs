@@ -8,7 +8,7 @@ use crate::dice::Dice;
 use crate::skills::Trained;
 use crate::stats::{PerStat, Stat, Stats};
 use crate::test_support::draws;
-use crate::test_support::{CONTENT as BUILTIN, last, level_to as reach, run, scene};
+use crate::test_support::{CONTENT as BUILTIN, last, level_to as reach, run, scene, texts};
 use crate::world::*;
 
 fn world(character: &str) -> World {
@@ -125,6 +125,7 @@ fn rolls_are_due_until_spent_on_trained_skills() {
             talents: 0,
             rolls: 3,
             free: 0,
+            passed: false,
         })
     );
     let turn = w.turn();
@@ -248,11 +249,27 @@ fn what_stands_at_the_cap_takes_no_roll() {
         last(&w)
     );
     assert_eq!(w.due(), None);
-    // The next level's are passed over as it comes, its talent still to choose.
+    // The next level's are passed over as it comes, said after the level, its talent still to
+    // choose.
     reach(&mut w, 3);
     let due = w.due().expect("a talent");
-    assert_eq!((due.rolls, due.talents), (0, 1));
-    assert!(!w.perception().can_use_rolls());
+    assert_eq!((due.rolls, due.talents, due.passed), (0, 1, true));
+    let log = texts(&w);
+    let said = |words: &str| log.iter().rposition(|m| m.contains(words)).expect(words);
+    assert!(said("Welcome to level 3") < said("pass unused"), "{log:?}");
+}
+
+/// Rolls due wait while a weapon skill alone can take them.
+#[test]
+fn rolls_wait_for_a_weapon_skill_alone() {
+    let mut w = world("human,warrior");
+    reach(&mut w, 2);
+    let due = w.due().expect("rolls");
+    w.edit_player().skills = Default::default();
+    run(&mut w, "advance:long_blades");
+    let rolls = due.rolls - 1;
+    assert!(rolls > 0);
+    assert_eq!(w.due(), Some(Due { rolls, ..due }));
 }
 
 #[test]

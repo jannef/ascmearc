@@ -136,10 +136,10 @@ fn an_untrained_player_resisting_gets_nothing_and_draws_no_mark() {
     assert_eq!(w.state.training, training);
 }
 
-/// [`world`] with the player's Knowledge at 200.
+/// [`world`] with the player's Knowledge at 100.
 fn knowing() -> (World, ActorId) {
     let (mut w, creature) = world(1);
-    w.edit_player().add_skill(knowledge(), 200);
+    w.edit_player().add_skill(knowledge(), 100);
     (w, creature)
 }
 

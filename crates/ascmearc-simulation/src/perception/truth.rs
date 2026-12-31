@@ -1321,11 +1321,6 @@ impl<'a> PerceptionView<'a> {
         )
     }
 
-    /// Whether anything the player has could take a level-up roll ([`world::Actor::raisable`]).
-    pub fn can_use_rolls(&self) -> bool {
-        self.player.raisable(self.content).next().is_some()
-    }
-
     /// What a level-up roll on `skill`, trained as `trained`, would be; `None` at the cap.
     fn roll_on(&self, skill: world::SkillRef, trained: Trained) -> Option<SkillRoll> {
         if trained.value >= self.content.skill_rolls().most {

@@ -252,7 +252,11 @@ impl ClassDef {
             .map_err(|m| err(format!("class `{id}`: skills: {m}")))?;
         let affinity = Affinities::resolve(&spec.affinity, content)
             .map_err(|m| err(format!("class `{id}`: {m}")))?;
-        let optional_skills = super::skill::optional_skills(spec.optional_skills);
+        let optional_skills = super::skill::optional_skills(spec.optional_skills, content)
+            .map_err(|m| err(format!("class `{id}`: {m}")))?;
+        (content.skill_rolls())
+            .check_start(spec.school_dice.map(|dice| ("school_dice", dice)))
+            .map_err(|m| err(format!("class `{id}`: {m}")))?;
         let skill_choice = match spec.skill_choice {
             None => None,
             Some(choice) => {
@@ -268,6 +272,8 @@ impl ClassDef {
                         "class `{id}`: skill_choice: name two skills or more"
                     )));
                 }
+                (content.check_skill_start(picks.iter().map(|&p| (p, choice.dice))))
+                    .map_err(|m| err(format!("class `{id}`: skill_choice: {m}")))?;
                 picks.sort();
                 Some(SkillChoice {
                     skills: picks,
