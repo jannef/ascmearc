@@ -4,7 +4,8 @@
 //! a teleport, a shove) is an arrival there ([`World::cross_place`]): the first pays, meets the
 //! reach quests there ([`World::reach`]), and says the place's own line ([`World::arrival_lines`]),
 //! and an escort home completes its quest, as on arriving on a level (`travel.rs`). A hidden place
-//! come to so, or from the map, is marked on the map ([`World::mark_way_into`]).
+//! come to so, or from the map, is marked on the map ([`World::mark_way_into`]); an entrance as its
+//! mouth is seen ([`World::find_mouths`]).
 
 use crate::geom::Pos;
 use crate::lang::{Arg, Msg};
@@ -28,11 +29,12 @@ impl World {
             return;
         }
         if id == self.state.player {
-            // An entrance is arrived in at its mouth ([`World::cave_step`]).
+            // An entrance is arrived in at its mouth ([`World::cave_step`]), and found by it
+            // ([`World::find_mouths`]).
             if !self.content.is_entrance(&place) {
                 self.arrive_in(&place);
+                self.mark_way_into(&place);
             }
-            self.mark_way_into(&place);
         } else if self.state.actors[&id].escorting().is_none() {
             return;
         }
@@ -61,6 +63,20 @@ impl World {
             if self.reach(&place) {
                 self.arrival_lines(&place, true);
             }
+        }
+    }
+
+    /// Phase 4, after perception: a hidden entrance is found by the sight of its mouth, or from
+    /// within, however the player came there.
+    pub(in crate::world) fn find_mouths(&mut self) {
+        let (level, me) = (self.state.current(), self.player_pos());
+        let found: Vec<String> = (level.caves.iter())
+            .filter(|cave| level.hidden.contains_key(&cave.landing))
+            .filter(|c| self.perception.is_visible(c.landing) || c.area.contains(me))
+            .map(|cave| level.record_at(cave.landing).id.to_string())
+            .collect();
+        for place in found {
+            self.mark_way_into(&place);
         }
     }
 

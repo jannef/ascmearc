@@ -1,12 +1,13 @@
-//! Climbing out through a hidden way reveals it: Ūtgang's top floor climbs out into the hills
-//! beside Fyrdelf's mouth, right above, where its way in lies hidden until the player first comes
-//! there; then it is marked on their map, named, and a way back in. Coming out any other way
-//! reveals nothing.
+//! Climbing out through a hidden way reveals it: Ūtgang's top floor climbs out into its cave in the
+//! hills beside Fyrdelf's mouth, right above, hidden until the player first comes there; then it is
+//! marked on their map, named, and a way back in. Coming out any other way reveals nothing.
 
 use crate::chunk::Chunk;
 use crate::content::SURFACE;
 use crate::dump::{self, Layer};
-use crate::test_support::{CONTENT, act, builtin, replays_and_saves, times_said};
+use crate::test_support::{
+    CONTENT, act, alone, builtin, replays_and_saves, stand_and_look, times_said,
+};
 use crate::world::*;
 
 fn locations(world: &World) -> String {
@@ -16,7 +17,7 @@ fn locations(world: &World) -> String {
 /// Ūtgang's way in on the Ascmearc.
 fn way_in() -> Pos {
     let (at, hidden) = (CONTENT.hidden_location("ascmearc", "utgang")).expect("hidden");
-    assert_eq!(hidden.to.as_deref(), Some("utgang:1"));
+    assert_eq!(hidden.to.as_deref(), Some("utgang:0"));
     at
 }
 
@@ -42,9 +43,11 @@ fn climbing_out_of_a_hidden_way_in_marks_it_on_the_map() {
     );
     assert!(w.state.revealed.contains("utgang"));
     assert_eq!(marked(&w), 1);
-    let leads = crate::test_support::leads_to(&w, stair);
-    assert_eq!(leads.as_deref(), Some("Ūtgang"));
-    act(&mut w, "move:N ascend");
+    assert_eq!(w.state.here().id, "utgang:0");
+    let mouth = w.own_landing(at).expect("found, its own landing");
+    alone(&mut w);
+    stand_and_look(&mut w, mouth);
+    act(&mut w, "ascend");
     assert_eq!(w.state.current_level, "ascmearc");
     let line = format!("({}, {}) Ūtgang", at.x, at.y);
     assert!(locations(&w).contains(&line), "{}", locations(&w));
@@ -63,11 +66,12 @@ fn a_way_in_revealed_leads_back_in_and_is_marked_once() {
 #[test]
 fn arriving_on_the_overworld_any_other_way_reveals_nothing() {
     let content = builtin();
-    // Out of Fyrdelf, by its own way in.
+    // Out of Fyrdelf, the square beside, by its own mouth.
     let mut w = World::new(content.clone(), "ascmearc", None).expect("a run");
-    act(&mut w, "reveal:fyrdelf");
     w.travel("fyrdelf:1", None).expect("down into Fyrdelf");
+    alone(&mut w);
     act(&mut w, "ascend");
+    assert_eq!(w.state.here().id, "fyrdelf:0");
     assert_eq!(w.state.current_level, SURFACE);
     assert!(!w.state.revealed.contains("utgang"));
     assert!(!locations(&w).contains("Ūtgang"));

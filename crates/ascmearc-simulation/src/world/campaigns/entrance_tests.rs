@@ -20,8 +20,18 @@ fn entrances() -> Vec<(&'static DungeonDef, Pos)> {
     all
 }
 
-/// The run `w` come down onto the entrance of `def`.
+/// The hidden location that leads into `def`, if it is one.
+fn hidden(def: &DungeonDef) -> Option<&'static str> {
+    (CONTENT.hidden_locations("ascmearc"))
+        .find(|(_, _, h)| h.to.as_deref() == Some(def.first_id().as_str()))
+        .map(|(_, _, h)| h.id.as_str())
+}
+
+/// The run `w` come down onto the entrance of `def`, a hidden one told of.
 fn come_down(w: &mut World, (def, cell): (&DungeonDef, Pos)) {
+    if let Some(id) = hidden(def).filter(|id| !w.state.revealed.contains(*id)) {
+        act(w, &format!("reveal:{id}"));
+    }
     stand_at(w, cell);
     act(w, "descend levelup:auto");
     assert_eq!(w.state.current_level, SURFACE);
@@ -133,7 +143,11 @@ fn a_run_may_be_left_from_the_landing_again() {
                 let seen = (w.state.actors.values())
                     .filter(|a| w.stance(me, a.id) == crate::content::Stance::Hostile)
                     .any(|a| w.perception.sees_actors_at(a.pos));
-                assert!(seen, "{} seed {seed}: by one unseen", at.0.id);
+                let me = w.player_pos();
+                let near = |a: &&Actor| a.level == SURFACE && a.pos.chebyshev(me) <= 10;
+                let near = w.state.actors.values().filter(near);
+                let who: Vec<_> = near.map(|a| &w.content.creature(a.creature).id).collect();
+                assert!(seen, "{} seed {seed}: by one unseen of {who:?}", at.0.id);
             }
         }
     }
@@ -298,5 +312,56 @@ fn every_runs_mouth_is_walked_to_and_its_stair_reached() {
                 assert_eq!(cut, None, "{at}: {side:?} is cut off");
             }
         }
+    }
+}
+
+/// A hidden entrance stands on the land before anybody tells of it: `>` comes down there as on any
+/// square, with nothing said of it and none of it paid, and the sight of its mouth finds it.
+#[test]
+fn a_hidden_entrance_is_found_by_the_sight_of_its_mouth() {
+    let map = CONTENT.overworld_of("ascmearc").expect("a map");
+    let all = entrances().into_iter();
+    let all: Vec<_> = (all.filter_map(|(def, at)| Some((def, at, hidden(def)?)))).collect();
+    assert!(!all.is_empty());
+    for (def, cell, id) in all {
+        let mut w = quiet("ascmearc");
+        stand_at(&mut w, cell);
+        act(&mut w, "descend");
+        let first = def.first_id();
+        assert_eq!(w.state.here().id, first);
+        let land = CONTENT.said_level_name("ascmearc", &crate::content::local_area_id(cell));
+        let named = |w: &World| crate::lang::Arg::from(w.state.here().name.clone());
+        let marks = format!("You mark {} on your map.", def.name);
+        let arrival = def.arrival.as_deref().expect("a line");
+        let level = w.state.current();
+        let mouth = (level.caves.iter().map(|c| c.landing))
+            .find(|p| level.record_at(*p).id == first)
+            .expect("its mouth");
+        assert_ne!(w.player_pos(), mouth, "{id}: as on any square");
+        assert!(!under_rock(&w, w.player_pos()));
+        // Out of its sight, on the far rim.
+        alone(&mut w);
+        let square = w.state.current().place_area(mouth);
+        let level = w.state.current();
+        let open = |p: &Pos| level.is_walkable(&w.content, *p) && !under_rock(&w, *p);
+        let far = (square.cells().filter(open)).max_by_key(|p| (p.chebyshev(mouth), p.x, p.y));
+        if !w.state.revealed.contains(id) {
+            stand_and_look(&mut w, far.expect("open land"));
+        }
+        if !w.state.revealed.contains(id) {
+            assert_eq!(Some(named(&w)), land, "{id}: the land's name until found");
+            assert_eq!(times_said_part(&w, arrival), 0);
+            assert_eq!(times_said_part(&w, &marks), 0);
+            assert!(!w.state.quests.been_to(&w.content, &first));
+            let bare = CONTENT.terrain(map.terrain[cell]).walkable;
+            assert!(bare, "{id}: walked over on the map");
+        }
+        stand_and_look(&mut w, mouth);
+        assert!(w.state.revealed.contains(id), "{id}: seen");
+        assert_eq!(times_said_part(&w, &marks), 1);
+        assert_ne!(Some(named(&w)), land);
+        assert_eq!(times_said_part(&w, arrival), 0, "{id}: not in it yet");
+        act(&mut w, "ascend descend");
+        assert_eq!(w.player_pos(), mouth, "{id}: and `>` comes down before it");
     }
 }

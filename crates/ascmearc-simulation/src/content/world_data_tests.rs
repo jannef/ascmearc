@@ -61,7 +61,7 @@ fn a_climbing_castle_or_an_entrance_off_the_land_or_too_wide_for_it_is_refused()
     let files = ContentFiles::builtin();
     let own = "campaigns/ascmearc/data/dungeons/heretogaburg.toml";
     let cave = "campaigns/ascmearc/data/dungeons/lytelscraef.toml";
-    let deep = "campaigns/ascmearc/data/dungeons/banfeld.toml";
+    let deep = "campaigns/ascmearc/data/dungeons/wulfeshol.toml";
     let other = "campaigns/ascmearc/data/dungeons/other.toml";
     let most = CHUNK - 2 * (MARGIN + CRAG);
     let wide = format!("[dungeon.entrance]\nsize = [{}, 40]", most + 1);
@@ -99,18 +99,17 @@ fn a_climbing_castle_or_an_entrance_off_the_land_or_too_wide_for_it_is_refused()
     }
 }
 
-/// The land round a hidden entrance would show the rock of a place nobody has found.
+/// A hidden location's entrance stands in its square as an open one's does.
 #[test]
-fn an_entrance_on_a_hidden_location_is_refused() {
-    let files = ContentFiles::builtin();
-    let map = "campaigns/ascmearc/levels/ascmearc.toml";
-    let branch = "campaigns/ascmearc/data/dungeons/banfeld.toml";
-    let [there, at] = [map, branch].map(|f| files.get(f).expect(f));
-    assert!(there.contains("banfeld:1"));
-    let there = there.replace("banfeld:1", "banfeld:0");
-    let own = at.replace("[dungeon.level]", "[dungeon.entrance]\n[dungeon.level]");
-    let err = edited(str::to_owned, &[(map, &there), (branch, &own)]).expect_err("hidden");
-    assert!(err.contains("lies on a hidden location"), "{err}");
+fn a_hidden_location_s_square_holds_its_entrance() {
+    let content = builtin();
+    let (at, hidden) = (content.hidden_location("ascmearc", "banfeld")).expect("hidden");
+    let holds = content.placed_at("ascmearc", Chunk::new(at.x, at.y));
+    assert_eq!(hidden.to.as_deref(), Some("banfeld:0"));
+    assert!(
+        matches!(holds, Some(super::Placed::Floor("banfeld:0"))),
+        "{holds:?}"
+    );
 }
 
 #[test]

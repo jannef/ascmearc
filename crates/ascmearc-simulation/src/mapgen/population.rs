@@ -182,15 +182,19 @@ fn near_stairs(template: &LevelTemplate, content: &Content) -> Grid<bool> {
             near[p] = true;
         }
     }
-    // Before an entrance's mouth the player may turn back to the map: beyond the reach of that,
-    // straight through the rock too, as the incorporeal come.
-    let mouth = (template.player_start).filter(|_| content.is_entrance(&template.id));
-    let reach = away + content.tuning().quick_leave.reach;
-    let around = mouth.and_then(|p| Area::around([p], reach, w, h));
-    for p in around.into_iter().flat_map(Area::cells) {
+    for p in (before_mouth(template, content, away).into_iter()).flat_map(Area::cells) {
         near[p] = true;
     }
     near
+}
+
+/// The cells from where one before an entrance's mouth would be kept from turning back to the map
+/// (`world/levels/quick_leave.rs`), and `more` round them: straight through the rock too, as the
+/// incorporeal come. Nobody is made there, awake or asleep.
+pub(super) fn before_mouth(template: &LevelTemplate, content: &Content, more: i32) -> Option<Area> {
+    let mouth = (template.player_start).filter(|_| content.is_entrance(&template.id))?;
+    let (w, h) = (template.terrain.width(), template.terrain.height());
+    Area::around([mouth], more + content.tuning().quick_leave.reach, w, h)
 }
 
 /// What no draw of a monster pool carries (none was placed: nothing at the danger, a hidden trap

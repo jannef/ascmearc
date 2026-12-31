@@ -147,9 +147,9 @@ fn a_deep_rock_chunk_s_terrain_is_unchanged() {
     check(
         "the deep rock",
         [
-            7913565930618459156,
-            3622260883306815056,
-            7932358602696177956,
+            7419975273781547956,
+            2536264074292411192,
+            18069071096981277976,
         ],
         |seed| {
             let lay = super::Lay::of_run(&CONTENT, "ascmearc", seed).expect("an overworld");

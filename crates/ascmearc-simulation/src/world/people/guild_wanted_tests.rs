@@ -157,6 +157,25 @@ fn black_wystan_killed_sends_the_player_back_to_wat() {
     assert!(line.status.contains("Return to Wat One-Eye"), "{line:?}");
 }
 
+/// Bānfeld stands on the land before Wat names it: Osrick killed there first, the wanted is done
+/// as it is given.
+#[test]
+fn osrick_killed_before_wat_names_him_is_paid_for_as_he_is_named() {
+    let mut w = town(Some(wanted("osrick").state.seed));
+    act(&mut w, "travel:banfeld:4");
+    let osrick = CONTENT.creature_id("osrick").expect("Osrick");
+    let id = (w.state.actors.values())
+        .find(|a| a.creature == osrick)
+        .map(|a| a.id);
+    super::slain::slain(&mut w, id.expect("Osrick keeps his lair"));
+    act(&mut w, "levelup:auto travel:ceaptun");
+    beside_wat(&mut w);
+    act(&mut w, "ask:S:quest-guild_wanted");
+    assert_eq!(variant(&w), "osrick");
+    act(&mut w, "ask:S:quest-guild_wanted");
+    assert!(texts(&w).contains(&"Quest complete: Wanted.".to_string()));
+}
+
 /// [`wystan_killed`] (the level the kill brought spent first), back to Wat and the wanted
 /// handed in.
 fn wanted_handed_in() -> World {

@@ -60,7 +60,7 @@ fn a_world_whose_places_do_not_fit_together_is_refused() {
     let cave = ("lytelscraef", "size = [60, 30]");
     let bottom = ("lytelscraef", "from = 3");
     let hir = ("skeul_hir", "chunk = [0, -1]");
-    let out = ("utgang", "size = [80, 30]");
+    let out = ("wulfeshol", "size = [100, 40]");
     for ((file, from), to, refusal) in [
         (
             hir,
@@ -79,7 +79,7 @@ fn a_world_whose_places_do_not_fit_together_is_refused() {
             "lies outside the world",
         ),
         (bottom, "from = 3\nz = 7", "floors lie at even depths"),
-        (out, "size = [80, 30]\nchunk = [-90, 0]", "off the map"),
+        (out, "size = [100, 40]\nchunk = [-90, 0]", "off the map"),
         (
             bottom,
             "from = 3\nsize = [130, 130]",
@@ -92,12 +92,12 @@ fn a_world_whose_places_do_not_fit_together_is_refused() {
         ),
         (
             out,
-            "size = [80, 30]\nchunk = [-24, -45]",
+            "size = [100, 40]\nchunk = [8, -44]",
             "under the entrance of an endless branch",
         ),
         (
             out,
-            "size = [80, 30]\nchunk = [1, 0]",
+            "size = [100, 40]\nchunk = [1, 0]",
             "does not lie under its entrance's square",
         ),
     ] {

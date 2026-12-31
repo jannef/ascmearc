@@ -10,6 +10,7 @@ use crate::content::{Content, DungeonDef, Fill, Landscape, LevelTemplate, ShopPl
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use ascmearc_floors::Rect;
+use ascmearc_floors::search::flood;
 
 /// How far to each side of the road at the mouth the land comes up to the rock.
 pub(super) const BAY: i32 = 2;
@@ -69,7 +70,8 @@ pub(super) struct Way {
 }
 
 /// Where the mouth on `side` is cut: as near its stair's own line as leads through plain rock to
-/// plain floor, not by a vault (`stamped`), a special room, or a shop, nor to a door.
+/// plain floor, no lock or secret door between it and the stair; not by a vault (`stamped`), a
+/// special room, or a shop, nor to a door.
 pub(super) fn way(
     level: &LevelTemplate,
     content: &Content,
@@ -85,6 +87,11 @@ pub(super) fn way(
     while terrain.in_bounds(edge.step(side)) {
         edge = edge.step(side);
     }
+    // The floor walked to from the stair with no key and no search.
+    let ways = level.ways(content);
+    let known = flood(terrain.width(), terrain.height(), [stair], |p| {
+        ways.unlocked(p)
+    });
     let shop = |p: Pos| {
         let within =
             |s: &ShopPlan| (s.min.x..=s.max.x).contains(&p.x) && (s.min.y..=s.max.y).contains(&p.y);
@@ -107,7 +114,10 @@ pub(super) fn way(
                 return None;
             }
             if pair.into_iter().any(|p| def(p).walkable) {
-                return Some(Way { at, rock });
+                return pair
+                    .into_iter()
+                    .any(|p| known[p])
+                    .then_some(Way { at, rock });
             }
             if pair.into_iter().any(|p| def(p).is_closed_door()) {
                 return None;

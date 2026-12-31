@@ -192,6 +192,9 @@ sets its ports by hand (`cli.md`); the `forest` scenario captures one.
 - Coming there another way reveals: leaving a way up's first floor to the map
   (`World::reveal_way_out`), or coming to a place in the world, from the next
   chunk or from the map (`World::mark_way_into`), reveals the hidden location that leads to it or to its dungeon.
+- **A dungeon's entrance is hidden on the map alone** (the owner): it stands in its square, and a
+  player who knows of it may go in. The sight of its mouth reveals it (`World::find_mouths`); until
+  then its square goes by the land's name and `>` lands as on any.
 - A named place (a legend's `name` and `note`) is kept by its legend key; the author keeps it off
   a hidden cell, which it would give away.
 - A rumoured route marks the map's memory from the terrain grid alone, so hidden locations stay

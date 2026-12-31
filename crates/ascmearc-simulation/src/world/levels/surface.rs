@@ -51,7 +51,9 @@ use super::chunk_cache::Base;
 use super::travel::{made_place, make_creatures};
 use super::worker::Key;
 use crate::chunk::{CHUNK, Chunk, chunks_of};
-use crate::content::{AIR, Content, LevelKind, Placed, Placement, ROCK, SURFACE, world_depth};
+use crate::content::{
+    AIR, Content, HiddenLocation, LevelKind, Placed, Placement, ROCK, SURFACE, world_depth,
+};
 use crate::geom::Pos;
 use crate::ident::{Ident, Name};
 use crate::lang::Phrase;
@@ -371,7 +373,7 @@ impl World {
             .map(|(k, base)| (Chunk::new(corner.x + k.x, corner.y + k.y), base))
             .collect();
         self.action.fallbacks.extend(terrain.fallback());
-        let template = self.as_now(&id, |visit| {
+        let mut template = self.as_now(&id, |visit| {
             crate::mapgen::contents(&content, terrain, visit)
         });
         // A hand-made level's square is the level, the land made round it (`placed.rs`); its land
@@ -390,6 +392,20 @@ impl World {
             Some(Placed::Floor(floor)) => Some(floor),
             _ => None,
         };
+        // A hidden entrance keeps its location at its mouth until it is found (`reveal.rs`): it
+        // looks as it is, and its square goes by the land's name.
+        let map = content.overworld_of(at.0);
+        let hidden = map.and_then(|map| map.hidden.get(&Pos::new(c.x, c.y)));
+        if let Some(hidden) = hidden.filter(|_| floor.is_some())
+            && let Some(mouth) = template.player_start
+        {
+            let looks = template.terrain[mouth];
+            let kept = HiddenLocation {
+                terrain: looks,
+                ..hidden.clone()
+            };
+            template.hidden.insert(mouth, kept);
+        }
         let place = level.map(|(level, _)| level).or(floor).unwrap_or(&id);
         let lies = (content.world_of(at.0))
             .and_then(|w| w.place(place))
@@ -415,6 +431,10 @@ impl World {
             _ if z != 0 => Some(open_name(z).into()),
             _ => None,
         };
+        if !template.hidden.is_empty() && floor.is_some() {
+            let land = content.said_level_name(&state.campaign, &id);
+            record.name = land.map_or(record.name, Name::new);
+        }
         if level.is_none()
             && floor.is_none()
             && (z == 0 || record.id == ROCK || record.id == AIR)
