@@ -8,7 +8,7 @@ use crate::mapgen;
 use crate::test_support::{CONTENT, Noticed, replays_and_saves, run, said, spawn_at};
 use crate::world::*;
 
-const BRANCH: &str = "grundleas";
+const BRANCH: &str = "deathwic";
 
 fn floor(depth: u32) -> String {
     format!("{BRANCH}:{depth}")
@@ -444,7 +444,7 @@ fn each_floor_is_named_by_its_depth() {
         jump(&mut w, depth);
         assert_eq!(
             crate::test_support::level_name(&w),
-            format!("Grundlēas {depth}")
+            format!("Dēaþwīc {depth}")
         );
     }
 }

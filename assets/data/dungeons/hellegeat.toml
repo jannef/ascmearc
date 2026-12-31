@@ -3,7 +3,7 @@
 # may open Pits of it. No stair, hidden location, or quest leads here; only a portal does, and every
 # portal opens a Pit of its own, `hellegeat@S:1` to `hellegeat@S:5`, told apart by the integer drawn
 # at the opening. A Pit's floor is made the same from that integer each time, and forgotten when the
-# player leaves it, as Grundlēas's floors are: climbing back up makes the floor above again, its
+# player leaves it, as Dēaþwīc's floors are: climbing back up makes the floor above again, its
 # dead risen and its loot drawn anew.
 
 [[dungeon]]
@@ -42,7 +42,7 @@ population = ["lemure", "dretch", "imp", "quasit", "hell_hound", "bearded_devil"
   "dire_warg+infernal"]
 stray = 0
 above_danger = 10
-# A forgotten floor keeps no trade, as Grundlēas's.
+# A forgotten floor keeps no trade, as Dēaþwīc's.
 shops = { chance = 0 }
 room_effects = { chance = 0 }
 

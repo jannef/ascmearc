@@ -2,7 +2,7 @@
 
 A dungeon is a stack of floors. Each floor is made the first time you set foot on it, then kept as
 you left it. This page explains who lives on a floor and how many; the dungeons with rules of
-their own, from the endless Grundlēas to the lairs of the wanted, are on
+their own, from the endless Dēaþwīc to the lairs of the wanted, are on
 [The dungeons one by one](dungeon-guide.md).
 
 Every place has a **danger level**, a number the game never shows you. On a dungeon floor it is
@@ -88,7 +88,7 @@ creature, before counting those that come later. Creatures placed by hand, a
 [vault](#a-floor-starts-full)'s own folk, and the first kind a
 [teeming den](teeming-dens.md#teeming-dens) is drawn around are never dread draws.
 
-The more dangerous a place, the more often a draw is dread. In Grundlēas, whose danger is its
+The more dangerous a place, the more often a draw is dread. In Dēaþwīc, whose danger is its
 floor number, the dread keep coming more often as the danger rises, even past the floor where
 the other draws stop rising:
 

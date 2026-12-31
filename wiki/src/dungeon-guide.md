@@ -1,15 +1,15 @@
 # The dungeons one by one
 
 Most dungeons follow the rules on [Dungeons and danger](dungeons.md). The ones here have something
-of their own: Grundlēas never ends, Fennmynster and Fyrdelf hide their ways in until a quest names
+of their own: Dēaþwīc never ends, Fennmynster and Fyrdelf hide their ways in until a quest names
 them, Ūtgang is found only from below, Ælfhām lies in the fey's own country, Dēopgang ends in a
 town, the Skeul Hir and Meyn Bew open only for a quest, and the four lairs each hold a criminal the Gilde wants
 dead. Hellegeat, the fiends' own dungeon that a miscast tears open, has a page of its own:
 [Hellegeat, the Pits](pits.md).
 
-## Grundlēas
+## Dēaþwīc
 
-**Grundlēas**, the groundless, has no last floor, and it forgets. Anyone may walk there and go
+**Dēaþwīc** has no last floor, and it forgets. Anyone may walk there and go
 down. Every staircase, up or down, leads to a floor that has never been there before. Whatever you
 left on the floor behind you is gone for good: every creature, [pile](objects.md#piles), and
 [chest](chests.md), and your memory of it too. Going down and straight back up brings you to a
@@ -41,7 +41,7 @@ is the last of them. Your [companion](companions.md#companions) or
 
 ### The fifth floor: a seal puzzle
 
-The fifth floor of Grundlēas is always a puzzle of [seal gates](doors.md#seal-gates). It is made
+The fifth floor of Dēaþwīc is always a puzzle of [seal gates](doors.md#seal-gates). It is made
 of rooms and corridors, never caves. Its walls cannot be dug or blasted, and
 [teleports fail there](magic.md#teleports). Two or three gates stand on the way
 from the stairs up to the stairs down, each in the doorway of a room, and every other way past a
@@ -74,7 +74,7 @@ are saved from it:
 
 ### The keepers of the layers
 
-Every tenth floor of Grundlēas is kept by a [named creature](creatures.md) of its own, in its lair.
+Every tenth floor of Dēaþwīc is kept by a [named creature](creatures.md) of its own, in its lair.
 That floor has only one stair down, in the lair, and it opens only when the keeper dies, at your
 hand or any other. The stairs up are where they always are, so you may always leave.
 

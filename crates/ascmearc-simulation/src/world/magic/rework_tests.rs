@@ -265,7 +265,7 @@ fn a_known_scroll_is_refused_on_what_it_would_not_change() {
 /// at the level's own.
 #[test]
 fn results_are_rolled_at_the_item_level_of_the_place_in_a_chunk() {
-    let floor = "grundleas:7";
+    let floor = "deathwic:7";
     let chunk = Chunk::new(3, 3);
     let mut level = chunked_world_of(&[(chunk, floor)]);
     level.anchor = Some(chunk);

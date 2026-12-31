@@ -26,7 +26,7 @@ fn the_shipped_worlds_places_each_own_their_chunks() {
             }
         }
     }
-    assert_eq!(outside, ["grundleas", "meynbew"]);
+    assert_eq!(outside, ["deathwic", "meynbew"]);
 }
 
 /// Each crypt and cellar lies in one chunk, its `<` under the way down of the one above.
@@ -74,7 +74,7 @@ fn a_world_whose_places_do_not_fit_together_is_refused() {
             "floor 3 shares no chunk with the floor above it",
         ),
         (
-            ("grundleas", "size = [80, 21]"),
+            ("deathwic", "size = [80, 21]"),
             "size = [80, 21]\nz = 4",
             "lies outside the world",
         ),

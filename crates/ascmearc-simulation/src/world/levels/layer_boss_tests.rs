@@ -8,7 +8,7 @@ use crate::mapgen;
 use crate::test_support::{CONTENT, Noticed, refused, refused_files, scene, spawn_at, times_said};
 use crate::world::*;
 
-const BRANCH: &str = "grundleas";
+const BRANCH: &str = "deathwic";
 
 fn floor(depth: u32) -> String {
     format!("{BRANCH}:{depth}")
@@ -94,7 +94,7 @@ fn a_tenth_floor_holds_its_boss_in_its_lair_and_hides_the_way_down() {
         .next()
         .expect("the lair's hidden way down");
     assert_eq!(hidden.id, "gnaegan");
-    assert_eq!(hidden.to.as_deref(), Some("grundleas:11"));
+    assert_eq!(hidden.to.as_deref(), Some("deathwic:11"));
     assert_eq!(w.content.terrain(level.terrain[*at]).id, "floor");
     assert!(w.content.terrain(hidden.terrain).stairs == Some(StairsDir::Down));
     // The up staircase is as on any floor: the player can always leave.
@@ -124,7 +124,7 @@ fn the_bosss_death_opens_the_stairs_where_the_lair_hides_them() {
     assert!(level.hidden.is_empty());
     let down = (level.stairs()).find(|s| s.dir == StairsDir::Down);
     assert_eq!(down.map(|s| s.pos), Some(at));
-    assert_eq!(down.and_then(|s| s.to.as_deref()), Some("grundleas:11"));
+    assert_eq!(down.and_then(|s| s.to.as_deref()), Some("deathwic:11"));
     assert_eq!(w.content.terrain(level.terrain[at]).id, "stairs_down");
     assert!(w.quests().slain().any(|s| s == "gnaegan"));
     let line = "With Gnægan the Rat King dead, stairs open in the floor.";
@@ -212,7 +212,7 @@ fn a_floor_that_is_no_lairs_hides_nothing_and_leads_down() {
 
 #[test]
 fn every_boss_depth_makes_its_lair() {
-    let (def, _) = CONTENT.branch_level(&floor(1)).expect("grundleas");
+    let (def, _) = CONTENT.branch_level(&floor(1)).expect("deathwic");
     let chance = u32::from(def.endless.as_ref().expect("endless").caves);
     assert!(def.bosses.len() >= 2);
     // On rooms and on caves in turn.

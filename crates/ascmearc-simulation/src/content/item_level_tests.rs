@@ -15,7 +15,7 @@ fn a_branch_floor_rolls_loot_at_its_danger_never_at_its_depth() {
 
 #[test]
 fn an_endless_floor_rises_to_the_top_item_level() {
-    // Grundlēas's danger is its depth, without end; the item level stops at its top.
-    assert_eq!(CONTENT.item_level("grundleas:7", 0), 7);
-    assert_eq!(CONTENT.item_level("grundleas:500", 0), MAX_ITEM_LEVEL);
+    // Dēaþwīc's danger is its depth, without end; the item level stops at its top.
+    assert_eq!(CONTENT.item_level("deathwic:7", 0), 7);
+    assert_eq!(CONTENT.item_level("deathwic:500", 0), MAX_ITEM_LEVEL);
 }

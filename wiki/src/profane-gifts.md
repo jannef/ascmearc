@@ -1,6 +1,6 @@
 # Profane gifts
 
-Eating the corpse of a [keeper of Grundlēas](dungeon-guide.md#the-keepers-of-the-layers) changes
+Eating the corpse of a [keeper of Dēaþwīc](dungeon-guide.md#the-keepers-of-the-layers) changes
 your body for good. You get the keeper's own gift for certain, then one or more gifts drawn at
 random from a table of good, bad, and mixed changes, and the meal pulls you hard toward evil.
 Nothing takes a profane gift away again except another gift, and no gift is ever given to you

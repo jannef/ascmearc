@@ -111,7 +111,7 @@ fn a_floor_its_stairs_can_never_suit_is_refused() {
 fn an_endless_floor_has_stairs_of_its_own() {
     let mut last = None;
     for depth in [1, 2, 5, 10, 100] {
-        let id = format!("grundleas:{depth}");
+        let id = format!("deathwic:{depth}");
         let given = (0..10).find_map(|seed| Some((seed, of_floor(&CONTENT, seed, &id)?)));
         let (seed, given) = given.expect("a floor of rooms");
         let (up, down) = (given.up[0], given.down[0]);
@@ -122,7 +122,7 @@ fn an_endless_floor_has_stairs_of_its_own() {
         let level = generate(&CONTENT, at, &id, None).expect("made");
         assert!(level.stairs.iter().any(|s| s.pos == up), "{id}");
         let lair = CONTENT
-            .dungeon("grundleas")
+            .dungeon("deathwic")
             .is_some_and(|d| d.boss_at(depth).is_some());
         assert_eq!(level.stairs.iter().any(|s| s.pos == down), !lair, "{id}");
     }

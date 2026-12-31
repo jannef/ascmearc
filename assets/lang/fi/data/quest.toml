@@ -152,11 +152,11 @@ done = { text = "Kersantti, arkussa! Linnake maksaa arkusta, Kilta maksaa keikas
 
 [guild_deep]
 name = { text = "Yksitoista kerrosta alas", of = "c0482d" }
-offer = { text = "Beorhtburnasta etelään, tiestä länteen, on ruohikossa portaat, Grundlēas, eikä ne vie koskaan kahdesti samaan paikkaan. Kilta haluu jonkun meikäläisen seisomaan yhdennelletoista kerrokselle alas, kymmenennen ohi, muista, ja sen ohi mikä sitä vahtii. Tuu takas kertoo, millasta ilma siellä on.", of = "0b3f44" }
+offer = { text = "Beorhtburnasta etelään, tiestä länteen, on ruohikossa portaat, Dēaþwīc, eikä ne vie koskaan kahdesti samaan paikkaan. Kilta haluu jonkun meikäläisen seisomaan yhdennelletoista kerrokselle alas, kymmenennen ohi, muista, ja sen ohi mikä sitä vahtii. Tuu takas kertoo, millasta ilma siellä on.", of = "d48c1c" }
 accept = { text = "Yksitoist kerrosta. Laske askeleet, äläkä luota niihin, jotka jää taakse.", of = "91cc73" }
-reminder = { text = "Grundlēas, Beorhtburnasta etelään, tiestä länteen. Yhdestoista kerros alas, kymmenennen ohi.", of = "18399e" }
+reminder = { text = "Dēaþwīc, Beorhtburnasta etelään, tiestä länteen. Yhdestoista kerros alas, kymmenennen ohi.", of = "8eb4ee" }
 done = { text = "Yksitoist alas ja takas ylös pää paikallaan! Terästä, se on. Kilta ei sano sitä kahdesti.", of = "c01d96" }
-where = { text = "Grundlēas on ruohikossa Beorhtburnasta etelään, tiestä länteen.", of = "53ad40" }
+where = { text = "Dēaþwīc on ruohikossa Beorhtburnasta etelään, tiestä länteen.", of = "391296" }
 
 # Gammer Wynflæd: the escort and the rowan.
 [taken_under_the_hill]

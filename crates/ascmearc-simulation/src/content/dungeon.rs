@@ -39,7 +39,7 @@
 //! made: the template's plan, or with `caves` percent the `caves_level` plan (the template with
 //! that table's fields over it). Its `[[dungeon.levels]]` rows, if any, pin the floors of their
 //! depths (any depth down, `to` unbounded): such a floor is made by the row's fields over the
-//! template, never as a caves floor (Grundlēas's fifth, its seal puzzle). It names no vault.
+//! template, never as a caves floor (Dēaþwīc's fifth, its seal puzzle). It names no vault.
 //!
 //! A branch of `kind = "tower"` goes up from a hand-made clearing instead of down
 //! (`super::tower`: `floors`, `clearing`, `top`, the `tower` generator, and what it refuses).

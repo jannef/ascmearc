@@ -8,7 +8,7 @@ use crate::world::test_actors::of_level;
 use crate::world::*;
 
 fn start(seed: u64) -> World {
-    World::new(CONTENT.clone(), "grundleas", Some(seed)).expect("world")
+    World::new(CONTENT.clone(), "deathwic", Some(seed)).expect("world")
 }
 
 /// The player arrives on level `id` as if by a staircase, and what they left is forgotten.
@@ -57,11 +57,11 @@ fn pit_floors(world: &World) -> Vec<&String> {
 #[test]
 fn a_pits_floor_is_forgotten_when_left_and_made_the_same_again() {
     let mut w = start(3);
-    let deeper = w.state.level_seed(&w.content, "grundleas:2");
+    let deeper = w.state.level_seed(&w.content, "deathwic:2");
     jump(&mut w, "hellegeat@7:1");
     assert_eq!(w.state.current_level, "hellegeat@7:1");
     assert!(
-        !w.state.levels.contains_key("grundleas:1"),
+        !w.state.levels.contains_key("deathwic:1"),
         "the way in is gone"
     );
     let first = (*w.state.current().terrain).clone();
@@ -80,8 +80,8 @@ fn a_pits_floor_is_forgotten_when_left_and_made_the_same_again() {
         first,
         "the same map, from its id"
     );
-    // A Pit's floors draw on no endless stream: Grundlēas's next floor is what it would have been.
-    assert_eq!(w.state.level_seed(&w.content, "grundleas:2"), deeper);
+    // A Pit's floors draw on no endless stream: Dēaþwīc's next floor is what it would have been.
+    assert_eq!(w.state.level_seed(&w.content, "deathwic:2"), deeper);
 }
 
 #[test]
@@ -135,7 +135,7 @@ fn a_pit_visited_again_at_a_higher_level_has_the_same_map_and_new_loot() {
         )
     };
     for s in 1..=25 {
-        (w.state.pits).insert(s, levels::pit::Pit::new("grundleas:1".into()));
+        (w.state.pits).insert(s, levels::pit::Pit::new("deathwic:1".into()));
         let id = format!("hellegeat@{s}:4");
         let first = at_danger(&mut w, &id, 39);
         jump(&mut w, &format!("hellegeat@{s}:3"));
