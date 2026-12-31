@@ -61,7 +61,8 @@
 //! [[dungeon]]
 //! id = "depths"
 //! name = "The Depths"          # level names: "The Depths 3"; default: the id
-//! arrival = "It is cold."      # said on arriving on depth 1 (data/dungeons.toml); optional
+//! arrival = "It is cold."      # said on arriving on its first level, or on depth 1 if the `map`
+//!                              # of its entrance has a line of its own; optional
 //! depth = 8                     # or, instead: [dungeon.endless] (below)
 //!
 //! [dungeon.level]               # the template: every level unless a row says otherwise

@@ -31,7 +31,8 @@ The rules are in `spec/07-generation.md`; the generators' shared contract is `ma
   is the floor's place (its record's id), and the cells under a roof (`LevelState::caves`) are where
   its folk come. No mountain beside it: its `map` is a hand-made level, drawn in place of a
   generator's, its folk and loot on that level's `ground` (`Content::is_paved`). What the level file
-  would say of a floor (danger, population, loot, arrival) is the dungeon's to say. The player
+  would say of a floor (danger, population, loot) is the dungeon's to say, and the arrival line too,
+  unless the map has its own: the dungeon's is then said on the floor below. The player
   arrives in it at the first step into it, by `>` or on foot (`World::cave_step`).
 - **A hidden entrance is hidden on the map alone** (the owner): it stands from the start, and coming
   to its square finds it.

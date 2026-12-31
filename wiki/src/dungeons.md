@@ -170,9 +170,9 @@ floor's creatures live under its roof, and its loot lies there. You have arrived
 [experience](experience.md#earning-experience) for finding it, with your first step under the roof.
 The passage runs straight to the round chamber at its end, where the stairs go down. There are three
 more ways in: a trench robbers dug from the north, a crawl from the south into a side chamber, and
-the west end, where the roof has fallen. From there a [secret door](searching.md) leads by a locked
-[chest](chests.md) to the round chamber. A second chest stands in the side chamber at the end of the
-crawl.
+the west end, where the roof has fallen. From the west end a [secret door](searching.md) leads into
+a cell with a locked [chest](chests.md), and a second secret door leads from the cell to the round
+chamber. Another chest stands in the side chamber at the end of the crawl.
 
 The first two floors below are the barrow's passages and small, mostly round chambers; the four under
 them are the hollows of the hill: many small caves and a few larger ones, joined by narrow winding
