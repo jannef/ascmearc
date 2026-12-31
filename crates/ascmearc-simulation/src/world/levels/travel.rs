@@ -456,6 +456,8 @@ impl World {
         self.lure_places(&place);
         // A quarrel's wizards fight for their feud while hostile, on a level just made too.
         self.sync_wizards();
+        // Those whose season it is, and nobody else, are there (`season.rs`).
+        self.keep_seasons(None);
         // Sounds remembered on the level left say nothing about this one.
         self.state.recent_sounds.clear();
         self.arrival_lines(&place, true);

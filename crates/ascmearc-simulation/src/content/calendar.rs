@@ -1,7 +1,7 @@
 //! The calendar's flavor (`assets/data/calendar.toml`): month names. The calendar's structure
 //! (12 months of 30 days, 24-hour days) is fixed in [`crate::time`].
 
-use crate::time::{GameTime, MONTHS_PER_YEAR};
+use crate::time::{DAY, GameTime, MONTH, MONTHS_PER_YEAR, YEAR, parse_time_of_day};
 use serde::Deserialize;
 
 /// Month names, in calendar order.
@@ -38,6 +38,49 @@ impl Calendar {
     pub fn full_date(&self, time: GameTime) -> String {
         format!("{}, Year {}", self.date(time), time.year())
     }
+}
+
+/// A stretch of the calendar year, of every year: seconds into it, `from` until `until`
+/// (exclusive).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Dates {
+    from: u64,
+    until: u64,
+}
+
+impl Dates {
+    /// The stretch content writes as two dates ([`moment_of`]), the first before the second.
+    pub(super) fn read(from: &str, until: &str, calendar: &Calendar) -> Result<Self, String> {
+        let (from, until) = (moment_of(from, calendar)?, moment_of(until, calendar)?);
+        if from >= until {
+            return Err("`from` must come before `until`, in one year".into());
+        }
+        Ok(Self { from, until })
+    }
+
+    pub fn hold(self, time: GameTime) -> bool {
+        (self.from..self.until).contains(&(time.seconds() % YEAR))
+    }
+
+    pub(super) fn meet(self, other: Self) -> bool {
+        self.from < other.until && other.from < self.until
+    }
+}
+
+/// `Darkening 9` or `Darkening 9 06:00` as seconds into the year, by `calendar`'s month names.
+fn moment_of(text: &str, calendar: &Calendar) -> Result<u64, String> {
+    let bad = || format!("`{text}` is not a date (a month, a day 1-30, and an optional hh:mm)");
+    let mut words: Vec<&str> = text.split_whitespace().collect();
+    let of_day = match words.last() {
+        Some(w) if w.contains(':') => parse_time_of_day(words.pop().unwrap_or_default())?,
+        _ => 0,
+    };
+    let day: u64 = words.pop().and_then(|d| d.parse().ok()).ok_or_else(bad)?;
+    let month = calendar.month_number(&words.join(" ")).ok_or_else(bad)?;
+    if !(1..=MONTH / DAY).contains(&day) {
+        return Err(bad());
+    }
+    Ok(u64::from(month - 1) * MONTH + (day - 1) * DAY + of_day)
 }
 
 impl super::table::Rules for Calendar {

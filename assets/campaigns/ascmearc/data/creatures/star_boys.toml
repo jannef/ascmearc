@@ -2,7 +2,8 @@
 # round and round: Herod, the King of the Sunlands, the Knight, and the one who carries the star. Which songs, and who
 # sings and plays which voice, is music/cues.toml's; they sing where they stand. Each is a boy in a white shirt with a
 # gilt-paper belt over his shoulder: Herod and the king under paper crowns, the Knight under a paper helmet, and a
-# wooden sword for each of the three. Peaceful; they talk (campaigns/ascmearc/data/dialogue/holtwic.toml).
+# wooden sword for each of the three. They are on the green from Darkening 10 to Deepwinter 24, both days included.
+# Peaceful; they talk (campaigns/ascmearc/data/dialogue/holtwic.toml).
 [[creature]]
 id = "star_herod"
 name = "boy Herod"
@@ -15,6 +16,7 @@ grades = false
 alignment = "good"
 race = "human"
 footsteps = 50
+season = { from = "Darkening 10", until = "Deepwinter 25" }
 # Heard all over the green.
 performs = { loudness = 150 }
 ears = 0
@@ -34,6 +36,7 @@ grades = false
 alignment = "good"
 race = "human"
 footsteps = 50
+season = { from = "Darkening 10", until = "Deepwinter 25" }
 # Heard all over the green.
 performs = { loudness = 150 }
 ears = 0
@@ -53,6 +56,7 @@ grades = false
 alignment = "good"
 race = "human"
 footsteps = 50
+season = { from = "Darkening 10", until = "Deepwinter 25" }
 # Heard all over the green.
 performs = { loudness = 150 }
 ears = 0
@@ -75,6 +79,7 @@ grades = false
 alignment = "good"
 race = "human"
 footsteps = 50
+season = { from = "Darkening 10", until = "Deepwinter 25" }
 # Heard all over the green.
 performs = { loudness = 150 }
 ears = 0
