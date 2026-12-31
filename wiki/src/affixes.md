@@ -8,6 +8,10 @@ A [magic item](magic-items.md) is a base item with a prefix, a suffix, or both. 
 
 ## Prefixes
 
+The tables of prefixes and suffixes give every tier by its Roman numeral, then the
+[item level](#base-items) it is found from and the value it rolls. Several tiers in a
+row may give the same (*Keen*, *Brutal*, *of Thrift*): the next step up is then several tiers away.
+
 Prefixes are mostly offensive, or give flat [Defence](combat.md#defence) and life.
 
 - *Flaming*, *Freezing*, *Venomous*, *Shocking*, *Corrosive*, and *Withering* add dice of
@@ -44,7 +48,7 @@ and utility.
   types](damage-types.md)).
 - **Casters**: *of Thrift*, *of the Magus*, *of Farcasting*, *of Lingering*, *of Siphoning*, and
   *of Wands* are explained on the [Magic](magic.md) and [Mana](mana.md) pages. *Of Wands* makes the
-  [wands](wands-and-rods.md#wands) you use cast a rung or two higher.
+  [wands](wands-and-rods.md#wands) you use cast one to three rungs higher.
 - **Stamina**: *of Breath*, *of Ease*, *of the Hunt*, and *of Stillness* help
   [stamina](resources.md#resource-stamina).
 - **Class resources**: *of Fury* and *of the Muse*

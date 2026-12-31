@@ -389,7 +389,7 @@ fn boosted(stat: crate::stats::Stat) -> MessageId {
 /// The description of `stack`, as the player knows it: what it is (`Magic long sword · steel
 /// blade, leather grip · 1.8 kg`: every part, as materials show identified or not), each gem in
 /// it with its size and cut (`Pommel: small emerald, fine cut`; a loose gem's `Gem: tiny
-/// garnet, uncut`), its base stats, and its affixes if identified (`Sharp: +2 damage`) or a note
+/// garnet, uncut`), its base stats, and its affixes if identified (`Sharp II: +2 damage`) or a note
 /// that its magic is unknown.
 pub fn lines(stack: &Stack, content: &Content) -> Vec<Line> {
     lines_named(stack, content, stack.made_phrase(content), None)
@@ -496,12 +496,29 @@ fn lines_named(stack: &Stack, content: &Content, name: Phrase, maker: Option<&st
     out
 }
 
-/// An affix's line: its name and what it does on an item of `kind` ([`phrase`]): "Sharp: +2
-/// damage"; with no kind, its name alone before the colon. The enchanting choice's too.
+/// An affix by its name and its tier's numeral, in every place that says the tier: "Keen II",
+/// "Evasion I"; a unique's by its name alone.
+pub(crate) fn affix_name(rolled: &Rolled<'_>) -> Msg {
+    let affix = Phrase::id(format!("affix:{}", rolled.def.id));
+    match rolled.tier {
+        Some(tier) => (Msg::new(msg::describe::AFFIX_TIER).role("affix", affix))
+            .role("tier", Arg::notation(numeral(tier))),
+        None => Msg::new(msg::describe::AFFIX_NAME).role("affix", affix),
+    }
+}
+
+/// `n` in Roman numerals, as an affix's tier is written: 4 is "IV".
+pub fn numeral(n: u8) -> String {
+    let ones = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"];
+    "X".repeat(usize::from(n / 10)) + ones[usize::from(n % 10)]
+}
+
+/// An affix's line: its name with its tier ([`affix_name`]) and what it does on an item of `kind`
+/// ([`phrase`]): "Sharp II: +2 damage"; with no kind, its name alone before the colon. The
+/// enchanting choice's too.
 pub fn affix_line(rolled: &Rolled<'_>, kind: Option<ItemKind>, content: &Content) -> Msg {
     let does: Arg = kind.map_or_else(Arg::empty, |k| phrase(rolled, k, content).into());
-    (Msg::new(msg::describe::AFFIX).role("affix", Phrase::id(format!("affix:{}", rolled.def.id))))
-        .role("does", does)
+    (Msg::new(msg::describe::AFFIX).role("affix", affix_name(rolled))).role("does", does)
 }
 
 /// The creatures a bane affix is the bane of, said `plural`: `orcs`, `undead`.

@@ -132,7 +132,7 @@ fn an_identified_curse_is_told_by_its_affix() {
     w.identify(ring);
     let (name, _, lines) = known(&w, ring);
     assert_eq!(name, "an iron ring of Hunger (cursed)");
-    let told = "of Hunger: hunger comes 25% faster";
+    let told = "Hunger I: hunger comes 25% faster";
     assert!(lines.iter().any(|l| l == told), "{lines:?}");
 }
 

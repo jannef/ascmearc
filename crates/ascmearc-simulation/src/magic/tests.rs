@@ -29,6 +29,32 @@ fn identified(mut stack: Stack) -> Stack {
     stack
 }
 
+/// The ladders several affixes climb (the owner's, #4636) are written out in each affix's file:
+/// those of one ladder roll the same values, tier by tier.
+#[test]
+fn affixes_of_one_ladder_agree() {
+    let c = content();
+    let values = |id: &str| -> Vec<(u8, i32, i32)> {
+        let tiers = &c.affixes().get(id).unwrap_or_else(|| panic!("{id}")).tiers;
+        tiers.iter().map(|t| (t.dice, t.min, t.max)).collect()
+    };
+    for ladder in [
+        "of_glass of_the_adder of_the_anvil of_the_living of_the_salamander of_the_storm of_warmth",
+        "corrosive flaming freezing shocking venomous withering",
+        "burly of_the_mule",
+        "of_the_bear of_the_lion of_the_lynx of_the_owl of_the_ox of_the_sage",
+        "keen of_slaying baleful of_ease nimble of_evasion supple of_reach of_farcasting \
+         of_lingering of_wands of_siphoning of_the_hunt of_the_muse of_stillness of_health",
+        "brutal of_ruin",
+        "accurate glinting of_precision guarding hardened reinforced sturdy shimmering of_warding \
+         oaken of_the_tortoise of_the_magus hunters steady hobnailed tireless potent",
+    ] {
+        let mut ids = ladder.split_whitespace();
+        let first = values(ids.next().expect("an affix"));
+        ids.for_each(|id| assert_eq!(values(id), first, "{id}"));
+    }
+}
+
 /// No affix that rolls raises a skill: those that do are the uniques' alone (the owner, #4637).
 #[test]
 fn no_affix_that_rolls_raises_a_skill() {
@@ -92,14 +118,10 @@ fn check_made(c: &Content, stack: &Stack, level: u8) {
         "a category twice: {magic:?}"
     );
     for r in rolled {
-        let tier = r.def.tier(r.tier).expect("a tier");
-        assert!(tier.level <= level, "{} tier {}", r.def.id, r.tier);
-        assert!(
-            r.tier <= c.affixes().rolled_tiers,
-            "{} tier {}",
-            r.def.id,
-            r.tier
-        );
+        let n = r.tier.expect("rolled");
+        let tier = r.def.tier(n).expect("a tier");
+        assert!(tier.level <= level, "{} tier {}", r.def.id, n);
+        assert!(n <= c.affixes().rolled_tiers, "{} tier {}", r.def.id, n);
         assert!((tier.min..=tier.max).contains(&r.value), "{}", r.def.id);
         assert!(may_roll(c, r.def, def.kind.expect("a kind"), def));
     }
@@ -311,8 +333,8 @@ fn a_description_tells_the_affixes_only_once_identified() {
     let known = described(&c, &identified(sword));
     assert!(known.contains(&format!("{numbers}+2")), "{known:?}");
     for (line, wants) in [
-        ("Sharp: +2 damage", true),
-        ("of Proof: nothing can damage it", true),
+        ("Sharp I: +2 damage", true),
+        ("Proof I: nothing can damage it", true),
         ("Item level", false),
     ] {
         assert!(!unknown.iter().any(|l| l.contains(line)), "{unknown:?}");
@@ -324,6 +346,39 @@ fn a_description_tells_the_affixes_only_once_identified() {
     }
 }
 
+/// An affix is named with its tier's numeral, a suffix without its "of", in Finnish in the
+/// nominative; a unique's affixes, which have no tier, with none.
+#[test]
+fn a_description_names_each_affix_with_its_tier() {
+    // The one content that holds the Finnish too.
+    let c = crate::test_support::builtin();
+    let said = |stack: &Stack, id: &str, language: &str| {
+        let magic = stack.known_magic().expect("known");
+        let rolled = magic.rolled(&c).into_iter().find(|r| r.def.id == id);
+        let entry = crate::lang::Entry::new(0, describe::affix_name(&rolled.expect(id)));
+        let (shown, key) = (c.shown_chain(language), &crate::lang::written_key);
+        crate::lang::render_entry(&shown.chain(), &entry, c.lexicon(), key)
+    };
+    let mut boots = identified(affixed(
+        &c,
+        "leather_boots",
+        &[("nimble", 1), ("of_evasion", 1)],
+    ));
+    boots.magic_mut().expect("magic").affixes[0].tier = 2;
+    let unique = identified(c.unique("silverstrike").expect("a unique").stack.clone());
+    for (stack, id, english, finnish) in [
+        (&boots, "nimble", "Nimble II", "Notkea II"),
+        (&boots, "of_evasion", "Evasion I", "Väistely I"),
+        (&unique, "keen", "Keen", "Viiltävä"),
+    ] {
+        assert_eq!(said(stack, id, "en"), english);
+        assert_eq!(said(stack, id, "fi"), finnish);
+    }
+    for (n, numeral) in [(1, "I"), (4, "IV"), (9, "IX"), (10, "X"), (14, "XIV")] {
+        assert_eq!(describe::numeral(n), numeral);
+    }
+}
+
 /// What a worn piece gives its wearer says so, and speed is told in words, never in percent.
 #[test]
 fn a_worn_pieces_affixes_say_what_they_give_the_wearer() {
@@ -331,8 +386,8 @@ fn a_worn_pieces_affixes_say_what_they_give_the_wearer() {
     let affixes = &[("vicious", 1), ("of_celerity", 14)];
     let words = described(&c, &identified(affixed(&c, "leather_gloves", affixes)));
     for line in [
-        "Vicious: +1 damage with every attack",
-        "of Celerity: all your attacks are much faster",
+        "Vicious I: +1 damage with every attack",
+        "Celerity I: all your attacks are much faster",
     ] {
         assert!(words.iter().any(|w| w == line), "{line}: {words:?}");
     }

@@ -5,4 +5,13 @@ effect = "crit"
 category = "critical_multiplier"
 bases = ["weapon", "launcher"]
 weight = 40
-tiers = [{ level = 4, min = 1, max = 1 }]
+tiers = [
+  { level = 4, min = 1, max = 1 },
+  { level = 8, min = 1, max = 1 },
+  { level = 12, min = 1, max = 1 },
+  { level = 16, min = 1, max = 1 },
+  { level = 22, min = 1, max = 1 },
+  { level = 28, min = 1, max = 1 },
+  { level = 34, min = 1, max = 1 },
+  { level = 40, min = 2, max = 2 },
+]

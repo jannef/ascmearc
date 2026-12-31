@@ -1,6 +1,6 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content)"
+expression: shown
 ---
  It is cursed! It will not come off.
  This is an iron ring of Hunger (cursed)!
@@ -19,7 +19,7 @@ expression: "render(case, content)"
                   │ Worn on a finger                                             │
                   │                                                              │
                   │ Cursed: once worn or wielded, it will not come off.          │
-                  │ Suffix  of Hunger: hunger comes 25% faster                   │
+                  │ Suffix  Hunger I: hunger comes 25% faster                    │
                   │                                                              │
                   │ Esc close                                                    │
                   └──────────────────────────────────────────────────────────────┘

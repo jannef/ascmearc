@@ -7,8 +7,8 @@
 //! are worth) and whether it is worn or wielded, then its base stats in words
 //! (`ascmearc_simulation::magic::describe`): how it is held or worn, its damage dice and criticals,
 //! how far it shoots or is thrown, what it needs, its Defence. A magic or rare item that is
-//! identified lists its item level and its affixes in plain language ("Sharp: +2 damage", "of
-//! Celerity: attacks faster"); one that is not says its magic is unknown. Speed is said in words;
+//! identified lists its item level and its affixes in plain language ("Sharp II: +2 damage",
+//! "Celerity I: attacks faster"); one that is not says its magic is unknown. Speed is said in words;
 //! nothing about the player's own to-hit or modifiers is shown.
 //!
 //! Read-only: Esc, Enter, or Back closes it. It is read from the perception snapshot when it
@@ -285,12 +285,12 @@ mod tests {
         assert!(has(&sword, "Damage 1d9; criticals on 20–24, ×2 damage"));
         assert!(has(&sword, "Slashing or piercing damage"));
         assert!(!has(&sword, "Item level"), "the item level stays hidden");
-        assert!(has(&sword, "Prefix  Sharp: +2 damage"), "{sword:#?}");
-        assert!(has(&sword, "Suffix  of the Bear: +2 to Strength"));
+        assert!(has(&sword, "Prefix  Sharp II: +2 damage"), "{sword:#?}");
+        assert!(has(&sword, "Suffix  Bear II: +2 to Strength"));
         let helm = text(&DescribeScreen::new(&view, 2));
         assert!(has(&helm, "[ Dread Visage"));
         assert!(has(&helm, "Rare Masterwork iron helm · iron · 1.5 kg"));
-        assert!(has(&helm, "Radiant: glows"));
+        assert!(has(&helm, "Radiant II: glows"));
         let bow = text(&DescribeScreen::new(&view, 1));
         assert!(has(&bow, "} Marvellous short bow"), "{bow:#?}");
         assert!(has(&bow, "Unidentified"));
@@ -300,8 +300,11 @@ mod tests {
         let view = world.perception();
         let bow = text(&DescribeScreen::new(&view, 1));
         assert!(has(&bow, "} Storm Song"), "{bow:#?}");
-        assert!(has(&bow, "Prefix  Hunter's: +2 cells of range"), "{bow:#?}");
-        assert!(has(&bow, "Suffix  of Celerity: attacks faster"));
+        assert!(
+            has(&bow, "Prefix  Hunter's I: +1 cell of range"),
+            "{bow:#?}"
+        );
+        assert!(has(&bow, "Suffix  Celerity I: attacks faster"));
         // Worn things say so; Esc closes.
         world.apply(&Action::Equip {
             slot: "head".into(),

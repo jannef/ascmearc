@@ -81,7 +81,8 @@ pub struct Magic {
 #[derive(Clone, Copy, Debug)]
 pub struct Rolled<'a> {
     pub def: &'a AffixDef,
-    pub tier: u8,
+    /// Its tier, from 1; `None` for a unique's, whose value its table sets.
+    pub tier: Option<u8>,
     pub value: i32,
     /// How many dice a dice family's value is the sides of: its tier's `dice`, or what a
     /// unique's table sets off the ladder ([`crate::content::UniqueDef::dice`]); 1 for the rest.
@@ -97,7 +98,7 @@ impl<'a> Rolled<'a> {
         let tier = def.tier(affix.tier);
         Rolled {
             def,
-            tier: affix.tier,
+            tier: Some(affix.tier),
             value: affix.value,
             dice: tier.map_or(1, |t| t.dice),
             light: tier.and_then(|t| t.light),
@@ -145,6 +146,7 @@ impl Magic {
         let mut rolled: Vec<Rolled<'c>> = (self.affixes.iter())
             .filter_map(|a| {
                 let mut rolled = Rolled::of(affixes.get(&a.id)?, a);
+                rolled.tier = rolled.tier.filter(|_| unique.is_none());
                 if let Some(dice) = unique.and_then(|u| u.dice(&a.id)) {
                     rolled.dice = dice;
                 }

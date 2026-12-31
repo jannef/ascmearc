@@ -30,7 +30,7 @@ fn warm() -> Stack {
         level: 8,
         affixes: vec![Affix {
             id: "of_warmth".into(),
-            tier: 6,
+            tier: 4,
             value: 30,
         }],
         name: None,

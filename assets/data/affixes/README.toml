@@ -97,7 +97,9 @@
 #           its first level to item level 40: a tier every
 #           four levels (1, 4, 8, ... 40) where the values step every tier; every eight or ten
 #           for flat +1 to +7 ladders; three or four tiers for the system hooks and curses. The
-#           last two or three tiers of a growing ladder step further than those below them.
+#           last two or three tiers of a growing ladder step further than those below them. A
+#           ladder may repeat a value over several tiers (a plateau: Keen, of Thrift): what loot
+#           rolls (tiers 1 to 4) is then all its first step, and its last tier is always a step.
 #           Loot draws a tier evenly among all those its item level reaches, tier 1 to the
 #           highest, and never above `[tiers] rolled` in ../affixes.toml. A save names
 #           an affix's tier by its index, so it is pinned to the version that wrote it.

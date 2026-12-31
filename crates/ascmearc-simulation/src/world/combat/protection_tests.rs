@@ -115,7 +115,7 @@ fn a_known_hardened_cap_says_its_bonus_and_no_protection_of_its_own() {
     let lines: Vec<String> = (crate::magic::describe::lines(&cap, &CONTENT).into_iter())
         .map(|l| l.english(&CONTENT))
         .collect();
-    let bonus = "Hardened: +2 to Protection".into();
+    let bonus = "Hardened I: +2 to Protection".into();
     assert!(lines.contains(&bonus), "{lines:?}");
     let own = |l: &String| l.starts_with("Protection");
     assert!(!lines.iter().any(own), "{lines:?}");
