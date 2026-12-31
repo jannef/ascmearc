@@ -39,7 +39,7 @@ shops = { chance = 0 }
 # handful of his folk about their fires, and two chests of the fort's besides the loot.
 [dungeon.entrance]
 map = "brocenburg_ruin"
-population_count = { per_1000 = 4, least = 8, most = 14 }
+population_count = 10
 
 # The bottom: the captain's hall.
 [[dungeon.levels]]

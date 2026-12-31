@@ -506,16 +506,20 @@ criminal waits in a room of their own:
   open its locked rooms. At the bottom is the **unhallowed chapel**: bones heaped along the walls, two zombies in the aisle,
   and Osrick at an altar he defiled.
 - **Brocenburg**, the broken fort, is a ruined fort in Holegnwudu and the cellars under its keep.
-  The ruin is on the land: `>` on its cell brings you to the old lane before the gatehouse, and the
-  fort is already the dungeon, at danger 6, with 8 to 14 of the first floor's creatures in it. The
-  gate is gone. You can also climb in over the fallen north wall, through the hole in the east wall,
-  or by the postern in the west. The stairs down are in the store at the back of the keep. A
-  [chest](chests.md) stands in the keep's bedchamber, and a locked one in the store. **Sergeant
-  Herrick** sells his axe to the goblins there. With him are goblins with their archers and chiefs,
-  footpads who ran with him, bats in the broken roof, and now and then an ogre he hired, far
-  stronger than the floor. Its rooms are plain and square. Its traps are arrows, spears, and alarms,
-  and iron keys open its locked rooms. At the bottom is the **captain's hall**: the old table broken
-  up, the captain he killed under a cairn in the corner, and Herrick in the captain's place, with
-  two goblins at the door.
+  **Sergeant Herrick** sells his axe to the goblins there, and is found on the fourth floor. With him
+  are goblins with their archers and chiefs, footpads who ran with him, bats in the broken roof, and
+  now and then an ogre he hired, far stronger than the floor.
+
+  The ruin is on the land: `>` on its cell brings you to the old lane before the gatehouse. The fort
+  is already the dungeon, at danger 6, with 10 of the first floor's creatures in it, and you have
+  arrived with your first step into it. The gate is gone. You can also climb in over the fallen north
+  wall, through the hole in the east wall, or by the postern in the west. The stairs down are in the
+  store at the back of the keep. A [chest](chests.md) stands in the keep's bedchamber, and a locked
+  one in the store.
+
+  The rooms of the cellars are plain and square. Their traps are arrows, spears, and alarms, and iron
+  keys open their locked rooms. At the bottom is the **captain's hall**: the old table broken up, the
+  captain he killed under a cairn in the corner, and Herrick in the captain's place, with two goblins
+  at the door.
 
 See also: [Dungeons and danger](dungeons.md), [Hellegeat](pits.md), and [Quests](quests.md).
