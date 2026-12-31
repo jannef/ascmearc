@@ -18,7 +18,7 @@ use crate::ice::Ice;
 use crate::ident::{Ident, Name};
 use crate::lang::Phrase;
 use crate::level_grid::LevelGrid;
-use crate::light::Light;
+use crate::light::{Area, Light};
 use crate::object::Stack;
 use crate::scorch::{self, Burn};
 use crate::temperature::{self, Temperature};
@@ -216,6 +216,9 @@ pub struct LevelState {
     pub(crate) below: Option<Ident>,
     /// How many storeys above `below` it stands; 0 without one.
     pub(crate) storey: u8,
+    /// The caves in the rock of the land that branches' entrances are (`mapgen/mouth.rs`): each
+    /// all under a roof, its ways and its rock alike, its outermost cells left out.
+    pub(crate) caves: Vec<Area>,
 }
 
 impl LevelState {
@@ -234,6 +237,7 @@ impl LevelState {
         for (&p, ice) in &ice {
             grid[p] = content.ice_look(ice.um).unwrap_or(ice.water);
         }
+        let size = (grid.width(), grid.height());
         // Made now: nobody has seen it.
         let terrain = super::terrain::Terrain::generated(LevelGrid::from(grid));
         let record = ChunkRecord {
@@ -284,6 +288,7 @@ impl LevelState {
             ice,
             below: template.below.as_deref().map(Ident::new),
             storey: template.storey,
+            caves: Vec::from_iter(content.cave_of((campaign, &template.id), size)),
             ..Self::empty(record, terrain)
         };
         level.index_rooms();

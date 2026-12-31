@@ -58,6 +58,7 @@ mod loops;
 pub(crate) mod loot_cell;
 mod mines;
 mod minster;
+mod mouth;
 pub mod passage;
 mod place;
 pub mod plan;
@@ -106,7 +107,7 @@ pub(crate) use population::route_from;
 /// build with another (`save::SaveError::GeneratorMismatch`), since a stored chunk is kept as its
 /// differences from regenerated terrain (docs/design/continuous-world.md §3.3); the golden chunk
 /// hashes (`golden_tests.rs`) fail until it is bumped.
-pub const MAPGEN_VERSION: u32 = 64;
+pub const MAPGEN_VERSION: u32 = 65;
 
 /// A level's attempts with its own generator (each with its own derived stream), before the
 /// last, which cannot fail.
@@ -716,7 +717,10 @@ fn terrain_counting(
     };
     // A Pit's floors lead only to its own: the neighbours are the floor's
     // siblings, and its first floor's `<` is where it was entered from.
-    let up_to = match (depth > 1, def.endless.is_some() || def.below.is_some()) {
+    let up_to = match (
+        depth > def.first(),
+        def.endless.is_some() || def.below.is_some(),
+    ) {
         (true, _) => Some(sibling(id, depth - 1)),
         // However the first floor was reached (from the second, it may be), it climbs out: an
         // endless branch's, and a way up's.
@@ -850,8 +854,10 @@ fn terrain_counting(
             });
         }
         // The floors of a tower and of a castle that climbs stand under the sky, each but the top
-        // roofed by the next.
-        let kind = match def.tower.is_some() || def.climbs {
+        // roofed by the next; an entrance on the land, its cave in the rock of its square
+        // (`ChunkRecord::cave`).
+        let on_land = depth == 0;
+        let kind = match on_land || def.tower.is_some() || def.climbs {
             true => LevelKind::Outdoor,
             false => LevelKind::Dungeon,
         };
@@ -881,7 +887,7 @@ fn terrain_counting(
             // Its vaults' pools, until they are drawn: a key one carries counts (`connect.rs`).
             monsters: canvas.monsters,
             // Under the open sky it is the weather's.
-            temperature: plan.temperature.filter(|_| !def.climbs),
+            temperature: plan.temperature.filter(|_| kind == LevelKind::Dungeon),
             // A tower's floor stands over its clearing, `depth` storeys up: its air cells show
             // the clearing (docs/dev/world.md).
             below: def.tower.as_ref().map(|t| t.clearing.clone()),
@@ -912,6 +918,10 @@ fn terrain_counting(
             }
             if let (true, Some(site)) = (def.climbs && !last, &castle_site) {
                 castle::gate::clear_outside(&mut template, (content, pal), site);
+            }
+            if on_land {
+                mouth::open(&mut template, (content, pal), mouth::side(content, def))
+                    .map_err(GenError::Content)?;
             }
             // From its own stream, so a floor without them is exactly its old self.
             let hollows =

@@ -144,6 +144,13 @@ impl Terrain {
         &self.template
     }
 
+    /// Where the player arrives in it, in the cells of the square it lies in.
+    pub(crate) fn start(&self) -> Option<Pos> {
+        let start = self.template.player_start?;
+        let at = (self.round.as_ref()).map_or(Pos::new(0, 0), |laid| laid.1);
+        Some(Pos::new(start.x + at.x, start.y + at.y))
+    }
+
     /// The floor's id and seed, if its branch's generator failed every attempt at it.
     pub(crate) fn fallback(&self) -> Option<(String, u64)> {
         let fell_back = self.floor.as_ref().is_some_and(|kept| kept.fell_back);

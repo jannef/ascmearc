@@ -296,6 +296,11 @@ impl Content {
         Some(((at.x - c.x, at.y - c.y), vaults))
     }
 
+    /// The cell of overworld `map` whose location leads to level `to`.
+    pub(crate) fn location_of(&self, map: &LevelTemplate, to: &str) -> Option<Pos> {
+        locations(map).find_map(|(p, id)| (id == to).then_some(p))
+    }
+
     /// What cell `at` of overworld `map` is filled with if it has no local area (§9.2): a lake
     /// or a river (their `landscape`) water; the mountains and the volcano, the terrain the land
     /// beside rises towards (its `levels`) and nobody walks, rock; a terrain with a `crossing`
@@ -369,22 +374,29 @@ impl Content {
         // A branch's passage to the floor `below` it is the world's to lay (`plan.rs`).
         for def in self.dungeons.iter().filter(|d| d.below.is_some()) {
             let world = self.world_of(def.campaign.as_deref().unwrap_or_default());
-            if world.and_then(|w| w.place(&def.level_id(1))).is_none() {
+            if world.and_then(|w| w.place(&def.first_id())).is_none() {
                 let m = "`below` needs a place in its campaign's `data/world.toml`";
                 return Err(self.dungeons.err(&def.id, m));
             }
         }
-        // Nor is there a way into a castle that climbs but over the land, by its gate.
-        for def in self.dungeons.iter().filter(|d| d.climbs) {
+        // Nor is there a way into a castle that climbs but over the land, by its gate, or into an
+        // entrance but by its mouth.
+        for def in self.dungeons.iter().filter(|d| d.climbs || d.entrance) {
+            let (field, rock) = match def.entrance {
+                true => ("[dungeon.entrance]", crate::mapgen::local::CRAG),
+                false => ("climbs", 0),
+            };
             let world = self.world_of(def.campaign.as_deref().unwrap_or_default());
-            let place = world.and_then(|w| w.place(&def.level_id(1)));
+            let place = world.and_then(|w| w.place(&def.first_id()));
             let Some(place) = place.filter(|p| p.z == 0) else {
-                let m = "`climbs` needs a place on the land of its campaign's `data/world.toml`";
+                let m = format!(
+                    "`{field}` needs a place on the land of its campaign's `data/world.toml`"
+                );
                 return Err(self.dungeons.err(&def.id, m));
             };
-            let most = CHUNK - 2 * MARGIN;
+            let most = CHUNK - 2 * (MARGIN + rock);
             if place.cells.w > most || place.cells.h > most {
-                let m = format!("`climbs`: a floor on the land is at most {most} × {most}");
+                let m = format!("`{field}`: a floor on the land is at most {most} × {most}");
                 return Err(self.dungeons.err(&def.id, m));
             }
         }

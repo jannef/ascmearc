@@ -248,7 +248,7 @@ MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM
 "V" = { terrain = "town", name = "Holtwīc", to = "holtwic" }
 "1" = { terrain = "barrow", name = "Cealdhlāw", to = "cealdhlaw:1" }
 # The little cave in the foot of the wall, two cells from the pass: the first and easiest dungeon.
-"8" = { terrain = "cave_mouth", name = "Lytelscræf", to = "lytelscraef:1" }
+"8" = { terrain = "cave_mouth", name = "Lytelscræf", to = "lytelscraef:0" }
 # Open to anyone, far from the pass: the branch without a bottom, which forgets each floor left.
 "9" = { terrain = "dungeon_entrance", name = "Grundlēas", to = "grundleas:1", note = "Steps cut in bare rock, going down. Worn letters on the lintel: no stair goes twice to one place." }
 # Open to anyone, in the foot of Grægweall beyond Deorcholt: the deep gnomes' way down, eleven

@@ -74,6 +74,7 @@ pub(crate) use borders::land_at;
 pub(crate) use fall::Fall;
 pub(crate) use kit::Kit;
 pub(super) use pass::way as pass_way;
+pub(crate) use placed::CRAG;
 pub use placed::embed;
 pub(super) use placed::paste;
 pub use ports::{Port, PortKind};
@@ -622,14 +623,15 @@ fn lay_courses(
 ) -> (crate::grid::Grid<bool>, Option<steading::Farm>, Option<Pos>) {
     let divide = water::sides(land, setting);
     // A placed level is laid first, as a block the courses keep round (`placed.rs`).
-    let level = match stamp {
+    let keep_out = match stamp {
         Some(Stamp::Level { map, at }) => {
             placed::block(land, map, at);
-            Some((map, at))
+            let all = placed::stands(land, (map, at));
+            placed::crag(land, (map, at), all);
+            Some(all)
         }
         _ => None,
     };
-    let keep_out = level.map(|(map, at)| (at, (map.terrain.width(), map.terrain.height())));
     let way_in = match stamp {
         Some(Stamp::Entrance(at, _)) => Some((Pos::new(at.x - 2, at.y - 2), (5, 5))),
         _ => None,

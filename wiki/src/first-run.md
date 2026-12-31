@@ -58,10 +58,10 @@ The run starts at eight in the morning on **Beorggeat**, the pass at the norther
 [the Ascmearc](ascmearc.md). Your run has a goal: find the last duke's ring and carry it back
 over this pass ([Leaving the march](ascmearc.md#leaving-the-march)).
 
-- **Lytelscræf**, a little cave two cells from the pass, is the easiest dungeon there is: three
-  short floors of rats, bats, and kobolds, with a chest at the bottom (see
+- **Lytelscræf**, a little cave two cells from the pass, is the easiest dungeon there is: the
+  cave and three short floors under it, with rats, bats, and kobolds, and a chest at the bottom (see
   [The dungeons](ascmearc.md#the-dungeons)). On the [overworld](overworld.md) map, walk onto it and
-  press `>`.
+  press `>`. You come down before its mouth: walk in, and look for the stairs down.
 - **Cēaptūn**, the market town, lies six cells south along the road, under two hours' walk (see
   [Cēaptūn](ascmearc.md#cēaptūn)). It is safe. Its [shops](shops.md) sell food, arms, and armour;
   at the Mynster you can rest, and Sister Hild cures and mends for gold; at the Gildhalle,

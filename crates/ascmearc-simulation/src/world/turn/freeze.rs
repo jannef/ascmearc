@@ -221,6 +221,7 @@ impl LevelState {
             buried: _,
             below: _,
             storey: _,
+            caves: _,
             // What the player remembers is theirs (module docs).
             object_memory: _,
             blood_memory: _,

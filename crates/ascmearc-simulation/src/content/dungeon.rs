@@ -24,6 +24,10 @@
 //! level (checked by `Content::validate`), so it arrives on that staircase coming back up (or
 //! will, once revealed: a hidden location's stairs up count).
 //!
+//! A branch with an `entrance` (`[dungeon.entrance]`, a level's fields over the template) begins with
+//! level 0 on the land ([`crate::mapgen`]'s `mouth.rs`), walked into with no stair; its `>` leads to
+//! `id:1`, and every way into the branch to `id:0`.
+//!
 //! A branch with `above` (a level of another bounded branch, `above = "lytelscraef:2"`) is joined to
 //! that level by a portal, one end where its first level's `<` would stand and the other on a cell
 //! that level picks, both hidden (that level's `[[dungeon.levels]]` row's `hidden`, checked by
@@ -238,6 +242,8 @@ struct DungeonSpec {
     portal: Option<PortalSpec>,
     /// The level template.
     level: Option<LevelSpec>,
+    /// Its level 0, on the land ([`DungeonDef::entrance`]): what differs from the template.
+    entrance: Option<LevelSpec>,
     #[serde(default)]
     levels: Vec<LevelRow>,
 }
@@ -754,9 +760,9 @@ super::table::record!(DungeonDef = "dungeon");
 pub struct DungeonDef {
     pub id: String,
     pub name: String,
-    /// A line said on arriving on its first level, `id:1` (`World::arrival_lines`).
+    /// A line said on arriving on its first level ([`DungeonDef::first`], `World::arrival_lines`).
     pub arrival: Option<String>,
-    /// Number of levels: `id:1` to `id:depth`. An endless branch has no last floor and 1 here:
+    /// Number of levels: `id:1` to `id:depth`, an entrance's `id:0` not counted. An endless branch has no last floor and 1 here:
     /// its one plan, which is every floor's.
     pub depth: u32,
     /// The level of another branch a portal joins to its first level, which then has no `<`
@@ -779,6 +785,9 @@ pub struct DungeonDef {
     /// gate, each floor's way on is a `<` up and the next floor's way back a `>` down, and its top
     /// floor is the roof, under the open sky (`mapgen/castle/roof.rs`).
     pub climbs: bool,
+    /// Whether it has a level 0, `id:0`, before its first (`[dungeon.entrance]`): a floor of it on
+    /// the land, walked into by the mouth of a cave (`mapgen/mouth.rs`).
+    pub entrance: bool,
     /// The weather always on its roof (`roof_weather`), whatever the day's; `None`: the day's.
     pub roof_weather: Option<Weather>,
     /// An endless branch's layer bosses, by depth, or a portal branch's one (every Pit's
@@ -790,7 +799,7 @@ pub struct DungeonDef {
     /// otherwise (a floor's own, a row's, is its plan's, [`LevelPlan::spawning`], which
     /// [`crate::content::Content::spawning`] reads); `None`: the template has no `danger`.
     pub spawning: Option<Spawning>,
-    /// One plan per depth, index `depth - 1`; an endless branch's: its template's, then one per
+    /// One plan per depth, from [`DungeonDef::first`]; an endless branch's: its template's, then one per
     /// `[[dungeon.levels]]` row (`rows`).
     plans: Vec<LevelPlan>,
     /// An endless branch's rows' depths, first and last, one per plan after the template's.
@@ -871,10 +880,25 @@ impl DungeonDef {
         self.climbs && depth == self.depth
     }
 
-    /// The plan level `depth` (1-based) reads: on an endless branch the plan of the row that
+    /// The depth of its first level: 0 with an entrance, else 1.
+    pub fn first(&self) -> u32 {
+        u32::from(!self.entrance)
+    }
+
+    /// The id of its first level, which every way into it leads to.
+    pub fn first_id(&self) -> String {
+        self.level_id(self.first())
+    }
+
+    /// The depths of its levels, from the first; an endless branch's: 1, every floor's plan.
+    pub fn depths(&self) -> std::ops::RangeInclusive<u32> {
+        self.first()..=self.depth
+    }
+
+    /// The plan level `depth` reads: on an endless branch the plan of the row that
     /// names the depth ([`DungeonDef::pinned`]), else the template's at every depth.
     fn row(&self, depth: u32) -> Option<usize> {
-        let i = usize::try_from(depth.checked_sub(1)?).ok()?;
+        let i = usize::try_from(depth.checked_sub(self.first())?).ok()?;
         if self.endless.is_none() {
             return Some(i);
         }
@@ -946,7 +970,7 @@ impl DungeonDef {
     /// roster's top (one whose danger never rises has none).
     pub(super) fn folk(&self) -> impl Iterator<Item = (DangerRule, u32, &Spawning)> {
         let top = |e: Endless| e.roster_depth.min(super::danger::MAX_DANGER.into());
-        (1..=self.endless.map_or(self.depth, top)).filter_map(|depth| {
+        (self.first()..=self.endless.map_or(self.depth, top)).filter_map(|depth| {
             let plan = self.plan(depth)?;
             Some((plan.danger?, depth, plan.spawning.as_ref()?))
         })
@@ -1015,7 +1039,7 @@ impl DungeonDef {
     /// Every hidden location of its levels, with its level's id, in depth order.
     pub fn hidden_locations(&self) -> impl Iterator<Item = (String, &HiddenLocation)> {
         (self.plans.iter().enumerate())
-            .filter_map(|(i, p)| Some((self.level_id(i as u32 + 1), p.hidden.as_ref()?)))
+            .filter_map(|(i, p)| Some((self.level_id(i as u32 + self.first()), p.hidden.as_ref()?)))
     }
 
     /// The layer boss of floor `depth`, if it has one (slain or not).
@@ -1053,7 +1077,8 @@ impl DungeonDef {
         )
     }
 
-    /// The display name of level `depth`, e.g. `The Depths 3`; a tower's floors count from its
+    /// The display name of level `depth`, e.g. `The Depths 3`; an entrance's is the branch's name
+    /// alone; a tower's floors count from its
     /// ground floor, the clearing, so its depth 1 is `Drȳtorr 2`; the one floor of a branch of
     /// one is called by the branch's name alone (`Skeul Hir`).
     pub fn level_name(&self, depth: u32) -> String {
@@ -1077,12 +1102,14 @@ impl DungeonDef {
     }
 
     /// The number a level of this branch is called by, a tower's counting its ground floor;
-    /// `None` for the one level of a branch of one level (no endless, portal, or tower).
+    /// `None` for an entrance, and for the one level of a branch of one level (no endless, portal,
+    /// or tower).
     fn floor(&self, depth: u32) -> Option<u32> {
-        if self.depth == 1
-            && self.endless.is_none()
-            && self.portal.is_none()
-            && self.tower.is_none()
+        if depth == 0
+            || self.depth == 1
+                && self.endless.is_none()
+                && self.portal.is_none()
+                && self.tower.is_none()
         {
             return None;
         }
@@ -1154,14 +1181,13 @@ pub fn parse_instance(branch: &str) -> Option<(&str, u32)> {
     (pit >= 1).then_some((id, pit))
 }
 
-/// Splits a branch level id `branch:N` into the branch id and the depth `N` (≥ 1).
+/// Splits a branch level id `branch:N` into the branch id and the depth `N` (0: an entrance).
 pub fn parse_branch_level(id: &str) -> Option<(&str, u32)> {
     let (branch, depth) = id.rsplit_once(':')?;
     if branch.is_empty() || depth.is_empty() || !depth.bytes().all(|b| b.is_ascii_digit()) {
         return None;
     }
-    let depth: u32 = depth.parse().ok()?;
-    (depth >= 1).then_some((branch, depth))
+    Some((branch, depth.parse().ok()?))
 }
 
 /// What a depth's plan is resolved for: its generator's place among the branch's floors of that
@@ -1400,6 +1426,20 @@ impl DungeonFile {
             if spec.roof_weather.is_some() && !spec.climbs {
                 return Err(at("`roof_weather` belongs to a castle that `climbs`".into()));
             }
+            let elsewhere = [
+                ("kind = \"tower\"", tower.is_some()),
+                ("climbs", spec.climbs),
+                ("endless", spec.endless.is_some()),
+                ("portal", spec.portal.is_some()),
+                ("above", spec.above.is_some()),
+            ];
+            if spec.entrance.is_some()
+                && let Some((field, _)) = elsewhere.iter().find(|(_, given)| *given)
+            {
+                return Err(at(format!(
+                    "`[dungeon.entrance]` has no `{field}` beside it"
+                )));
+            }
             let depth_of = match (spec.depth, &spec.endless, &tower) {
                 (None, None, Some(t)) => t.depth(),
                 (Some(depth), None, None) => depth,
@@ -1526,6 +1566,23 @@ impl DungeonFile {
                     floors(i)
                 )));
             }
+            // The land's floor, on no ramp.
+            if let Some(entrance) = &spec.entrance {
+                let plan = (entrance.over(&template))
+                    .resolve(
+                        Place {
+                            place: (0, 0),
+                            tower: false,
+                        },
+                        content,
+                        generators,
+                    )
+                    .map_err(|m| at(format!("entrance: {m}")))?;
+                if !matches!(plan.z, None | Some(0)) || plan.chunk != Chunk::new(0, 0) {
+                    return Err(at("entrance: lies on the land, no `chunk` or `z`".into()));
+                }
+                plans.insert(0, plan);
+            }
             let caves_plan = match &caves_spec {
                 Some(c) => Some(
                     c.resolve(
@@ -1622,6 +1679,7 @@ impl DungeonFile {
                 portal: spec.portal.map(|_| Portal),
                 tower,
                 climbs: spec.climbs,
+                entrance: spec.entrance.is_some(),
                 roof_weather: spec.roof_weather,
                 spawning,
                 plans,
@@ -1809,6 +1867,49 @@ mod tests {
     }
 
     #[test]
+    fn an_entrance_is_a_level_before_the_first_with_fields_of_its_own() {
+        let own = branch("a", 2, "loot = [1, 2]\n[dungeon.entrance]\nloot = [3, 3]\n");
+        let defs = resolve(&own).unwrap();
+        let def = &defs[0];
+        assert_eq!((def.first_id(), def.depth), ("a:0".to_string(), 2));
+        assert_eq!(
+            def.depths().map(|d| def.z(d)).collect::<Vec<_>>(),
+            [0, 2, 4]
+        );
+        assert_eq!(
+            def.depths()
+                .map(|d| def.plan(d).unwrap().loot[0])
+                .collect::<Vec<_>>(),
+            [3, 1, 1]
+        );
+        assert_eq!([0, 1].map(|d| def.level_name(d)), ["a", "a 1"]);
+        assert_eq!(def.down_to("a:0", 0).as_deref(), Some("a:1"));
+        assert!(def.plan(3).is_none());
+        assert!(resolve(&branch("a", 2, "")).unwrap()[0].plan(0).is_none());
+        let with = |fields: &str| {
+            let text = branch("a", 2, "[dungeon.entrance]\n");
+            resolve(&text.replacen("depth = 2\n", fields, 1))
+        };
+        refused_by(
+            with,
+            &[
+                ("depth = 2\nabove = \"b:1\"\n", "no `above` beside it"),
+                ("depth = 2\nclimbs = true\n", "no `climbs` beside it"),
+                ("endless = { caves = 0 }\n", "no `endless` beside it"),
+                ("depth = 2\nportal = {}\n", "no `portal` beside it"),
+            ],
+        );
+        refused_by(
+            |fields| resolve(&branch("a", 2, &format!("[dungeon.entrance]\n{fields}"))),
+            &[
+                ("z = 2\n", "entrance: lies on the land"),
+                ("chunk = [1, 0]\n", "entrance: lies on the land"),
+                ("size = [5, 5]\n", "entrance: "),
+            ],
+        );
+    }
+
+    #[test]
     fn a_portal_branch_ends_and_leads_nowhere_else() {
         let base = "[[dungeon]]\nid = \"p\"\n";
         let pits = resolve(&format!("{base}depth = 5\n[dungeon.portal]\n{LEVEL}")).unwrap();
@@ -1945,7 +2046,7 @@ mod tests {
     #[test]
     fn parses_branch_level_ids() {
         assert_eq!(parse_branch_level("depths:3"), Some(("depths", 3)));
-        assert_eq!(parse_branch_level("depths:0"), None);
+        assert_eq!(parse_branch_level("depths:0"), Some(("depths", 0)));
         assert_eq!(parse_branch_level("depths:"), None);
         assert_eq!(parse_branch_level(":3"), None);
         assert_eq!(parse_branch_level("depths:+3"), None);

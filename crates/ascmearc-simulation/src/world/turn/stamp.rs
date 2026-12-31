@@ -10,6 +10,7 @@ use super::record::ChunkRecord;
 use crate::chunk::{CHUNK, Chunk, chunks_of};
 use crate::content::{Content, StairsLink};
 use crate::geom::Pos;
+use crate::light::Area;
 use crate::world::Spawner;
 use ascmearc_floors::Rect;
 use std::collections::BTreeMap;
@@ -83,6 +84,10 @@ impl LevelState {
             room.shift(by);
             self.add_room(room);
         }
+        self.caves.extend((part.caves.into_iter()).map(|cave| Area {
+            min: shifted(cave.min, by),
+            max: shifted(cave.max, by),
+        }));
         self.risings
             .extend(part.risings.into_iter().map(|mut rising| {
                 rising.pos = shifted(rising.pos, by);

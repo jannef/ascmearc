@@ -19,10 +19,10 @@
 //!   ([`World::descend_onto_walk`]): the surface is anchored at the square, its focus made or
 //!   loaded back and thawed at once (moved on by the time away), its ring queued; then the player
 //!   comes down in it on the side they came from (`reach::arrival`), or nearest its middle if
-//!   they did not walk onto it; in a settlement's always in its centre, straight back
-//!   down too ([`World::settlement_centre`]). Straight back down onto the surface held, its
-//!   anchor stays (`World::anchor_arrival`), its focus thaws, and the player comes down on the
-//!   cell they went up from. A dungeon's location square still leads into its level, by its
+//!   they did not walk onto it; in a settlement's always in its centre, and before the mouth of a
+//!   branch's entrance, straight back down too ([`World::own_landing`]). Straight back down onto
+//!   the surface held, its anchor stays (`World::anchor_arrival`), its focus thaws, and the player
+//!   comes down on the cell they went up from. A dungeon's location square still leads into its level, by its
 //!   stairs; a hand-made level placed on the surface (`data/world.toml`), and a castle's gate floor,
 //!   is its square, so `>` on its map cell comes down there, and its floors' way up comes out on
 //!   its stairs there ([`World::placed_in_world`]).
@@ -149,23 +149,28 @@ impl World {
         deep && map.is_some_and(|m| m.id == to) && self.make_surface()
     }
 
-    /// The centre of the settlement on the map's cell `at`, where `>` comes down: a hand-made
-    /// level's player start, else its generated square's (a steading's yard). `None` on any other
-    /// cell.
-    pub(super) fn settlement_centre(&self, at: Pos) -> Option<Pos> {
+    /// The square of the map's cell `at`'s own place to come down by `>`: a settlement's centre, a
+    /// hand-made level's player start, else its generated square's (a steading's yard); before the
+    /// mouth of a branch's entrance, its floor's. `None` on any other cell.
+    pub(super) fn own_landing(&self, at: Pos) -> Option<Pos> {
         let (content, campaign) = (&self.content, self.state.campaign.as_str());
         let map = content.overworld_of(campaign)?;
-        if !content.terrain(*map.terrain.get(at)?).settlement {
+        let c = Chunk::new(at.x, at.y);
+        let holds = content.placed_at(campaign, c);
+        let entrance = match holds {
+            Some(Placed::Floor(id)) => content.branch_level(id)?.0.entrance,
+            _ => false,
+        };
+        if !entrance && !content.terrain(*map.terrain.get(at)?).settlement {
             return None;
         }
-        let c = Chunk::new(at.x, at.y);
-        if let Some(Placed::Level(id, level)) = content.placed_at(campaign, c) {
+        if let Some(Placed::Level(id, level)) = holds {
             let lies = content.world_of(campaign)?.place(id)?;
             return Some(lies.cell(level.player_start?));
         }
         let of = (campaign, self.state.seed);
         let square = (self.lay.as_ref()?.terrain(content, of, &local_area_id(at))).ok()?;
-        Some(shifted(square.template().player_start?, c.origin()))
+        Some(shifted(square.start()?, c.origin()))
     }
 
     /// `>` on the map's cell `at` onto the walk, saying `what` (module docs), at `centre` if it is

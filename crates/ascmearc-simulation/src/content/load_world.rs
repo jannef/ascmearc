@@ -564,7 +564,7 @@ impl Content {
     /// the branch's), and each floor's named vaults within the plot side by side.
     fn check_castle(&self, def: &DungeonDef) -> Result<(), String> {
         let mut size = None;
-        for depth in 1..=def.depth {
+        for depth in def.depths() {
             let Some(plan) = def.plan(depth) else {
                 continue;
             };
@@ -600,7 +600,7 @@ impl Content {
     /// Checks the vaults branch `def`'s levels name (dungeon vaults, shared or of its campaign)
     /// and marks them [`Vault::pinned`](super::Vault::pinned).
     pub(super) fn pin_vaults(&mut self, def: &DungeonDef) -> Result<(), String> {
-        for depth in 1..=def.depth {
+        for depth in def.depths() {
             for name in def.vaults(depth) {
                 // A `Ref` read the name (`dungeon.rs`).
                 let Some(vault) = self.vaults.named_mut(name) else {

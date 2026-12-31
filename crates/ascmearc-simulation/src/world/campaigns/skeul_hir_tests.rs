@@ -6,7 +6,7 @@
 
 use crate::content::StairsLink;
 use crate::test_support::{
-    ask, leads_to, level_of, placed_cell, quests_done, quiet, refused, run as act, stage,
+    alone, ask, leads_to, level_of, placed_cell, quests_done, quiet, refused, run as act, stage,
     stairs_of, stand_and_look, texts,
 };
 use crate::world::*;
@@ -135,6 +135,7 @@ fn the_portal_leads_there_and_back_with_friend_and_foe() {
     w.travel(FLOOR, None).expect("Lytelscræf 2");
     let near = way(&w, FLOOR, STAIR).expect("the near end").pos;
     stand_and_look(&mut w, near);
+    alone(&mut w);
     act(&mut w, "ally:wolf");
     let level = level_of(&w, FLOOR);
     let kobold = (Dir::ALL.map(|d| near.step(d)).into_iter())

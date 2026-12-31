@@ -76,6 +76,7 @@ fn an_entrance_stands_over_the_stair_below_it() {
             if world
                 .surface(c)
                 .is_some_and(|s| matches!(s, SurfaceChunk::Level(_)))
+                || world.places().at(c, 0).is_some()
             {
                 continue;
             }
@@ -125,7 +126,7 @@ fn a_place_lies_whole_in_the_rock_or_the_air_of_its_chunk() {
         let t = CONTENT.terrain(*t);
         t.walkable || t.transparent
     };
-    let floors = (CONTENT.dungeons()).flat_map(|d| (1..=d.depth).map(|n| d.level_id(n)));
+    let floors = (CONTENT.dungeons()).flat_map(|d| d.depths().map(|n| d.level_id(n)));
     let levels = CONTENT.levels().map(|l| l.id.clone());
     let (mut turned, mut tunnels, mut storeys) = (0, 0, 0);
     for id in floors.chain(levels) {

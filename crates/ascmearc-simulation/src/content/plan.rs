@@ -131,7 +131,7 @@ impl Places {
             .filter(|d| d.endless.is_none() && d.portal.is_none())
             .collect();
         let entrance = |def: &DungeonDef| {
-            (locations.iter()).find_map(|(c, to)| (*to == def.level_id(1)).then_some(*c))
+            (locations.iter()).find_map(|(c, to)| (*to == def.first_id()).then_some(*c))
         };
         // Each place may be what another counts from.
         loop {
@@ -142,7 +142,7 @@ impl Places {
                     (None, bottom) => bottom.as_ref(),
                 };
                 let from = || Some(plan.get(from?)?.chunk());
-                if plan.get(&def.level_id(1)).is_none()
+                if plan.get(&def.first_id()).is_none()
                     && let Some(base) = entrance(def).or_else(from)
                 {
                     plan.lay_branch(content, map, (def, base))?;
@@ -190,7 +190,7 @@ impl Places {
         map: (i32, i32),
         (def, base): (&DungeonDef, Chunk),
     ) -> Result<(), String> {
-        for depth in 1..=def.depth {
+        for depth in def.depths() {
             let Some(floor) = def.plan(depth) else {
                 continue;
             };
@@ -289,7 +289,7 @@ impl Places {
         }
         let mut shafts = BTreeSet::new();
         for def in branches {
-            let first = def.level_id(1);
+            let first = def.first_id();
             let Some(place) = self.get(&first) else {
                 continue;
             };
@@ -308,7 +308,10 @@ impl Places {
                 Some(tower) => Some(tower.top.clone()),
                 None => def.down_to(&above.0, def.depth),
             };
-            for id in (2..=def.depth).map(|d| def.level_id(d)).chain(on) {
+            for id in (def.first() + 1..=def.depth)
+                .map(|d| def.level_id(d))
+                .chain(on)
+            {
                 let Some(place) = self.get(&id).copied() else {
                     continue;
                 };

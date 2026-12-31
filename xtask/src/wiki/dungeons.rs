@@ -256,14 +256,19 @@ pub(super) fn dungeon_floors(content: &Content) -> String {
         if d.endless.is_some() {
             continue;
         }
-        for depth in 1..=d.depth {
+        for depth in d.depths() {
             let Some(plan) = d.plan(depth) else { continue };
             let Some(rule) = plan.danger else { continue };
             any = true;
-            let danger = rule.at(depth, 1);
+            // An entrance's is read as its first floor's.
+            let danger = rule.at(depth.max(1), 1);
             let generator = plan.generator.kind().name();
             // A climbing castle's top floor is its open roof.
-            let roof = if d.is_roof(depth) { " (roof)" } else { "" };
+            let roof = match depth {
+                0 => " (the entrance)",
+                _ if d.is_roof(depth) => " (roof)",
+                _ => "",
+            };
             let mut kinds: Vec<_> = (s.population.iter())
                 .map(|&c| {
                     let def = content.creature(c);
