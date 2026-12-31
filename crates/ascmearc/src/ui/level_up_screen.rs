@@ -1,7 +1,7 @@
 //! The level-up screen: it opens by itself at the end of the turn in which a level came
 //! (`screens::on_level_up`; the death screen wins) and walks that level's choices, one step at a
 //! time, skipping steps with nothing to choose: the **skill rolls** (the Skills screen's
-//! rows, [`super::skill_rows`], but a spell at the top value, each with its value and its meter),
+//! rows, [`super::skill_rows`], but one at the cap, each with its value and its meter),
 //! then a **free pick** of the level's free talent (a dwarf's Sworn foe,
 //! `PerceptionView::free_talents`), then the level's
 //! **talent** (the talents that may be taken now, grouped by tree). Each step is the one paged list
@@ -26,11 +26,12 @@ use super::paged_list::{PagedList, Pressed};
 use super::screens::ScreenAction;
 use super::skill_rows::skill_rows;
 use super::skills_screen::meter;
-use super::text::{label, level_up_screen as T, ui, ui_with, word};
+use super::text::{label, level_up_screen as T, ui, ui_msg_in, ui_with, word};
 use super::{ACCENT, TEXT, TEXT_DIM};
 use crate::render::console::Console;
 use ascmearc_simulation::Action;
 use ascmearc_simulation::lang::Arg;
+use ascmearc_simulation::msg::character::ROLLS_PASSED_OVER;
 use ascmearc_simulation::perception::PerceptionView;
 use ascmearc_simulation::world::{Affinity, RollCount, SkillRoll};
 
@@ -153,6 +154,8 @@ impl LevelUpScreen {
         };
         if screen.step == Step::Rolls {
             screen.sources = roll_sources(view.roll_count());
+        } else if view.roll_count().total() > 0 && !view.can_use_rolls() {
+            screen.notice = Some(ui_msg_in(content, ROLLS_PASSED_OVER.into()));
         }
         let book = content.talents();
         screen.entries = match screen.step {
@@ -508,6 +511,32 @@ mod tests {
             !drawn.contains("Fast healer"),
             "not met, so not listed: {drawn}"
         );
+    }
+
+    /// With all the player has at the cap the level's rolls are passed over: the talent step says
+    /// so.
+    #[test]
+    fn rolls_nothing_can_take_are_passed_over_in_words() {
+        let content = crate::test_support::CONTENT.clone();
+        let world = World::new(content.clone(), "showcase", None).expect("world");
+        let mut state = serde_json::to_value(world.state()).expect("the state");
+        let player = world.player_id().0.to_string();
+        let me = &mut state["actors"][player.as_str()];
+        let skills = me["inputs"]["skills"].as_object_mut().expect("skills");
+        for skill in skills.values_mut() {
+            skill["value"] = content.skill_rolls().most.into();
+        }
+        me["weapon_skills"] = serde_json::json!([]);
+        me["spells"] = serde_json::json!({});
+        let state = serde_json::from_value(state).expect("the state");
+        let mut world = World::from_state(content, state).expect("loads");
+        for action in parse_actions("xp:691").expect("actions") {
+            world.apply(&action);
+        }
+        let screen = LevelUpScreen::new(&world.perception());
+        assert_eq!(screen.step, Step::Talent);
+        let drawn = text(&screen);
+        assert!(drawn.contains("the skill rolls pass unused"), "{drawn}");
     }
 
     #[test]

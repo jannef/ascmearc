@@ -488,7 +488,7 @@ impl Actor {
             .filter(|&&(id, _)| id == skill)
             .map(|&(_, v)| v)
             .sum();
-        (base + more).clamp(0, i32::from(crate::skills::MAX_VALUE)) as u16
+        content.skill_rolls().held(base + more).into()
     }
 
     /// What its skills give of `effect`, as [`Actor::skill_effect`], each read at how far its
@@ -1014,7 +1014,7 @@ impl Actor {
         let def = table.skill(id);
         let talents = self.talent_mods(content);
         let (extra, by) = talents.offence.weapon_benefit(&def.id, def.role, value);
-        let base = table.benefit(id, TalentMods::raised(value, by));
+        let base = table.benefit(id, TalentMods::raised(value, by, content.skill_rolls()));
         let bash = if base.bash > 0 { extra.bash } else { 0 };
         let mut benefit = base.plus(Benefit { bash, ..extra });
         // Tempered (a Metal-born's pick): the weapon skill it knows best threatens lower.

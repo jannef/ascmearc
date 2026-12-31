@@ -28,7 +28,7 @@ ears = -3
 weight = 80000
 stats = { strength = 29, dexterity = 23, toughness = 33, intelligence = 35, willpower = 38, presence = 35 }
 base_hp = 65
-skills = { concentration = 166, spellcraft = 171 }
+skills = { concentration = 100, spellcraft = 100 }
 natural = { defence = 4, protection = 5, name = "hide" }
 resist = { piercing = 50 }
 on_eat = { message = "It tastes of lies.", vomit = 70, harm = "1d4" }

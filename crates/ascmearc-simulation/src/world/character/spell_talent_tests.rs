@@ -83,10 +83,10 @@ fn arcane_training_reads_decipher_script_ten_points_deeper_for_the_trained_only(
         .find(|b| b.effect == Effect::Study)
         .expect("the study benefit")
         .clone();
-    for raw in [50, 90, 140] {
+    for raw in [50, 90] {
         let me = w.player_mut();
         let by = raw - i32::from(me.edit(&content).skills.value(decipher).unwrap_or(0));
-        me.edit(&content).skills.add(decipher, by);
+        me.edit(&content).add_skill(decipher, by);
         // The curve reads 10 points more.
         let deeper = u16::try_from(raw + 10).expect("a value");
         assert_eq!(study(&w), curve.at(deeper), "Decipher script {raw} + 10");

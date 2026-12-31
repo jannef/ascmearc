@@ -65,7 +65,7 @@ use crate::content::{ClassDef, Content, CreatureId, RaceDef, ScenarioDef, Sign, 
 use crate::kit::{self, Pack};
 use crate::lang::Arg;
 use crate::rng::Rng;
-use crate::skills::{self, SkillId, Skills};
+use crate::skills::{self, RollRules, SkillId, Skills};
 use crate::stats::{self, AVERAGE, PerStat, Stat, Stats, adjusted};
 use crate::time::{DAYS_PER_MONTH, GameTime, MONTHS_PER_YEAR};
 use crate::weapon_skills::{self, WeaponSkills};
@@ -436,16 +436,23 @@ impl CharacterSpec {
         }
         let nudge = horoscope.alignment(&sign);
         let potential = stats::roll(&race.potential, &mut rng);
-        let mut skills = starting_skills(race, class, &mut rng);
-        optional_skills(race, class, &mut skills, &mut stream("optional-skills"));
-        let trade = skill_choice(class, &mut skills, &mut stream("skill-choice"));
+        let rules = content.skill_rolls();
+        let mut skills = starting_skills(race, class, &mut rng, rules);
+        optional_skills(
+            race,
+            class,
+            &mut skills,
+            &mut stream("optional-skills"),
+            rules,
+        );
+        let trade = skill_choice(class, &mut skills, &mut stream("skill-choice"), rules);
         if let Some((school, dice)) = class.school(content, &self.race) {
-            skills.add(school, dice.roll(&mut stream("school")));
+            skills.add(school, dice.roll(&mut stream("school")), rules);
         }
         if let Some((animal, element)) = horoscope.parts(&sign) {
             let mut rng = stream("sign-skills");
-            skills::roll_grants(&animal.skills, &mut skills, &mut rng);
-            skills::roll_grants(&element.skills, &mut skills, &mut rng);
+            skills::roll_grants(&animal.skills, &mut skills, &mut rng, rules);
+            skills::roll_grants(&element.skills, &mut skills, &mut rng, rules);
         }
         let (weapon_skills, trained) = self.weapon_skills(content, seed);
         let character = Character {
@@ -507,12 +514,9 @@ impl CharacterSpec {
         weapon_skills::roll_values(&class.styles, &mut rng, &mut values);
         choose(&mut rng, &class.style_choice, &mut values);
         trained.extend(class.styles.iter().map(|&(id, _)| id));
-        let values = values.into_iter().map(|(id, value)| {
-            (
-                id,
-                value.clamp(0, i32::from(weapon_skills::MAX_VALUE)) as u16,
-            )
-        });
+        let values = values
+            .into_iter()
+            .map(|(id, value)| (id, content.skill_rolls().held(value).into()));
         let skills = WeaponSkills::from_values(values);
         (skills, trained)
     }
@@ -540,33 +544,44 @@ pub(crate) fn height(race: &RaceDef, seed: u64) -> u16 {
 
 /// Starting skills: the race's, then the class's, then the race's extra class skill on one of
 /// the class's skills picked uniformly (drawing nothing when there is none to pick from).
-fn starting_skills(race: &RaceDef, class: &ClassDef, rng: &mut Rng) -> Skills {
+fn starting_skills(race: &RaceDef, class: &ClassDef, rng: &mut Rng, rules: &RollRules) -> Skills {
     let mut out = Skills::default();
-    skills::roll_grants(&race.skills, &mut out, rng);
-    skills::roll_grants(&class.skills, &mut out, rng);
+    skills::roll_grants(&race.skills, &mut out, rng, rules);
+    skills::roll_grants(&class.skills, &mut out, rng, rules);
     if !race.class_skill.is_zero() && !class.skills.is_empty() {
         let (skill, _) = class.skills[rng.index(class.skills.len())];
-        out.add(skill, race.class_skill.roll(rng));
+        out.add(skill, race.class_skill.roll(rng), rules);
     }
     out
 }
 
 /// The class's and the race's optional skills, added to `skills`: each by its chance, then its
 /// dice, the class's first (so a race's never move a class's draws).
-fn optional_skills(race: &RaceDef, class: &ClassDef, skills: &mut Skills, rng: &mut Rng) {
+fn optional_skills(
+    race: &RaceDef,
+    class: &ClassDef,
+    skills: &mut Skills,
+    rng: &mut Rng,
+    rules: &RollRules,
+) {
     for o in class.optional_skills.iter().chain(&race.optional_skills) {
         if rng.chance(u32::from(o.chance)) {
-            skills.add(o.skill, o.dice.roll(rng));
+            skills.add(o.skill, o.dice.roll(rng), rules);
         }
     }
 }
 
 /// The class's one skill picked at random (`skill_choice`, the commoner's profession), added to
 /// `skills`: the pick, returned, then its dice; nothing drawn for a class without one.
-fn skill_choice(class: &ClassDef, skills: &mut Skills, rng: &mut Rng) -> Option<SkillId> {
+fn skill_choice(
+    class: &ClassDef,
+    skills: &mut Skills,
+    rng: &mut Rng,
+    rules: &RollRules,
+) -> Option<SkillId> {
     let choice = class.skill_choice.as_ref()?;
     let skill = choice.skills[rng.index(choice.skills.len())];
-    skills.add(skill, choice.dice.roll(rng));
+    skills.add(skill, choice.dice.roll(rng), rules);
     Some(skill)
 }
 
@@ -1044,8 +1059,9 @@ mod tests {
         let (mut race, mut class) = unskilled();
         race.skills = vec![(heal, dice("1d6+10")), (stealth, Dice::fixed(5))];
         class.skills = vec![(heal, dice("1d6")), (mining, Dice::fixed(20))];
+        let rules = RollRules::default();
         let grants = [(6, 2), (6, 4)];
-        let plain = starting_skills(&race, &class, &mut drawing("skills", &grants));
+        let plain = starting_skills(&race, &class, &mut drawing("skills", &grants), &rules);
         let mut values = vec![(heal, 18), (mining, 20), (stealth, 5)];
         values.sort();
         assert_eq!(listed(&plain), values);
@@ -1053,13 +1069,13 @@ mod tests {
         for (pick, (skill, _)) in class.skills.iter().enumerate() {
             let [first, second] = grants;
             let draws = [first, second, (2, pick as u32), (4, 3)];
-            let with = starting_skills(&race, &class, &mut drawing("skills", &draws));
+            let with = starting_skills(&race, &class, &mut drawing("skills", &draws), &rules);
             let more = (values.iter()).map(|&(id, v)| (id, v + 4 * u8::from(id == *skill)));
             assert_eq!(listed(&with), more.collect::<Vec<_>>(), "draw {pick}");
         }
         class.skills.clear();
         let mut rng = drawing("skills", &grants);
-        let alone = starting_skills(&race, &class, &mut rng);
+        let alone = starting_skills(&race, &class, &mut rng, &rules);
         assert_eq!(listed(&alone).len(), 2, "no class skill to add to");
     }
 
@@ -1217,7 +1233,13 @@ mod tests {
             (&[(100, 30), (100, 40)], (None, None)),
         ] {
             let mut skills = Skills::default();
-            optional_skills(&race, &class, &mut skills, &mut drawing("optional", draws));
+            optional_skills(
+                &race,
+                &class,
+                &mut skills,
+                &mut drawing("optional", draws),
+                &RollRules::default(),
+            );
             assert_eq!(
                 (skills.value(heal), skills.value(mining)),
                 came,
@@ -1248,7 +1270,12 @@ mod tests {
         for (pick, id) in choice.skills.clone().into_iter().enumerate() {
             let mut skills = Skills::default();
             let draws = [(3, pick as u32), (6, 1)];
-            skill_choice(&class, &mut skills, &mut drawing("choice", &draws));
+            skill_choice(
+                &class,
+                &mut skills,
+                &mut drawing("choice", &draws),
+                &RollRules::default(),
+            );
             assert_eq!(listed(&skills), [(id, 2)]);
         }
     }

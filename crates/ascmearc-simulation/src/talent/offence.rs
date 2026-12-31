@@ -59,7 +59,7 @@ pub enum OffenceEffect {
     /// ([`crate::content::Benefit`]): the weapon skill or style `skill` names, else the chosen
     /// one's (no `role`; the talent takes a choice), else every skill of `role`'s. `value`: its
     /// benefits read that much value higher (a skill held, never past
-    /// [`crate::skills::MAX_VALUE`]); `bash` only where a free bash is had already.
+    /// the cap); `bash` only where a free bash is had already.
     Weapon {
         #[serde(default)]
         role: Option<Role>,

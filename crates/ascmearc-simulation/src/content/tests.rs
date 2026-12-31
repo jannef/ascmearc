@@ -477,6 +477,63 @@ fn a_scenario_is_refused_for_what_its_character_names() {
     )]);
 }
 
+/// Nobody starts above the cap of skills, and no corpse teaches past it.
+#[test]
+fn a_skill_above_the_cap_is_refused() {
+    let most = builtin().skill_rolls().most;
+    let past = u16::from(most) + 1;
+    let (lich, matron) = (
+        "data/creatures/lich.toml",
+        "data/creatures/drow_matron.toml",
+    );
+    let trained = |id: &str| format!("skills = {{ {id} = {past}, ");
+    let weapon = format!("weapon_skills = {{ long_blades = {past}, ");
+    let class = (builtin().classes().iter())
+        .find(|c| c.id == "wizard")
+        .map(|c| c.file.clone())
+        .expect("the wizard");
+    let above =
+        |id: &str| format!("`{id}` starts at {past}, above the most a skill reaches, {most}");
+    refused(&[
+        (
+            lich,
+            "skills = { concentration = 100, ",
+            &trained("concentration"),
+            &above("concentration"),
+        ),
+        (
+            &class,
+            "skills = { concentration = \"2d6+10\", ",
+            &trained("concentration"),
+            &above("concentration"),
+        ),
+        (
+            "races",
+            "skills = { listen = \"1d6+4\", ",
+            &trained("listen"),
+            &above("listen"),
+        ),
+        (
+            "races",
+            "weapon_skills = { long_blades = 10, ",
+            &weapon,
+            &above("long_blades"),
+        ),
+        (
+            matron,
+            "up_to = 100",
+            &format!("up_to = {past}"),
+            "`up_to` is above the most a skill",
+        ),
+        (
+            "skills",
+            "\nmost = 100",
+            "\nmost = 0",
+            "`most` must be at least 1",
+        ),
+    ]);
+}
+
 #[test]
 fn levels_place_lights_and_set_ambient_light() {
     let level = read_level(

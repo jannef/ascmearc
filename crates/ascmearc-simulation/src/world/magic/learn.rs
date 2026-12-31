@@ -5,7 +5,7 @@
 //! learned from grimoires ([`Actor::spells`], saved). A grimoire ([`crate::content::grimoire`])
 //! teaches the spell of its scroll, and is known on sight (no label):
 //!
-//! - **Refusals** (no time): a spell known at the skills' [`MAX_VALUE`] ("You know all there
+//! - **Refusals** (no time): a spell known at the skills' cap ("You know all there
 //!   is of Frost."),
 //!   no mana at all ("You have no gift for magic."), no training in Decipher script
 //!   ([`UNTRAINED`]), and whatever a status blocks (Raging blocks `study`).
@@ -34,7 +34,7 @@
 //!   up by [`StudyRules::crumble`] percent, one draw; else it may be read again at once (no
 //!   limit but the time). A refusal or an interrupted study keeps it.
 //! - **Deepening** (`spell_value.rs`): the grimoire of a spell already known, below
-//!   [`MAX_VALUE`], is read again. The same reading, longer and harder by the value held
+//!   the cap, is read again. The same reading, longer and harder by the value held
 //!   ([`StudyRules::deepening`]: one more reading of the book and `per_rank` harder for each 10
 //!   points, level from value 90), and the same check. Made: "The words settle deeper.", the
 //!   spell gains the study rules' `marks` ([`World::mark_spell`]) and at once one free roll
@@ -63,7 +63,7 @@ use crate::geom::Dir;
 use crate::lang::{Arg, MessageId, Msg, Phrase};
 use crate::msg;
 use crate::rng::draw;
-use crate::skills::{Effect, MAX_VALUE, Trained, Use};
+use crate::skills::{Effect, Trained, Use};
 use crate::stats::Stat;
 use crate::world::{Actor, Cause, Ended, SkillRef, Spent, World};
 use std::cell::Cell;
@@ -122,10 +122,10 @@ impl Actor {
     }
 
     /// How it knows `spell`, if a reading of its grimoire would deepen it: known below
-    /// [`MAX_VALUE`]; `None` for one not known (a reading would teach it) or at the top
+    /// the cap; `None` for one not known (a reading would teach it) or at the top
     /// (nothing to read for).
     fn deepenable(&self, content: &Content, spell: SpellId) -> Option<Trained> {
-        (self.spell_value(content, spell)).filter(|t| u16::from(t.value) < MAX_VALUE)
+        (self.spell_value(content, spell)).filter(|t| t.value < content.skill_rolls().most)
     }
 
     /// The spells it knows that the content has, in menu order (by difficulty, then path
@@ -145,7 +145,7 @@ impl Actor {
 
 /// How `actor` would study `spell` (module docs): to learn it, or, knowing
 /// it, to deepen it; `None` when it cannot learn from a grimoire ([`Actor::can_study`]), knows
-/// the spell at [`MAX_VALUE`], or without the study rules or the spell's file.
+/// the spell at the cap, or without the study rules or the spell's file.
 pub fn study_odds(actor: &Actor, content: &Content, spell: SpellId) -> Option<Odds> {
     let (study, def) = (content.study_rules(), content.spell_of(spell)?);
     if !actor.can_study(content) {

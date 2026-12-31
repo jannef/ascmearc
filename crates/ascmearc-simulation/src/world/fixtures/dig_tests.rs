@@ -552,7 +552,7 @@ fn a_fireball_trap_blasts_the_softer_walls_open() {
 #[test]
 fn a_miner_digs_faster_and_each_wall_dug_through_marks_mining() {
     // The stone wall (hardness 600) at Strength 10 with the pick-axe: 60 turns at Mining 0, 48 at
-    // Mining 100 (+25 %), 43 at 200 (+40 %). Untrained, no digging at all.
+    // Mining 100 (+25 %). Untrained, no digging at all.
     let stone = |mining: Option<u16>| {
         let mut w = cellar(10);
         let id = w.content().skill_id("mining").expect("Mining");
@@ -561,7 +561,7 @@ fn a_miner_digs_faster_and_each_wall_dug_through_marks_mining() {
             .collect();
         w.edit_player().skills = skills;
         if let Some(value) = mining {
-            w.edit_player().skills.add(id, value.into());
+            w.edit_player().add_skill(id, value.into());
         }
         run(&mut w, "move:E*3");
         let took = dig(&mut w, "N");
@@ -573,11 +573,10 @@ fn a_miner_digs_faster_and_each_wall_dug_through_marks_mining() {
     assert_eq!(stone(None), (0, None));
     assert_eq!(stone(Some(0)), (60 * 6, Some(3)));
     assert_eq!(stone(Some(100)), (48 * 6, Some(3)));
-    assert_eq!(stone(Some(200)), (43 * 6, Some(3)));
     // A wall a blast breaks is no dig: no mark.
     let mut w = cellar(10);
     let id = w.content().skill_id("mining").expect("Mining");
-    w.edit_player().skills.add(id, 10);
+    w.edit_player().add_skill(id, 10);
     let had = w.state.player().skills.get(id).map(|t| t.marks);
     let mut events = Vec::new();
     w.blast(Pos::new(3, 1), 1, 1000, &mut events);

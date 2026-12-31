@@ -27,7 +27,7 @@ One gem of a stack is cut; the rest stay as they were.
 
 When the time is up you make one check: 2d12, plus your
 [Dexterity](stats.md#stat-dexterity) [modifier](stats.md#modifiers), the
-craft points Jewelcraft gives (+8 at 100, +12 at 200), and your
+craft points Jewelcraft gives (+8 at 100), and your
 [talents](talents.md) for Dexterity checks. The difficulty is 12 plus the gem's
 work: a ruby is harder to cut than a smokestone. In
 [Gimmwīc](ascmearc.md#gimmwīc), once the [crystal guardian](quests.md#lures) stands bound there,

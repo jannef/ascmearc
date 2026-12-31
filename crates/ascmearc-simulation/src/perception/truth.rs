@@ -1312,31 +1312,43 @@ impl<'a> PerceptionView<'a> {
     }
 
     /// What a level-up roll on trained skill `skill` would be: the dice and what set them (the
-    /// level-up screen shows them); `None` for a skill the player is not trained in.
+    /// level-up screen shows them); `None` for a skill the player is not trained in, or one at
+    /// the cap.
     pub fn skill_roll(&self, skill: SkillId) -> Option<SkillRoll> {
-        let trained = self.player.skills.get(skill)?;
-        Some(self.roll_on(world::SkillRef::Skill(skill), trained))
+        self.roll_on(
+            world::SkillRef::Skill(skill),
+            self.player.skills.get(skill)?,
+        )
     }
 
-    /// What a level-up roll on `skill`, trained as `trained`, would be.
-    fn roll_on(&self, skill: world::SkillRef, trained: Trained) -> SkillRoll {
+    /// Whether anything the player has could take a level-up roll ([`world::Actor::raisable`]).
+    pub fn can_use_rolls(&self) -> bool {
+        self.player.raisable(self.content).next().is_some()
+    }
+
+    /// What a level-up roll on `skill`, trained as `trained`, would be; `None` at the cap.
+    fn roll_on(&self, skill: world::SkillRef, trained: Trained) -> Option<SkillRoll> {
+        if trained.value >= self.content.skill_rolls().most {
+            return None;
+        }
         let mods = self.player.talent_mods(self.content);
         let affinity = world::affinity(self.content, (self.player, self.character), mods, skill);
-        world::skill_roll(self.content, affinity, trained)
+        Some(world::skill_roll(self.content, affinity, trained))
     }
 
     /// What a level-up roll on held weapon skill or style `skill` would be, as
     /// [`Self::skill_roll`] says a regular skill's; `None` for one the player does not hold.
     pub fn weapon_skill_roll(&self, skill: WeaponSkillId) -> Option<SkillRoll> {
         let own = &self.player.weapon_skills;
-        (own.holds(skill)).then(|| self.roll_on(world::SkillRef::Weapon(skill), own.get(skill)))
+        (own.holds(skill))
+            .then(|| self.roll_on(world::SkillRef::Weapon(skill), own.get(skill)))
+            .flatten()
     }
 
     /// What a level-up roll on the player's spell `spell` would be, as
     /// [`Self::skill_roll`] says a skill's; `None` for a spell they do not know.
     pub fn spell_roll(&self, spell: crate::content::SpellId) -> Option<SkillRoll> {
-        let trained = self.own_spell(spell)?;
-        Some(self.roll_on(world::SkillRef::Spell(spell), trained))
+        self.roll_on(world::SkillRef::Spell(spell), self.own_spell(spell)?)
     }
 
     /// Whether the player's own bursts spare them (Scroll savant), so a

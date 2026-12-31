@@ -200,7 +200,7 @@ fn the_try_is_dexterity_and_disable_device_against_the_traps_difficulty() {
     assert_eq!(w.disarm_modifier(), dexterity + start);
     let id = disable_device(&w);
     let value = i32::from(w.state.player().skills.value(id).expect("trained"));
-    w.edit_player().skills.add(id, 100 - value);
+    w.edit_player().add_skill(id, 100 - value);
     assert_eq!(w.disarm_modifier(), dexterity + 8);
     let skill = w.state.player().skill_effect(&content, Effect::Disarm);
     assert_eq!(skill, 8);

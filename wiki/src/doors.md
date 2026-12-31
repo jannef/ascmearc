@@ -138,7 +138,7 @@ and the door stays wedged until it is opened or broken.
   Its chance to break the door is reckoned as yours is: its [Strength](stats.md#stat-strength),
   and more with the talents, the skill and the boots that make a kick mightier, against the door's
   sturdiness plus the wedge's points. Woodcraft makes the wedge hold better: +8 at Woodcraft 100,
-  +12 at 200, nothing at 0. Your own kicks are rolled against the same.
+  nothing at 0. Your own kicks are rolled against the same.
 - **You open it as usual**: `You pull the wedge free and open the door.` The wedge is not an item.
 - A wedge that is refused takes no time and says why: you lack Woodcraft, there is no closed door
   that way, or the door is already wedged.

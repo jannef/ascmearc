@@ -77,6 +77,15 @@ pub(super) fn the_trait(content: &Content, id: &str) -> TraitId {
         .unwrap_or_else(|| panic!("the wiki names a trait `{id}` no file declares"))
 }
 
+/// `values` a table of what a skill's value gives shows: those below the most a skill reaches,
+/// then that ([`ascmearc_simulation::skills::RollRules::most`]).
+pub(super) fn up_to_cap(content: &Content, values: &[u16]) -> Vec<u16> {
+    let most = u16::from(content.skill_rolls().most);
+    (values.iter().copied().filter(|&v| v < most))
+        .chain([most])
+        .collect()
+}
+
 pub(super) fn yes(b: bool) -> &'static str {
     if b { "yes" } else { "no" }
 }

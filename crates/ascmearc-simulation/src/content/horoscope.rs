@@ -455,6 +455,8 @@ fn sign_parts<const ELEMENT: bool>(
     let part = |spec: SignSpec| {
         let affinity = Affinities::resolve(&spec.affinity, content)
             .map_err(|m| format!("`{}`: {m}", spec.id))?;
+        let skills = (content.skill_grants(spec.skills.0))
+            .map_err(|m| format!("`{}`: skills: {m}", spec.id))?;
         Ok(SignPart {
             id: spec.id,
             name: spec.name,
@@ -462,7 +464,7 @@ fn sign_parts<const ELEMENT: bool>(
             stats: adjustments(&spec.stats),
             grants: spec.grants,
             affinity,
-            skills: crate::skills::grants(spec.skills.0),
+            skills,
             alignment: spec.alignment,
             kit_spec: spec.kit,
             kit: Kit::default(),

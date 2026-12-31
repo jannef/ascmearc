@@ -144,7 +144,7 @@ fn grave_goods_gives_a_trained_healer_a_hundred_marks() {
     let mut w = quiet("ceaptun");
     let heal = CONTENT.skill_id("heal").expect("heal");
     plain_marks(&mut w);
-    w.edit_player().skills.add(heal, 30);
+    w.edit_player().add_skill(heal, 30);
     w.edit_player().skills.mark(heal);
     hand_in_the_chalice(&mut w);
     // The hundred marks gather for Heal's next level-up roll; nothing rolls by itself.

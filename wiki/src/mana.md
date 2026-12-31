@@ -43,7 +43,7 @@ character level you have, when you take it and again as each later
 level comes (see [Talents](talents.md)).
 
 The skill *[Concentration](skills.md#skill-concentration)*, once you are trained in it, deepens
-your pool a little: +1 mana at 25, +5 at 100, +8 at 200. It never adds more than a fifth of what
+your pool a little: +1 mana at 25 and +5 at 100. It never adds more than a fifth of what
 your pool would be without it, so a pool under 5 gains nothing. Untrained, it gives nothing, even
 when an item raises it (see [Skills](skills.md) for the table by value).
 
@@ -81,8 +81,8 @@ When several things change the pace at once:
 - These speed it up on top of all that, their percents added together:
   - [magic items](magic-items.md) that speed it ("mana comes back 50% faster");
   - the talent *[Clear mind](talents-mind.md#talent-clear-mind)*, 25 % faster;
-  - trained *[Concentration](skills.md#skill-concentration)*: 5 % faster at 20, 40 % at 100, 60 %
-    at 200 (see [Skills](skills.md)).
+  - trained *[Concentration](skills.md#skill-concentration)*: 5 % faster at 20 and 40 % at 100
+    (see [Skills](skills.md)).
 - The talent *[Meditation](talents-mind.md#talent-meditation)* makes resting bring mana back half again
   as fast (resting's pace times 1.5).
 

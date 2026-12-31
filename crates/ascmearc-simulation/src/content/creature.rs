@@ -26,7 +26,7 @@ use crate::color::Rgb;
 use crate::combat::{Attack, DEFAULT_CRIT, DEFAULT_THREAT};
 use crate::damage::Kinds;
 use crate::dice::Dice;
-use crate::skills::{Effect, Skills};
+use crate::skills::{Effect, Skills, Trained};
 use crate::stats::{Stat, Stats};
 use crate::weapon_skills::WeaponSkills;
 use serde::{Deserialize, Serialize};
@@ -264,7 +264,7 @@ pub(super) struct CreatureSpec {
     pub first_sight: Option<String>,
     /// Its trained skills by skill id, with their values; the rest untrained.
     #[serde(default)]
-    pub skills: BTreeMap<Ref<SkillDef>, u16>,
+    pub skills: BTreeMap<Ref<SkillDef>, u8>,
     /// The chance in percent that it drops a magic or rare item where it dies; default 0.
     #[serde(default)]
     pub loot: u8,
@@ -439,7 +439,8 @@ pub struct OnEat {
 pub struct SkillGift {
     /// The points it gives, 1 to `up_to`.
     pub gives: u16,
-    /// The value it raises a skill to at most, up to [`crate::skills::MAX_VALUE`].
+    /// The value it raises a skill to at most, up to the cap
+    /// ([`crate::skills::RollRules::most`]).
     pub up_to: u16,
 }
 
@@ -706,10 +707,9 @@ impl CreatureSpec {
     pub(super) fn resolve(self, r: Resolved) -> CreatureDef {
         let undead = r.traits.has(super::Trait::Undead);
         let grade_words = crate::grade::words(self.grade_words.clone(), undead);
-        let mut skills = Skills::default();
-        for (skill, &value) in &self.skills {
-            skills.add(skill.id(), i32::from(value));
-        }
+        let skills = (self.skills.iter())
+            .map(|(skill, &value)| (skill.id(), Trained::at(value)))
+            .collect();
         CreatureDef {
             // The loader fills it from the plural dictionary when content gives none.
             plural: self.plural.unwrap_or_else(|| format!("{}s", self.name)),

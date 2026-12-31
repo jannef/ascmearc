@@ -53,8 +53,7 @@ fn knowledge_adds_only_above_the_creatures_level_a_little() {
         let mut me = w.state.player().clone();
         if let Some(margin) = margin {
             me.edit(&content)
-                .skills
-                .add(knowledge(), i32::from(at) + margin);
+                .add_skill(knowledge(), i32::from(at) + margin);
         }
         super::knowledge::resist_bonus(&BUILTIN, &me, at)
     };
@@ -72,7 +71,7 @@ fn knowledge_adds_only_above_the_creatures_level_a_little() {
         assert_eq!(bonus(&w, Some(margin)), expected, "{margin} above");
     }
     // A rank of 0 stands above no creature of level 1 or more.
-    w.edit_player().skills.add(knowledge(), 0);
+    w.edit_player().add_skill(knowledge(), 0);
     assert!(at >= 1);
     assert_eq!(
         super::knowledge::resist_bonus(&BUILTIN, w.state.player(), at),
@@ -87,7 +86,7 @@ fn drain_at_the_edge() -> (World, ActorId, Drain) {
     let drain = drain();
     let (mut w, creature) = world(1);
     let at = level(&w, creature);
-    w.edit_player().skills.add(knowledge(), i32::from(at) + 40);
+    w.edit_player().add_skill(knowledge(), i32::from(at) + 40);
     let bonus = super::knowledge::resist_bonus(&BUILTIN, w.state.player(), at);
     assert!(bonus > 0, "Knowledge adds above the level");
     // What the rules add besides: the check's own modifier (its stat's, its talents') and a
@@ -140,7 +139,7 @@ fn an_untrained_player_resisting_gets_nothing_and_draws_no_mark() {
 /// [`world`] with the player's Knowledge at 200.
 fn knowing() -> (World, ActorId) {
     let (mut w, creature) = world(1);
-    w.edit_player().skills.add(knowledge(), 200);
+    w.edit_player().add_skill(knowledge(), 200);
     (w, creature)
 }
 
@@ -211,7 +210,7 @@ fn resisting_marks_no_knowledge_on_a_training_draw_that_fails() {
 fn discovery_experience_marks_knowledge() {
     let (mut w, creature) = world(1);
     plain_marks(&mut w);
-    w.edit_player().skills.add(knowledge(), 10);
+    w.edit_player().add_skill(knowledge(), 10);
     let kind = w.state.actors[&creature].creature;
     let marks = |w: &World| {
         w.state
@@ -255,7 +254,7 @@ fn known_at(w: &World, at: Pos) -> Vec<(String, String)> {
 
 fn train_knowledge(w: &mut World, value: i32) {
     let id = w.content().skill_id("knowledge").expect("knowledge");
-    w.edit_player().skills.add(id, value);
+    w.edit_player().add_skill(id, value);
 }
 
 fn resist_bonus_against(w: &World, at: Pos) -> i32 {

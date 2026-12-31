@@ -192,7 +192,67 @@ fn a_roll_adds_what_the_dice_shown_roll() {
     assert_eq!(i32::from(least), dice.min());
     assert!(least < most);
     // No marks: 1, no dice, however high the value.
-    assert_eq!(gain_at(200, 0, true), (Dice::fixed(1), 1));
+    assert_eq!(gain_at(99, 0, true), (Dice::fixed(1), 1));
+}
+
+/// The cap (`[rolls] most`): a roll that would pass it stops there.
+#[test]
+fn a_roll_stops_at_the_cap() {
+    let most = BUILTIN.skill_rolls().most;
+    let (dice, gain) = gain_at(most - 2, 255, true);
+    assert!(dice.max() > 2, "{dice}");
+    assert_eq!(gain, 2);
+}
+
+/// What stands at the cap, a skill, a weapon skill, or a spell, is not offered at a level-up and
+/// takes no roll; with nothing below it the level's rolls are passed over, and said to be.
+#[test]
+fn what_stands_at_the_cap_takes_no_roll() {
+    let most = BUILTIN.skill_rolls().most;
+    let mut w = world("human,wizard");
+    let me = w.player_mut();
+    let spells: Vec<_> = me.spells_known(&BUILTIN).collect();
+    let weapons: Vec<_> = me.weapon_skills.trained().map(|(id, _)| id).collect();
+    for &id in &spells {
+        me.set_spell(id, Trained::at(most));
+    }
+    for &id in &weapons {
+        me.weapon_skills.raise(id, most);
+    }
+    let mut edit = w.edit_player();
+    edit.skills = (edit.skills.iter())
+        .map(|(id, _)| (id, Trained::at(most)))
+        .collect();
+    drop(edit);
+    set(&mut w, "spellcraft", most - 1, 0);
+    let view = w.perception();
+    assert_eq!(view.skill_roll(skill(&w, "concentration")), None);
+    assert_eq!(view.weapon_skill_roll(weapons[0]), None);
+    assert_eq!(view.spell_roll(spells[0]), None);
+    assert!(view.skill_roll(skill(&w, "spellcraft")).is_some());
+
+    reach(&mut w, 2);
+    let due = w.due().expect("rolls");
+    assert!(due.rolls > 1);
+    let weapon = &BUILTIN.weapon_skills().skill(weapons[0]).id;
+    for at_cap in ["concentration", weapon, &BUILTIN.spell(spells[0]).id] {
+        run(&mut w, &format!("advance:{at_cap}"));
+        assert_eq!(w.due(), Some(due));
+    }
+    // The last point there is to gain, and the rolls left with it.
+    run(&mut w, "advance:spellcraft");
+    assert_eq!(trained(&w, "spellcraft").map(|t| t.value), Some(most));
+    assert!(
+        last(&w).ends_with("the skill rolls pass unused."),
+        "{}",
+        last(&w)
+    );
+    assert_eq!(w.due(), None);
+    // The next level's are passed over as it comes, its talent still to choose.
+    reach(&mut w, 3);
+    let due = w.due().expect("a talent");
+    assert_eq!((due.rolls, due.talents), (0, 1));
+    assert!(!w.perception().can_use_rolls());
 }
 
 #[test]

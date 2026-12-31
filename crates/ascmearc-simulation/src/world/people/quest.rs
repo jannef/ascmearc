@@ -1183,8 +1183,7 @@ impl World {
                 let rolled = start.roll(rng);
                 self.player_mut()
                     .edit(content)
-                    .skills
-                    .add(taught.skill, rolled);
+                    .add_skill(taught.skill, rolled);
                 match taught.taught {
                     Some(_) => self.say(data_line::said(own(true))),
                     None => self.say(

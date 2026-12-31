@@ -173,14 +173,17 @@ impl World {
 
     /// Drops the choices nothing can be spent on: talent picks when no talent may be taken now
     /// (a run without talents, or every talent they qualify for held) and no skill roll is left
-    /// that might open one, and skill rolls when no skill is trained. Asked again after each pick,
+    /// that might open one, and skill rolls, with a word said, when no skill is trained or all the
+    /// player has stands at the cap. Asked again after each pick,
     /// so a pick that another pick unlocks is kept.
     pub(super) fn settle_due(&mut self) {
         let due = &self.state.progress.due;
         if due.is_empty() {
             return;
         }
-        let no_rolls = self.state.player().skills.is_empty();
+        let me = self.state.player();
+        let no_rolls = me.skills.is_empty() || me.raisable(&self.content).next().is_none();
+        let passed = no_rolls && due.iter().any(|d| d.rolls > 0);
         let rolls_left = !no_rolls && due.iter().any(|d| d.rolls > 0);
         let no_talents = due.iter().any(|d| d.talents > 0)
             && !rolls_left
@@ -206,6 +209,9 @@ impl World {
             }
         }
         self.state.progress.due.retain(|d| !d.is_spent());
+        if passed {
+            self.say(msg::character::ROLLS_PASSED_OVER);
+        }
     }
 
     /// Refuses `action` while a level's choices are due, unless it is one of them.

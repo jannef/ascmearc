@@ -421,7 +421,7 @@ fn athletics_adds_its_kick_effect_to_the_kickers_strength() {
     let content = w.content().clone();
     let athletics = content.skill_id("athletics").expect("athletics");
     let strength = w.kick_force(w.state.player);
-    w.edit_player().skills.add(athletics, 100);
+    w.edit_player().add_skill(athletics, 100);
     let effect = (w.state.player()).skill_effect(&content, crate::skills::Effect::Kick);
     assert!(effect > 0, "athletics 100 helps a kick");
     assert_eq!(
@@ -435,7 +435,7 @@ fn athletics_breaks_a_door_on_a_draw_strength_alone_would_not() {
     let mut w = hall("average");
     let athletics = w.content().skill_id("athletics").expect("athletics");
     let strength = u32::from(w.kick_force(w.state.player));
-    w.edit_player().skills.add(athletics, 100);
+    w.edit_player().add_skill(athletics, 100);
     rig_kick(&mut w, strength);
     w.apply(&Action::Kick(Dir::E));
     assert_eq!(terrain_at(&w, EAST), "floor");
@@ -446,7 +446,7 @@ fn athletics_breaks_a_door_on_a_draw_strength_alone_would_not() {
 fn athletics_marks_after_a_kick(scenario: &str) -> Option<u8> {
     let mut w = hall(scenario);
     let athletics = w.content().skill_id("athletics").expect("athletics");
-    w.edit_player().skills.add(athletics, 0);
+    w.edit_player().add_skill(athletics, 0);
     crate::test_support::rig_training(&mut w, |w| drop(w.apply(&Action::Kick(Dir::E))), |d| d == 0);
     w.apply(&Action::Kick(Dir::E));
     w.state.player().skills.get(athletics).map(|t| t.marks)
