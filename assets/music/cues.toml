@@ -20,6 +20,15 @@
 #   [[cue]]
 #     performer   the creature type's id
 #     piece       the piece's id
+#
+# Several who perform one piece together, a troupe, are named with the voices each sings and plays (their V: ids in
+# the piece's scores): every voice is one performer's. Each is heard from where they stand; the voices of one who is
+# gone are silent, and the others go on. Whenever the player comes to hear a troupe anew, it begins with one of the
+# programme's pieces, drawn by chance, and goes on from there. No other cue plays its piece.
+#
+#   [[cue]]
+#     performers  { <creature type's id> = [<voice>, ...], ... }
+#     piece       the piece's id
 
 # Das Rheingold as far as it is written down, a scene to a line, then again from the prelude. A new scene goes in
 # at the end, once seams.toml leads into it.
@@ -61,3 +70,17 @@ piece = "wagner_death"
 [[cue]]
 performer = "organist"
 piece = "tavern_set"
+
+# The star boys on Holtwic's green, and their play. Who sings solo is who the play says; the instruments are shared
+# out among the four.
+[[cue]]
+performers = { star_herod = ["Wotan", "Fag1", "Pk"], star_king = ["Froh", "Vc1"], star_knight = ["Loge", "Hr1", "CB1"], star_bearer = ["Fasolt", "Hrp"] }
+piece = """star_boys_greeting\
+  +star_boys_herod\
+  +star_boys_star\
+  +star_boys_king\
+  +star_boys_kneel\
+  +star_boys_soldiers\
+  +star_boys_thanks\
+  +star_boys_farewell\
+"""

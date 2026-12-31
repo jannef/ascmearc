@@ -17,6 +17,7 @@ pub mod layers;
 pub mod particles;
 pub mod picture;
 pub mod quads;
+pub mod together;
 
 pub use audio::{
     Audio, AudioParams, BUS_ALERTS, BUS_AMBIENCE, BUS_COMBAT, BUS_INTERFACE, BUS_MAGIC, BUS_MUSIC,
@@ -47,6 +48,8 @@ pub use quads::{
     GLYPH_SHIMMER, GLYPH_SKY, GLYPH_SWAY, Glow, GlowAtlas, GlowInstance, GlowParams, GlyphInstance,
     GlyphLook,
 };
+
+pub use together::{GLIDE, LEVEL, Together, of_part};
 
 #[cfg(test)]
 mod tests {

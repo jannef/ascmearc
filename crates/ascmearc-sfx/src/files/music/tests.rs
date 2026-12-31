@@ -248,6 +248,33 @@ fn a_programme_is_one_piece_more_of_its_pieces_scenes() {
     assert_eq!(scenes, [(7, 3), (6, 3)]);
 }
 
+/// What only a troupe's programme plays counts once against `music_kib`.
+#[test]
+fn a_troupes_scenes_are_not_counted_again_as_pieces() {
+    let mut files = programme("leave = \"end\"\nenter = \"1\"\ntied = [\"B\"]");
+    let whole = loaded(&files)
+        .expect("loads")
+        .get("t+u")
+        .expect("the programme")
+        .timed_size;
+    let limits = LIMITS.replace(
+        "music_kib = 32768",
+        &format!("music_kib = {}", whole.div_ceil(1024)),
+    );
+    insert(&mut files, "music/limits.toml", &limits);
+    assert!(refusal(&files).1.contains("`music_kib`"), "a place's");
+    let troupe =
+        "[[cue]]\nperformers = { king = [\"A\", \"A'\"], knight = [\"B\"] }\npiece = \"t+u\"\n";
+    insert(&mut files, "music/cues.toml", troupe);
+    loaded(&files).expect("a troupe's");
+    let alone = format!("{troupe}[[cue]]\nplace = \"title\"\npiece = \"t\"\n");
+    insert(&mut files, "music/cues.toml", &alone);
+    assert!(
+        refusal(&files).1.contains("`music_kib`"),
+        "one that is played alone too"
+    );
+}
+
 #[test]
 fn a_seam_names_what_is_in_its_pieces() {
     let end = "leave = \"end\"\nenter = \"1\"\n";
@@ -410,7 +437,7 @@ fn a_performers_cue_names_a_creature_and_a_piece() {
         ),
         (
             format!("{whole}place = \"title\"\n"),
-            "names a `place` or a `performer`, and not both",
+            "names a `place`, a `performer`, or `performers`, and one of them",
         ),
         (
             whole.replace("\"t\"", "\"u\""),
@@ -430,6 +457,61 @@ fn a_performers_cue_names_a_creature_and_a_piece() {
     pieces.check_performers(|_| false);
     assert_eq!(pieces.warnings().len(), 1);
     assert!(pieces.warnings()[0].starts_with("music/cues.toml: `organist`"));
+}
+
+#[test]
+fn a_troupes_cue_gives_each_voice_to_one_performer() {
+    let whole = "[[cue]]\nperformers = { king = [\"A\"], knight = [\"B\"] }\npiece = \"t\"\n";
+    let mut files = files(SCORE, PERFORMANCE);
+    insert(&mut files, "music/cues.toml", whole);
+    let pieces = loaded(&files).expect("loads");
+    let piece = pieces.get("t").expect("the piece");
+    assert_eq!(pieces.performed_by("knight"), Some(0));
+    assert_eq!(pieces.shares(piece), [[0, 1]]);
+    for (from, to, says) in [
+        ("[\"B\"]", "[\"C\"]", "`t` has no voice `C`"),
+        (
+            "[\"B\"]",
+            "[\"A\", \"B\"]",
+            "the voice `A` of `t` is named twice",
+        ),
+        (", knight = [\"B\"]", "", "the voice `B` of `t` is nobody's"),
+        (
+            "[\"B\"]",
+            "[]",
+            "each of the `performers` of `t` has a voice",
+        ),
+        (
+            " king = [\"A\"], knight = [\"B\"] ",
+            "",
+            "the `performers` of `t` are nobody",
+        ),
+        (
+            "piece",
+            "performer = \"organist\"\npiece",
+            "and one of them",
+        ),
+        (
+            "[[cue]]",
+            "[[cue]]\nplace = \"title\"\npiece = \"t\"\n[[cue]]",
+            "the place `title` cannot play it",
+        ),
+        (
+            "[[cue]]",
+            "[[cue]]\nperformer = \"organist\"\npiece = \"t\"\n[[cue]]",
+            "`organist` has no voice of `t`",
+        ),
+        (
+            "[[cue]]",
+            "[[cue]]\nperformer = \"king\"\npiece = \"t\"\n[[cue]]",
+            "the performer `king` has two cues",
+        ),
+    ] {
+        insert(&mut files, "music/cues.toml", &whole.replace(from, to));
+        let (file, message) = refusal(&files);
+        assert_eq!(file, "music/cues.toml", "{to}");
+        assert!(message.contains(says), "{message}");
+    }
 }
 
 /// The quality tiers of the shipped pieces (docs/dev/music.md "Section players"): each costs more

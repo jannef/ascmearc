@@ -102,7 +102,7 @@ fn a_way_up_leads_from_the_deep_out_to_the_overworld() {
 #[test]
 fn below_names_a_level_of_another_bounded_branch() {
     // Its own, no such level, an endless branch's, another campaign's.
-    for bad in ["utgang:2", "fyrdelf:13", "grundleas:1", "depths:3"] {
+    for bad in ["utgang:2", "fyrdelf:13", "deathwic:1", "depths:3"] {
         let named = format!("below = \"{bad}\"");
         refused(&[("dungeons", "below = \"fyrdelf:12\"", &named, "`below")]);
     }

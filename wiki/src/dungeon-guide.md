@@ -1,15 +1,15 @@
 # The dungeons one by one
 
 Most dungeons follow the rules on [Dungeons and danger](dungeons.md). The ones here have something
-of their own: Grundlēas never ends, Fennmynster and Fyrdelf hide their ways in until a quest names
+of their own: Dēaþwīc never ends, Fennmynster and Fyrdelf hide their ways in until a quest names
 them, Ūtgang is found only from below, Ælfhām lies in the fey's own country, Dēopgang ends in a
 town, the Skeul Hir and Meyn Bew open only for a quest, and the four lairs each hold a criminal the Gilde wants
 dead. Hellegeat, the fiends' own dungeon that a miscast tears open, has a page of its own:
 [Hellegeat, the Pits](pits.md).
 
-## Grundlēas
+## Dēaþwīc
 
-**Grundlēas**, the groundless, has no last floor, and it forgets. Anyone may walk there and go
+**Dēaþwīc** has no last floor, and it forgets. Anyone may walk there and go
 down. Every staircase, up or down, leads to a floor that has never been there before. Whatever you
 left on the floor behind you is gone for good: every creature, [pile](objects.md#piles), and
 [chest](chests.md), and your memory of it too. Going down and straight back up brings you to a
@@ -20,12 +20,13 @@ lie beside another: hewn rooms, ruins, pillared halls, and winding cracks.
 
 {{#include generated/dungeon-endless.md}}
 
-Each floor's [danger](dungeons.md#who-lives-there-and-how-many) is its depth. Nothing lives here of
-its own: every draw is a [stray](dungeons.md#who-lives-there-and-how-many), so anything that may
-stray in the Ascmearc comes at its danger. No creature stands higher than the top of that roster,
-so from the floor in the table on, the draws stay as they are while the floors go on.
-[Items](magic-items.md) stop improving where the [item level](magic-items.md#finding-them) ends. The
-[locks](doors.md#locked-doors) and the hidden things get harder with every floor down, without end.
+The first floor's [danger](dungeons.md#who-lives-there-and-how-many) is 1, and each floor down adds
+2: the fifth stands at 9, the fiftieth at 99. Nothing lives here of its own: every draw is a
+[stray](dungeons.md#who-lives-there-and-how-many), so anything that may stray in the Ascmearc comes
+at its danger. No creature stands higher than the top of that roster, so from the floor in the table
+on, the draws stay as they are while the floors go on. [Items](magic-items.md) stop improving where
+the [item level](magic-items.md#finding-them) ends. The [locks](doors.md#locked-doors) and the
+hidden things get harder with every floor down, without end.
 
 Its [traps](traps.md) are [arrows](traps.md#trap-arrow), [spears](traps.md#trap-spear),
 [pits](traps.md#trap-pit), and [alarms](traps.md#trap-alarm). It is [cold](temperature.md) (6 °C),
@@ -39,9 +40,9 @@ is the last of them. Your [companion](companions.md#companions) or
 [familiar](familiars.md#familiars) is never left behind, wherever it stands. A
 [named creature](creatures.md) on a floor you leave has not met its end, and may turn up again.
 
-### The fifth floor: a seal puzzle
+### The third floor: a seal puzzle
 
-The fifth floor of Grundlēas is always a puzzle of [seal gates](doors.md#seal-gates). It is made
+The third floor of Dēaþwīc is always a puzzle of [seal gates](doors.md#seal-gates). It is made
 of rooms and corridors, never caves. Its walls cannot be dug or blasted, and
 [teleports fail there](magic.md#teleports). Two or three gates stand on the way
 from the stairs up to the stairs down, each in the doorway of a room, and every other way past a
@@ -54,7 +55,7 @@ stone stands in the room of its stretch that is farthest to walk from the gate, 
 way when there is such a room. So you meet each gate first, see through it, and go back to look
 for its stone. No two gates on the floor bear the same sign.
 
-Like every floor here, the puzzle is new each time you come to the fifth floor.
+Like every floor here, the puzzle is new each time you come to the third floor.
 
 ### What a quest still needs
 
@@ -74,13 +75,14 @@ are saved from it:
 
 ### The keepers of the layers
 
-Every tenth floor of Grundlēas is kept by a [named creature](creatures.md) of its own, in its lair.
-That floor has only one stair down, in the lair, and it opens only when the keeper dies, at your
-hand or any other. The stairs up are where they always are, so you may always leave.
+Every fifth floor of Dēaþwīc, down to the fiftieth, is kept by a [named creature](creatures.md) of
+its own, in its lair. That floor has only one stair down, in the lair, and it opens only when the
+keeper dies, at your hand or any other. The stairs up are where they always are, so you may always
+leave.
 
 If you leave with the keeper alive, the next floor of that depth holds it and its lair again, as
 often as you come. It never follows you up or down the stairs. Once it is dead it never comes back,
-and that depth's floors are ordinary from then on. A tenth floor deeper than the last keeper is
+and that depth's floors are ordinary from then on. The floors below the last keeper are
 ordinary too.
 
 Every keeper leaves a corpse that never rots. Eating it changes your body for good: its own gift,

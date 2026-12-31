@@ -37,7 +37,7 @@ fn lasts(def: &HungerDef, points: i32) -> String {
 /// the game).
 fn shelf(d: Option<Duration>) -> String {
     let Some(d) = d else {
-        // An everlasting corpse (a keeper of Grundlēas's): it never rots.
+        // An everlasting corpse (a keeper of Dēaþwīc's): it never rots.
         return "never (*everlasting*)".into();
     };
     time_words(d)

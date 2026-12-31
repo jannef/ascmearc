@@ -92,7 +92,7 @@ each said in a comment; none runs every turn.
   as it would be alone, then laid in (`Terrain::laid_in`), its edge as breakable as any wall. A cell
   of a place's own map is found in the run by `surface::level_at` and `Placement::cell` alone (a
   crypt lies turned). Nothing breaks the shaft of a stair that passes it,
-  nor the column under an endless branch's entrance (Grundlēas).
+  nor the column under an endless branch's entrance (Dēaþwīc).
 - A rock chunk's record is a dungeon's (no sky, the underground's temperature) while the land
   beside it keeps the surface's, cell by cell. The pass's record is the surface's.
 - A hand-made level placed on the surface is its square: stamped centred, its layers moved in

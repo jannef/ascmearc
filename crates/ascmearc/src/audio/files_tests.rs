@@ -256,6 +256,9 @@ fn a_mods_fault_stops_the_game_with_the_mods_file_named() {
         "campaigns/showcase/data/dungeons/showcase.toml",
         "campaigns/showcase/levels/overworld.toml",
     );
+    let mut pieces = GAME.2.all().iter().map(|piece| &piece.id);
+    let troupes = pieces.find(|id| id.starts_with("star_boys_greeting+"));
+    let troupes = troupes.expect("the troupe's piece");
     let reel = |path: &str, after: &str| {
         let files = ascmearc_assets::files();
         let text = files.under(path)[0].1;
@@ -294,6 +297,16 @@ fn a_mods_fault_stops_the_game_with_the_mods_file_named() {
         (floors, &reel(floors, "from = 3\n"), no_reel),
         (map, &reel(map, "name = \"Greenmarch\"\n"), no_reel),
         (map, &reel(map, "kind = \"overworld\"\n"), no_reel),
+        (
+            floors,
+            &reel(floors, "from = 3\n").replace("reel", "star_boys_star"),
+            "`star_boys_star`, which is a troupe's",
+        ),
+        (
+            floors,
+            &reel(floors, "from = 3\n").replace("reel", troupes),
+            "`star_boys_greeting+star_boys_herod",
+        ),
         (floors, &endless, "a `silence` and no `repeats`"),
         (bard, &singer("when_engaged"), no_reel),
         (

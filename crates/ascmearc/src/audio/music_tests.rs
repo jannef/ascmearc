@@ -42,6 +42,15 @@ fn tavern(content: &GameContent) -> u32 {
         .expect("the set") as u32
 }
 
+/// The star boys' play's: a troupe's cue, loaded after the organist's.
+fn play(content: &GameContent) -> u32 {
+    let troupe = &content.2.performers()[1];
+    assert_eq!(troupe.creature, "star_bearer");
+    (content.2.all().iter())
+        .position(|p| p.id == troupe.piece)
+        .expect("the play") as u32
+}
+
 /// The places [`frames`] holds.
 const TITLE: Option<Place> = Some(Place::Title);
 const RUN: Option<Place> = None;
@@ -95,6 +104,7 @@ fn the_title_plays_its_cue_after_the_delay_and_stops_when_left() {
             (0, ("load", piece, 0.0)),
             (0, ("load", dying, 0.0)),
             (0, ("load", tavern(&content), 0.0)),
+            (0, ("load", play(&content), 0.0)),
             (at, ("play", piece, mix.fade_in as f32)),
             (at, ("set", 0, 0.0)),
         ]
@@ -125,7 +135,7 @@ fn the_death_screen_plays_its_cue_from_bar_1_and_the_title_takes_over_when_it_is
     let (piece, dying) = (vorspiel(&content), death(&content));
     let mut sound = Sound::new(false);
     sound.event(&OPENED);
-    assert_eq!(frames(&mut sound, &settings, &content, TITLE, 20).len(), 5);
+    assert_eq!(frames(&mut sound, &settings, &content, TITLE, 20).len(), 6);
     // A run: the Vorspiel fades out.
     let run = frames(&mut sound, &settings, &content, RUN, 10);
     assert_eq!(run, [(0, ("stop", 0, mix.fade_out as f32))]);
@@ -180,10 +190,11 @@ fn the_music_row_and_the_sound_switch_stop_it_and_mono_is_a_control() {
     // maker.
     let first = sound.frame(&settings, &content, &[], FRAME, false).streams;
     let loaded = first.as_slice();
-    assert_eq!(loaded.len(), 3, "{first:?}");
-    for (command, number) in loaded
-        .iter()
-        .zip([piece, death(&content), tavern(&content)])
+    assert_eq!(loaded.len(), 4, "{first:?}");
+    for (command, number) in
+        loaded
+            .iter()
+            .zip([piece, death(&content), tavern(&content), play(&content)])
     {
         let StreamCommand::Load { piece, kind, bytes } = command else {
             panic!("{first:?}");
@@ -191,7 +202,12 @@ fn the_music_row_and_the_sound_switch_stop_it_and_mono_is_a_control() {
         assert_eq!((*piece, *kind), (number, MUSIC));
         // By its networks where it has any, and on its patches where the machine is too slow for them.
         let of = &content.2.all()[number as usize];
-        let asked = ascmearc_music::request(Quality::Auto, &of.packed, of.sung.as_deref());
+        let asked = ascmearc_music::request(
+            Quality::Auto,
+            &of.packed,
+            of.sung.as_deref(),
+            &content.2.shares(of),
+        );
         assert_eq!(bytes[..], asked[..]);
     }
     assert_eq!(frames(&mut sound, &settings, &content, TITLE, 20).len(), 2);
@@ -249,9 +265,11 @@ fn another_content_stops_and_forgets_the_old_pieces_first() {
             (0, ("forget", piece, 0.0)),
             (0, ("forget", dying, 0.0)),
             (0, ("forget", tavern(&content), 0.0)),
+            (0, ("forget", play(&content), 0.0)),
             (0, ("load", piece, 0.0)),
             (0, ("load", dying, 0.0)),
             (0, ("load", tavern(&content), 0.0)),
+            (0, ("load", play(&content), 0.0)),
             (0, ("play", piece, 0.0)),
             (0, ("set", 0, 0.0)),
         ]
@@ -300,26 +318,31 @@ fn another_music_quality_loads_the_pieces_again() {
     let forgotten = (streams.iter())
         .filter(|c| matches!(c, StreamCommand::Forget { .. }))
         .count();
-    assert_eq!(forgotten, 3, "{streams:?}");
-    for command in &streams[4..7] {
+    assert_eq!(forgotten, 4, "{streams:?}");
+    for command in &streams[5..9] {
         let StreamCommand::Load { piece, bytes, .. } = command else {
             panic!("{streams:?}");
         };
         // Its patches only where it has no networks.
         let of = &content.2.all()[*piece as usize];
         let patches = of.sung.as_ref().map_or(&of.packed[..], |_| &[]);
-        let asked = ascmearc_music::request(Quality::MAX, patches, of.sung.as_deref());
+        let asked = ascmearc_music::request(
+            Quality::MAX,
+            patches,
+            of.sung.as_deref(),
+            &content.2.shares(of),
+        );
         assert_eq!(bytes[..], asked[..]);
     }
     assert!(
-        matches!(streams[7], StreamCommand::Play { .. }),
+        matches!(streams[9], StreamCommand::Play { .. }),
         "{streams:?}"
     );
     assert!(
-        matches!(streams[8], StreamCommand::Set { .. }),
+        matches!(streams[10], StreamCommand::Set { .. }),
         "{streams:?}"
     );
-    assert_eq!(streams.len(), 9, "{streams:?}");
+    assert_eq!(streams.len(), 11, "{streams:?}");
     // The same quality again: nothing more.
     assert!(frames(&mut sound, &max, &content, TITLE, 20).is_empty());
 }
@@ -334,7 +357,7 @@ fn the_maker_builds_the_vorspiel_and_plays_it_from_its_start_and_from_a_mark() {
     assert_eq!(makers.len(), 1);
     let (kind, maker) = &mut makers[0];
     assert_eq!(*kind, MUSIC);
-    let request = ascmearc_music::request(Quality::Auto, packed, None);
+    let request = ascmearc_music::request(Quality::Auto, packed, None, &[]);
     maker.load(piece, &request).expect("loads");
     // Not built: no stream.
     maker.open(48000);

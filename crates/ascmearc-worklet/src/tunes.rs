@@ -22,7 +22,8 @@ use std::sync::Arc;
 
 /// Seconds of each stream rendered ahead of what is heard. The worker works in bursts (an effect, a
 /// long breath of a singer), and a page has no thread that may starve without silence; what this
-/// delays is only what is in the notes, for levels, fades, and stops are the mixer's.
+/// delays is what is in the notes, and the places and levels of a troupe's parts (`ascmearc_engine::Together`); a
+/// stream's level, fades, and stops are the mixer's, and a lone performer's place is laid on behind the ring.
 pub const LEAD: f64 = 1.0;
 
 /// Batches a second: a message for each, and the longest the worker's messages wait for one to be made.

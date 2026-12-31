@@ -55,6 +55,7 @@ fn a_neutral_placer_touches_no_sample() {
 #[test]
 fn the_balance_is_the_pan_law_and_glides() {
     let mut placer = Placer::new(RATE);
+    placer.process(&mut [0.0; 2]);
     placer.pan(-1.0);
     // The first frame has moved a step only.
     let mut first = sine(440.0, 0, 1);
@@ -69,6 +70,7 @@ fn the_balance_is_the_pan_law_and_glides() {
     assert!((l / plain - 2.0).abs() < 0.01, "{l} against {plain}");
     // Settled within the glide.
     let mut placer = Placer::new(RATE);
+    placer.process(&mut [0.0; 2]);
     placer.pan(1.0);
     let mut out = sine(440.0, 0, (2.0 * GLIDE * f64::from(RATE)) as usize + 1);
     placer.process(&mut out);
@@ -160,4 +162,17 @@ fn with_a_halls_rears_only_the_front_is_placed_and_neutral_touches_nothing() {
         );
         assert_eq!([c, d], [wide[4 * n + 2], wide[4 * n + 3]], "{n}");
     }
+}
+
+#[test]
+fn a_balance_asked_for_before_the_first_frame_is_there_at_once() {
+    let mut placer = Placer::new(RATE);
+    placer.pan(1.0);
+    let mut frame = [1.0; 2];
+    placer.process(&mut frame);
+    assert!(frame[0] == 0.0 && frame[1] > 1.0, "{frame:?}");
+    placer.pan(-1.0);
+    let mut next = [1.0; 2];
+    placer.process(&mut next);
+    assert!(next[1] > 0.9 * frame[1], "it glides: {next:?}");
 }

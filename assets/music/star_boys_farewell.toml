@@ -1,0 +1,24 @@
+# The star boys' farewell: how our orchestra plays it (docs/dev/music.md). Who plays and sings each voice stands in
+# orchestra.toml, and which of the four boys has it in cues.toml. It has no hall: they stand on a village green.
+
+[score.piece]
+gain = -13.1
+
+[score.loop]
+from = "1"
+rest = 2
+
+[[score.expression]]    # ours: boys who sing in the street, not on a stage
+word = "plain"
+at = "1"
+voices = ["Froh", "Loge", "Fasolt"]
+vibrato = 0.1
+
+[[score.expression]]
+word = "plain"
+at = "1"
+voices = ["Wotan"]
+vibrato = 0.35
+
+[play]
+language = "german"     # whose sounds the singers learned: speech.rs says what the Old English ones borrow

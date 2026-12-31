@@ -1,4 +1,4 @@
-//! Layer bosses (`layer_boss.rs`): the lair on a tenth
+//! Layer bosses (`layer_boss.rs`): the lair on its
 //! floor, its hidden way down, the boss's death opening it, the boss made again until it is
 //! slain, an ordinary floor after, and the content's checks.
 
@@ -8,7 +8,7 @@ use crate::mapgen;
 use crate::test_support::{CONTENT, Noticed, refused, refused_files, scene, spawn_at, times_said};
 use crate::world::*;
 
-const BRANCH: &str = "grundleas";
+const BRANCH: &str = "deathwic";
 
 fn floor(depth: u32) -> String {
     format!("{BRANCH}:{depth}")
@@ -78,9 +78,9 @@ fn has_way_down(w: &World) -> bool {
 }
 
 #[test]
-fn a_tenth_floor_holds_its_boss_in_its_lair_and_hides_the_way_down() {
+fn a_keepers_floor_holds_its_boss_in_its_lair_and_hides_the_way_down() {
     let mut w = start(1);
-    jump(&mut w, 10);
+    jump(&mut w, 5);
     assert_eq!(
         bosses(&w, "gnaegan").len(),
         1,
@@ -94,7 +94,7 @@ fn a_tenth_floor_holds_its_boss_in_its_lair_and_hides_the_way_down() {
         .next()
         .expect("the lair's hidden way down");
     assert_eq!(hidden.id, "gnaegan");
-    assert_eq!(hidden.to.as_deref(), Some("grundleas:11"));
+    assert_eq!(hidden.to.as_deref(), Some("deathwic:6"));
     assert_eq!(w.content.terrain(level.terrain[*at]).id, "floor");
     assert!(w.content.terrain(hidden.terrain).stairs == Some(StairsDir::Down));
     // The up staircase is as on any floor: the player can always leave.
@@ -104,7 +104,7 @@ fn a_tenth_floor_holds_its_boss_in_its_lair_and_hides_the_way_down() {
 #[test]
 fn the_bosss_death_opens_the_stairs_where_the_lair_hides_them() {
     let mut w = start(1);
-    jump(&mut w, 10);
+    jump(&mut w, 5);
     let at = *w.state.current().hidden.keys().next().expect("hidden");
     // The player stands beside the way down and sees it.
     // Only the boss is left on the floor: nothing else gets in the way of the stairs.
@@ -124,19 +124,19 @@ fn the_bosss_death_opens_the_stairs_where_the_lair_hides_them() {
     assert!(level.hidden.is_empty());
     let down = (level.stairs()).find(|s| s.dir == StairsDir::Down);
     assert_eq!(down.map(|s| s.pos), Some(at));
-    assert_eq!(down.and_then(|s| s.to.as_deref()), Some("grundleas:11"));
+    assert_eq!(down.and_then(|s| s.to.as_deref()), Some("deathwic:6"));
     assert_eq!(w.content.terrain(level.terrain[at]).id, "stairs_down");
     assert!(w.quests().slain().any(|s| s == "gnaegan"));
     let line = "With Gnægan the Rat King dead, stairs open in the floor.";
     assert_eq!(times_said(&w, line), 1);
     take(&mut w, StairsDir::Down);
-    assert_eq!(w.state.current_level, floor(11));
+    assert_eq!(w.state.current_level, floor(6));
 }
 
 #[test]
 fn an_unseen_death_is_heard_and_the_stairs_open_all_the_same() {
     let mut w = start(1);
-    jump(&mut w, 10);
+    jump(&mut w, 5);
     let at = *w.state.current().hidden.keys().next().expect("hidden");
     w.perceive(&mut Vec::new());
     assert!(!w.perception.is_visible(at), "far from the stairs up");
@@ -149,16 +149,16 @@ fn an_unseen_death_is_heard_and_the_stairs_open_all_the_same() {
 #[test]
 fn leaving_with_the_boss_alive_makes_it_again_and_never_twice() {
     let mut w = start(2);
-    jump(&mut w, 10);
+    jump(&mut w, 5);
     let first = bosses(&w, "gnaegan");
     assert_eq!(first.len(), 1);
     take(&mut w, StairsDir::Up);
     assert!(bosses(&w, "gnaegan").is_empty(), "gone with the floor");
     take(&mut w, StairsDir::Up);
-    assert_eq!(w.state.current_level, floor(8));
+    assert_eq!(w.state.current_level, floor(3));
     take(&mut w, StairsDir::Down);
     take(&mut w, StairsDir::Down);
-    assert_eq!(w.state.current_level, floor(10));
+    assert_eq!(w.state.current_level, floor(5));
     let again = bosses(&w, "gnaegan");
     assert_eq!(again.len(), 1, "the boss and its lair are made again");
     assert_ne!(again, first, "a new floor, a new boss");
@@ -169,12 +169,12 @@ fn leaving_with_the_boss_alive_makes_it_again_and_never_twice() {
 #[test]
 fn with_the_boss_slain_its_depth_is_an_ordinary_floor() {
     let mut w = start(3);
-    jump(&mut w, 10);
+    jump(&mut w, 5);
     let boss = bosses(&w, "gnaegan")[0];
     kill(&mut w, boss);
     take(&mut w, StairsDir::Up);
     take(&mut w, StairsDir::Down);
-    assert_eq!(w.state.current_level, floor(10));
+    assert_eq!(w.state.current_level, floor(5));
     assert!(bosses(&w, "gnaegan").is_empty(), "slain, never again");
     assert!(has_way_down(&w), "an ordinary way down");
     assert!(w.state.current().hidden.is_empty());
@@ -183,10 +183,10 @@ fn with_the_boss_slain_its_depth_is_an_ordinary_floor() {
 #[test]
 fn a_boss_slain_away_from_its_lair_opens_nothing_and_stays_slain() {
     let mut w = start(4);
-    jump(&mut w, 9);
-    // However it came there: it dies on floor 9, which hides nothing.
+    jump(&mut w, 4);
+    // However it came there: it dies on floor 4, which hides nothing.
     let player = w.state.player;
-    let at = w.free_cell_near(&floor(9), w.player_pos());
+    let at = w.free_cell_near(&floor(4), w.player_pos());
     let boss = spawn_at(&mut w, "gnaegan", at, 10, Noticed::ByPlayer);
     let stairs = w.state.here().stairs.len();
     kill(&mut w, boss);
@@ -199,7 +199,7 @@ fn a_boss_slain_away_from_its_lair_opens_nothing_and_stays_slain() {
 
 #[test]
 fn a_floor_that_is_no_lairs_hides_nothing_and_leads_down() {
-    for depth in [9, 11, 101] {
+    for depth in [4, 6, 55] {
         let level =
             mapgen::generate(&CONTENT, ("ascmearc", 7), &floor(depth), None).expect("floor");
         assert!(level.hidden.is_empty(), "{depth}");
@@ -210,9 +210,21 @@ fn a_floor_that_is_no_lairs_hides_nothing_and_leads_down() {
     }
 }
 
+/// The keepers stand five floors apart, the weakest first.
+#[test]
+fn a_keeper_stands_on_every_fifth_floor_in_order() {
+    let (def, _) = CONTENT.branch_level(&floor(1)).expect("deathwic");
+    let level = |b: &crate::content::LayerBoss| CONTENT.creature(b.creature).level;
+    assert_eq!(def.bosses.len(), 10);
+    for (n, boss) in (1..).zip(&def.bosses) {
+        assert_eq!(boss.depth, 5 * n);
+    }
+    assert!(def.bosses.is_sorted_by_key(level));
+}
+
 #[test]
 fn every_boss_depth_makes_its_lair() {
-    let (def, _) = CONTENT.branch_level(&floor(1)).expect("grundleas");
+    let (def, _) = CONTENT.branch_level(&floor(1)).expect("deathwic");
     let chance = u32::from(def.endless.as_ref().expect("endless").caves);
     assert!(def.bosses.len() >= 2);
     // On rooms and on caves in turn.

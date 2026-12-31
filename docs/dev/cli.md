@@ -125,7 +125,7 @@ starts. Default `showcase` with the test world, else the first campaign's start.
 
 - The Ascmearc: `ascmearc`, `ceaptun`, `holtwic`, `aelfham`, `drytorr`, `wedertorr`,
   `steorratorr`, `lytelscraef`, `cealdhlaw`, `deopgang`, `gimmwic`, `fennmynster`, `fyrdelf`,
-  `grundleas`, `rat_king`, `seal_puzzle`, `utgang`, `drake`.
+  `deathwic`, `rat_king`, `seal_puzzle`, `utgang`, `drake`.
 - The test world: `showcase`, `depths`, `far_seal`, `courtyard`, `winter`, `world`, `forest`,
   `arena`, `quarry`, `traps`, `tower_climb`, `castle`, `summoners`, `thieves`, `tower`,
   `quarrel`, `chests`, `hellegeat`, `shrine`, `mausoleum`, `spring`, `glow`, `vast`,

@@ -5,7 +5,7 @@
 # its own on its cooldown. Its death seals its Pit, and that Pit only (`world/levels/pit.rs`): the
 # mouth closes behind the player once they are out.
 #
-# Its faction: the keepers of the layers, who hunt the player and no one else, as Grundlēas's
+# Its faction: the keepers of the layers, who hunt the player and no one else, as Dēaþwīc's
 # bosses do. The Pit's folk keep their own factions and fight each other (the Blood War), but none
 # of them falls on its warden, and the gates it opens and what comes through them are its own.
 [[creature]]

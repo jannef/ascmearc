@@ -67,13 +67,21 @@ impl Sign {
     pub const ER: Self = Self(15);
 
     /// The sound of a sign of the alphabet, `None` for one that the networks never heard. The end of "pfui" is
-    /// that of "Mai".
+    /// that of "Mai", and Old English borrows the nearest: its þ, ð, w, æ, dark a, and the end of "ea" were never heard.
     #[must_use]
     pub fn of(ipa: &str) -> Option<Self> {
         if let Some(at) = ROLLS.iter().position(|sign| *sign == ipa) {
             return Some(Self(ROLLED + at as u8));
         }
-        let ipa = if ipa == "ɪ̯" { "e̯" } else { ipa };
+        let ipa = match ipa {
+            "ɪ̯" => "e̯",
+            "θ" => "f",
+            "ð" | "w" => "v",
+            "æ" => "ɛ",
+            "ə̯" => "ø̯",
+            "ɑ" => "a",
+            _ => ipa,
+        };
         let at = SIGNS.iter().position(|sign| *sign == ipa)?;
         (at > 0).then_some(Self(at as u8))
     }
@@ -398,7 +406,9 @@ mod tests {
         assert_eq!(taught, [true, false, false, true]);
         assert!(of("ɐ").is_vowel() && !of("e̯").is_vowel() && !of("ɐ̯").is_end());
         assert!(of("ø̯").is_end() && of("m").is_voiced() && !of("ʔ").is_voiced());
-        assert_eq!([Sign::of("θ"), Sign::of("")], [None; 2]);
+        assert_eq!([Sign::of("ħ"), Sign::of("")], [None; 2]);
+        // Old English borrows.
+        assert_eq!([of("θ"), of("ð"), of("æ")], [of("f"), of("v"), of("ɛ")]);
         assert!(MUTE.iter().all(|ipa| SIGNS.contains(ipa)));
     }
 }

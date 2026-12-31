@@ -54,12 +54,24 @@ pub fn write(files: &[(String, PathBuf)], out_dir: &Path) {
                 let path = path.display().to_string();
                 format!("Some(std::sync::Arc::from(&include_bytes!({path:?})[..]))")
             });
+        let mut scenes = String::new();
+        for scene in &p.piece.scenes {
+            let voices: String = (scene.voices.iter())
+                .map(|voice| format!("{voice:?}.to_string(), "))
+                .collect();
+            write!(
+                scenes,
+                "ascmearc_sfx::files::music::SceneOf {{ voices: vec![{voices}], length: {} }}, ",
+                scene.length
+            )
+            .expect("writing to a String cannot fail");
+        }
         writeln!(
             out,
             "        ascmearc_sfx::files::music::Prepacked {{\n            key: {:#x},\n            \
              piece: ascmearc_sfx::files::music::MusicPiece {{\n                id: {:?}.to_string(),\n                \
              packed: std::sync::Arc::from(&include_bytes!({:?})[..]),\n                \
-             sung: {sung},\n                timed_size: {},\n                peak: {},\n                length: {:?},\n            }},\n            \
+             sung: {sung},\n                timed_size: {},\n                peak: {},\n                length: {:?},\n                scenes: vec![{scenes}],\n            }},\n            \
              warnings: vec![{}],\n        }},",
             p.key,
             p.piece.id,

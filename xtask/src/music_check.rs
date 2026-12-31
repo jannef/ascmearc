@@ -51,7 +51,7 @@ use ascmearc_score::abc::ast::{
 };
 use ascmearc_score::abc::{is_standard_decoration, parse};
 use ascmearc_score::expand::{Limits, expand, tunes};
-use ascmearc_sfx::files::music::Orchestra;
+use ascmearc_sfx::files::music::{Orchestra, Performer};
 use ascmearc_simulation::content::{Content, ContentFiles};
 use ascmearc_synth::cost::UNIT;
 use ascmearc_synth::loudness::integrated;
@@ -235,7 +235,8 @@ pub(crate) fn check(bless: bool, threads: Option<usize>, share: Share) -> Result
         let line = match tier {
             0 => {
                 // The album's targets are held on one of the whole renderings.
-                let performed = music.performers().iter().any(|p| p.piece == piece.id);
+                let theirs = |p: &Performer| p.piece.split('+').any(|scene| scene == piece.id);
+                let performed = music.performers().iter().any(theirs);
                 golden(
                     &piece.packed,
                     rate,
@@ -785,12 +786,15 @@ mod tests {
     }
 
     /// The networks are told each syllable's stress. A word of two syllables or more has one `ˈ`, and a lesser stress
-    /// in it is `ˌ`; a word of one syllable has it by its place in the line.
+    /// in it is `ˌ`; a word of one syllable has it by its place in the line. Old English w is a short u with a note of
+    /// its own, `w-`, and no syllable.
     #[test]
     fn a_longer_word_has_one_main_stress() {
         let wrong = |abc: &str| -> Vec<String> {
             let words = sung_words(abc).into_iter();
-            let words = words.filter(|(w, s)| w.contains('-') && s.matches('ˈ').count() != 1);
+            let words = words.filter(|(w, s)| {
+                w.trim_start_matches("w-").contains('-') && s.matches('ˈ').count() != 1
+            });
             words.map(|(w, s)| format!("{w} {s}")).collect()
         };
         // A word goes on in its voice's next line.
@@ -807,11 +811,11 @@ mod tests {
     }
 
     /// Whether `signs` is right about the stop that a vowel is begun with, in a syllable that `begins` a word, or a
-    /// breath too.
-    fn stop_is_right(signs: &str, begins_word: bool, begins_breath: bool) -> bool {
+    /// breath too. The u that is Old English w is no vowel.
+    fn stop_is_right(printed: &str, signs: &str, begins_word: bool, begins_breath: bool) -> bool {
         let bare = signs.trim_start_matches(['ˈ', 'ˌ']);
         let sound = bare.trim_start_matches('ʔ');
-        let vowel = sound.starts_with(|c| "aeiouyøœɐɑəɛɪɔʊʏ".contains(c));
+        let vowel = sound.starts_with(|c| "aeiouyæøœɐɑəɛɪɔʊʏ".contains(c)) && printed != "w-";
         let stressed = bare.len() < signs.len();
         (sound.len() < bare.len()) == (vowel && (stressed || begins_word && begins_breath))
     }
@@ -829,7 +833,7 @@ mod tests {
             ("ən", false, true, true),
             ("ˈʔvi", true, true, false),
         ] {
-            assert_eq!(stop_is_right(signs, word, breath), right, "{signs}");
+            assert_eq!(stop_is_right("", signs, word, breath), right, "{signs}");
         }
         let (mut wrong, mut stops) = (Vec::new(), 0);
         for piece in crate::abc_oracle::abc_files(&workspace_root().join("assets/music")).unwrap() {
@@ -852,7 +856,7 @@ mod tests {
                 {
                     assert_eq!(text, signs.trim_end_matches('-'));
                     stops += usize::from(signs.contains('ʔ'));
-                    if !stop_is_right(signs, begins_word, begins_breath) {
+                    if !stop_is_right(printed, signs, begins_word, begins_breath) {
                         let piece = piece.file_stem().unwrap().to_string_lossy();
                         wrong.push(format!("{piece} {voice} {k} {printed} {signs}"));
                     }
