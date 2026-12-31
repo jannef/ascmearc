@@ -75,8 +75,8 @@ There are five cellars, one under the other, with 30 pedestals each, the highest
 171 statues in all. When every pedestal is taken, the lowest scores are not shown. The first
 winner always keeps the place on the square.
 
-The town is a square of [the land](overworld.md#local-areas): `>` on its cell takes you down at
-its edge, and you walk in. Apart from the reeve's trapdoor, it has no [stairs](terrain.md#stairs).
+The town is a square of [the land](overworld.md#local-areas): `>` on its cell takes you down
+onto its square. Apart from the reeve's trapdoor, it has no [stairs](terrain.md#stairs).
 Walk out of its gates into the land around, or press `<` when no enemy is about to go back up to
 its cell on the [overworld](overworld.md) ([Leaving an area](overworld.md#leaving-an-area)).
 
@@ -108,7 +108,8 @@ Its wise-woman, **Gammer Wynflæd**, keeps a cottage apart under the first trees
 village, the wood, and the fair folk, and will [talk](npcs.md) of them. A girl of the village,
 Ælfrun, has gone missing in the wood, and the wise-woman will ask you to bring her home: the first
 [escort](quests.md#kinds-of-quests) of the march. Like the town, Holtwīc is a
-square of the land with no [stairs](terrain.md#stairs): walk out into the land, or go up with `<`.
+square of the land with no [stairs](terrain.md#stairs). You arrive on the
+green by the well. Walk out into the land from there, or go up with `<`.
 
 ### Drȳtorr
 

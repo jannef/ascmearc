@@ -13,8 +13,9 @@ The rules are in `spec/07-generation.md`; the generators' shared contract is `ma
 - A mountain is rock at z 0, diggable as underground; a lake or river is deep water, which may be
   swum and probably kills (the owner). A map step takes a little longer than the walk across.
 - **`>` on any cell of the map comes down onto the walk**, the surface `world:0`, in that cell's
-  square, on the side the player walked onto the cell from. `<` on the surface is the quick leave
-  to the map, refused with enemies about.
+  square, on the side the player walked onto the cell from; on a settlement (`settlement` of its
+  map terrain), always in its centre (the owner). `<` on the surface is the quick leave to the map,
+  refused with enemies about.
 - A campaign's overworld map is hand-authored (no generator): edit the file, and keep every
   walkable cell inside a region (a test checks).
 - **What the campaign's plan places (`WorldDef::place`) is entered on the world's level at its
