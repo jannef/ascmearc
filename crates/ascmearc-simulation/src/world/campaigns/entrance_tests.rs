@@ -330,7 +330,7 @@ fn a_hidden_entrance_is_found_by_the_sight_of_its_mouth() {
         let first = def.first_id();
         assert_eq!(w.state.here().id, first);
         let land = CONTENT.said_level_name("ascmearc", &crate::content::local_area_id(cell));
-        let named = |w: &World| crate::lang::Arg::from(w.state.here().name.clone());
+        let named = |w: &World| crate::lang::Arg::from(w.state.here().name);
         let marks = format!("You mark {} on your map.", def.name);
         let arrival = def.arrival.as_deref().expect("a line");
         let level = w.state.current();
