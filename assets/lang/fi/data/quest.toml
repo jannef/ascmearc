@@ -151,11 +151,11 @@ offer = { text = "Kersantti Herrick. Hoiteli kapteeninsa linnakkeella ja häipy,
 done = { text = "Kersantti, arkussa! Linnake maksaa arkusta, Kilta maksaa keikasta, ja sä oot nyt Rautaa.", of = "590b1a" }
 
 [guild_deep]
-name = { text = "Yksitoista kerrosta alas", of = "c0482d" }
-offer = { text = "Beorhtburnasta etelään, tiestä länteen, on ruohikossa portaat, Dēaþwīc, eikä ne vie koskaan kahdesti samaan paikkaan. Kilta haluu jonkun meikäläisen seisomaan yhdennelletoista kerrokselle alas, kymmenennen ohi, muista, ja sen ohi mikä sitä vahtii. Tuu takas kertoo, millasta ilma siellä on.", of = "d48c1c" }
-accept = { text = "Yksitoist kerrosta. Laske askeleet, äläkä luota niihin, jotka jää taakse.", of = "91cc73" }
-reminder = { text = "Dēaþwīc, Beorhtburnasta etelään, tiestä länteen. Yhdestoista kerros alas, kymmenennen ohi.", of = "8eb4ee" }
-done = { text = "Yksitoist alas ja takas ylös pää paikallaan! Terästä, se on. Kilta ei sano sitä kahdesti.", of = "c01d96" }
+name = { text = "Kuusi kerrosta alas", of = "bacb85" }
+offer = { text = "Beorhtburnasta etelään, tiestä länteen, on ruohikossa portaat, Dēaþwīc, eikä ne vie koskaan kahdesti samaan paikkaan. Kilta haluu jonkun meikäläisen seisomaan kuudennelle kerrokselle alas, viidennen ohi, muista, ja sen ohi mikä sitä vahtii. Tuu takas kertoo, millasta ilma siellä on.", of = "ece5f9" }
+accept = { text = "Kuus kerrosta. Laske askeleet, äläkä luota niihin, jotka jää taakse.", of = "6d773d" }
+reminder = { text = "Dēaþwīc, Beorhtburnasta etelään, tiestä länteen. Kuudes kerros alas, viidennen ohi.", of = "7a1e79" }
+done = { text = "Kuus alas ja takas ylös pää paikallaan! Terästä, se on. Kilta ei sano sitä kahdesti.", of = "3df1df" }
 where = { text = "Dēaþwīc on ruohikossa Beorhtburnasta etelään, tiestä länteen.", of = "391296" }
 
 # Gammer Wynflæd: the escort and the rowan.

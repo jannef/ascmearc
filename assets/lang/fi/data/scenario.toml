@@ -41,10 +41,10 @@ description = { text = "Syvämaahisten kaupunki Dēopgangin pohjalla: jalokivika
 description = { text = "Kylä läntisen tien päässä paatsamametsän laidalla: mökkiläiset ja tietäjänainen Wynflæd-mummo.", of = "83e19f" }
 
 [rat_king]
-description = { text = "Dēaþwīcin kymmenes kerros, jota Rottakuningas Gnægan pitää tunkiollaan: alas ei pääse ennen kuin hän kuolee.", of = "9f76f3" }
+description = { text = "Dēaþwīcin viides kerros, jota Rottakuningas Gnægan pitää tunkiollaan: alas ei pääse ennen kuin hän kuolee.", of = "eaa195" }
 
 [seal_puzzle]
-description = { text = "Dēaþwīcin viides kerros: alas vievällä tiellä sinettiportteja, joista kunkin avaa sen merkin kivi.", of = "087d3a" }
+description = { text = "Dēaþwīcin kolmas kerros: alas vievällä tiellä sinettiportteja, joista kunkin avaa sen merkin kivi.", of = "0ad538" }
 
 [steorratorr]
 description = { text = "Tasanko harmaan meren rannalla, jossa mestari Sigericin torni seisoo: sen ansasalit, ylemmät kerrokset ja velho huipulla.", of = "54f092" }

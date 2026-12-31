@@ -17,7 +17,7 @@ GIF is the whole floor in the code's order, the other the generator alone.
 - Tower, `drytorr_tower:2`: [pipeline](pipeline-tower.gif), [generator](tower.gif).
 - Castle, `heretogaburg:3`: [pipeline](pipeline-castle.gif), [generator](castle.gif); its roof,
   `heretogaburg:8`: [pipeline](pipeline-castle-roof.gif), [generator](castle-roof.gif).
-- Endless floor with seals, `deathwic:5`: [pipeline](pipeline-endless.gif), [seals](seals.gif).
+- Endless floor with seals, `deathwic:3`: [pipeline](pipeline-endless.gif), [seals](seals.gif).
 - A road square, `local:66,28`: [pipeline](pipeline-surface.gif).
 - The overworld's water: [drainage](drainage.gif) (the fall), [river-course](river-course.gif);
   `local:60,41`: [river-bands](river-bands.gif); `local:66,30`: [streams](streams.gif),

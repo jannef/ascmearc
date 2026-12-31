@@ -1,10 +1,10 @@
-# A dev scenario of the Ascmearc: straight onto the tenth floor of Dēaþwīc, the first layer
+# A dev scenario of the Ascmearc: straight onto the fifth floor of Dēaþwīc, the first layer
 # boss's, Gnægan the Rat King in his midden with the floor's way down hidden in it. A new character
 # here is level 1: give them levels with the dev `xp:` and `levelup:auto` first. Its `<` climbs to a
-# new ninth floor, as on any floor.
+# new fourth floor, as on any floor.
 name = "Rat King"
-description = "Dēaþwīc's tenth floor, kept by Gnægan the Rat King in his midden: no way down until he dies."
-start_level = "deathwic:10"
+description = "Dēaþwīc's fifth floor, kept by Gnægan the Rat King in his midden: no way down until he dies."
+start_level = "deathwic:5"
 seed = 1
 character = { race = "human", class = "warrior", name = "Wulfric" }
 wield = ["lantern"]

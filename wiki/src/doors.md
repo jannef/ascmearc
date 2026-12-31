@@ -168,8 +168,8 @@ struck once; striking it again does nothing.
 staircase and it opens for good, to you or anyone. However you come to be past a gate, by a fall
 or a way up from below, you can always walk back out to the stairs.
 
-The fifth floor of Dēaþwīc is a puzzle of such gates
-([The fifth floor](dungeon-guide.md#the-fifth-floor-a-seal-puzzle)).
+The third floor of Dēaþwīc is a puzzle of such gates
+([The third floor](dungeon-guide.md#the-third-floor-a-seal-puzzle)).
 
 These are the signs, in the order a level gives them out. Each has a colour of its own, and its
 gates and stones are drawn in it.

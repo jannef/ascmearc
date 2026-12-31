@@ -39,7 +39,7 @@
 //! made: the template's plan, or with `caves` percent the `caves_level` plan (the template with
 //! that table's fields over it). Its `[[dungeon.levels]]` rows, if any, pin the floors of their
 //! depths (any depth down, `to` unbounded): such a floor is made by the row's fields over the
-//! template, never as a caves floor (Dēaþwīc's fifth, its seal puzzle). It names no vault.
+//! template, never as a caves floor (Dēaþwīc's third, its seal puzzle). It names no vault.
 //!
 //! A branch of `kind = "tower"` goes up from a hand-made clearing instead of down
 //! (`super::tower`: `floors`, `clearing`, `top`, the `tower` generator, and what it refuses).
@@ -135,7 +135,7 @@
 //!                               # nowhere; its death seals its own Pit (`world/levels/pit.rs`)
 //!
 //! [[dungeon.endless.boss]]      # optional, one per layer: a layer boss and its lair
-//! depth = 10                    # the floor (each depth once)
+//! depth = 5                     # the floor (each depth once)
 //! creature = "gnaegan"          # a unique type, placed by the lair alone
 //! vault = "gnaegans_midden"     # the lair: a vault placing the boss, with a `>` (hidden)
 //!
@@ -448,7 +448,7 @@ pub struct Endless {
     /// Percent of floors made by the caves plan ([`DungeonDef::caves_plan`]); the rest by the
     /// template's.
     pub caves: u8,
-    /// The deepest floor whose danger the branch's roster still reaches: floors below it draw as
+    /// The first floor whose danger is the top of the branch's roster: floors below it draw as
     /// it does ([`crate::content::Content::spawning`]). Filled once everything is loaded
     /// (`Content::fill_generic`).
     pub roster_depth: u32,

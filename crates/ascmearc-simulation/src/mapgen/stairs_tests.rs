@@ -110,7 +110,7 @@ fn a_floor_its_stairs_can_never_suit_is_refused() {
 #[test]
 fn an_endless_floor_has_stairs_of_its_own() {
     let mut last = None;
-    for depth in [1, 2, 5, 10, 100] {
+    for depth in [1, 2, 3, 5, 50] {
         let id = format!("deathwic:{depth}");
         let given = (0..10).find_map(|seed| Some((seed, of_floor(&CONTENT, seed, &id)?)));
         let (seed, given) = given.expect("a floor of rooms");

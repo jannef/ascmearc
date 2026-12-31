@@ -88,8 +88,8 @@ creature, before counting those that come later. Creatures placed by hand, a
 [vault](#a-floor-starts-full)'s own folk, and the first kind a
 [teeming den](teeming-dens.md#teeming-dens) is drawn around are never dread draws.
 
-The more dangerous a place, the more often a draw is dread. In Dēaþwīc, whose danger is its
-floor number, the dread keep coming more often as the danger rises, even past the floor where
+The more dangerous a place, the more often a draw is dread. In Dēaþwīc, whose danger rises
+without end, the dread keep coming more often as it does, even past the floor where
 the other draws stop rising:
 
 {{#include generated/dread-draws.md}}

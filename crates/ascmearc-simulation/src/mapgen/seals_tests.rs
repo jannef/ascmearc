@@ -1,4 +1,4 @@
-//! The seal planner and validator (`seals.rs`) on Dēaþwīc's fifth floor, its seal puzzle: the
+//! The seal planner and validator (`seals.rs`) on Dēaþwīc's third floor, its seal puzzle: the
 //! puzzle's properties checked by a walk of this file's own, as the player moves (eight ways, a
 //! gate opened from its inner side by [`SealGate::from_inside`]), and the validator refusing floors
 //! made to break them.
@@ -11,7 +11,7 @@ use crate::mapgen::{ascii, generate, generate_measured, graph};
 use crate::test_support::CONTENT;
 use std::collections::VecDeque;
 
-const PUZZLE: &str = "deathwic:5";
+const PUZZLE: &str = "deathwic:3";
 
 fn puzzle(seed: u64) -> LevelTemplate {
     generate(&CONTENT, ("ascmearc", seed), PUZZLE, None).expect("the puzzle floor generates")
@@ -256,7 +256,7 @@ fn every_cell_has_a_way_out_through_a_gate_from_inside() {
 #[test]
 fn a_sealed_floor_snapshot() {
     insta::assert_snapshot!(
-        "deathwic_seed_1_depth_5_sealed",
+        "deathwic_seed_1_depth_3_sealed",
         ascii(&puzzle(1), &CONTENT)
     );
 }
