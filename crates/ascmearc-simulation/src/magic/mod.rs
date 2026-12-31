@@ -30,6 +30,7 @@ pub(crate) mod make;
 pub mod mods;
 pub(crate) mod name;
 pub mod numbers;
+pub mod rework;
 pub mod scars;
 pub mod worked;
 

@@ -91,6 +91,7 @@ pub(crate) mod presentation;
 mod profession_screen;
 mod quest_screen;
 mod rain;
+mod rework;
 mod rig_screen;
 #[cfg(test)]
 mod screen_snapshots;

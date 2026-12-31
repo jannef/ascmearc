@@ -189,6 +189,7 @@ above.
 | Gem, size and cut | `gems.md`, `gems.md#size-and-cut` |
 | Scroll, reading, unknown scrolls | `scrolls.md`, `scrolls.md#unknown-scrolls` |
 | Making out a scroll, the check to read one (Decipher script's use) | `scrolls.md#making-out-a-scroll` |
+| Scrolls that change an item (tempering, kindling, recasting, ennobling, quickening, heightening), the pick of three results | `scrolls.md#scrolls-that-change-an-item` |
 | Potion, elixir | `potions.md`, `potions.md#elixirs` |
 | Flask, throwing a potion | `potions.md#flasks` |
 | Equipment, slots, wielding and wearing | `equipment.md#what-fits-where` |

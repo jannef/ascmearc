@@ -296,7 +296,7 @@ with `--state`, the whole world state; then the player's own fields (`hp`, `mana
 `abilities`, `inventory`, `equipment`, `character`, `due`, `quests`, `story`, `epilogue`,
 `allies`, `companion`), what they know (seen actors with `health` and `effects`, `room`, `shop`,
 `weather`, `known_traps`, `known_hollows`, `known_locations`, `chests`), and what is pending or
-over (`parting`, `encounter`, `departure`, `ending`, `death`, `score`). `piety` and the
+over (`parting`, `offered`, `encounter`, `departure`, `ending`, `death`, `score`). `piety` and the
 encounter tables come only with `--state`. The fields are `dump/json.rs`'s.
 
 ## Action text syntax
@@ -364,7 +364,7 @@ case: a lower-case letter is a stack) or `:X,Y`, item ones `:LETTER`: `use:rage`
 - `throw_voice:X,Y`; `order:follow`, `order:stay`, `order:hunt:X,Y` (`creatures.md`).
 - `encounter:CHOICE` (`ambush`, `bluff`, `evade`, `fight`, `hail`, `hunt`, `pass`) and
   `parting:CHOICE` (`leave`, `betray`) answer what is pending; until then other timed actions
-  are refused.
+  are refused. So does `keep:N` (from 1), which keeps one of the results a scroll offers.
 
 ### Level-ups
 

@@ -5,7 +5,8 @@
 
 use super::*;
 use crate::content::ObjectId;
-use crate::magic::Quality;
+use crate::magic::loot::pick_weighted;
+use crate::magic::{Magic, Quality};
 use crate::skills::SkillId;
 use crate::test_support::{
     Scene, gives, gives_stack, last_text as last, magic_item, pack_names, plain_marks, recipe,

@@ -24,6 +24,7 @@ mod material;
 pub(in crate::world) mod miscast;
 mod read;
 mod restore;
+pub(in crate::world) mod rework;
 mod rod;
 mod ruin;
 mod school;
@@ -69,6 +70,7 @@ cfg_if! {
         mod miscast_stat_tests;
         pub(in crate::world) mod miscast_tests;
         mod read_tests;
+        mod rework_tests;
         mod rod_tests;
         mod ruin_tests;
         mod school_tests;

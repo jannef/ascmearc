@@ -527,9 +527,7 @@ impl Screen {
             ScreenName::Story => Screen::Story(StoryScreen::page(view)),
             ScreenName::Messages => Screen::Messages(MessagesScreen::new(view, content)),
             ScreenName::Drop => Screen::Objects(ObjectScreen::dropping(view)),
-            ScreenName::Identify => {
-                objects(ObjectList::Identify(IdentifyBy::Scroll(item.unwrap_or(0))))
-            }
+            ScreenName::Identify => objects(ObjectList::read_on(view, item.unwrap_or(0))),
             ScreenName::Abilities => Screen::Abilities(AbilitiesScreen::new(view, beneath.ability)),
             ScreenName::Scribe => Screen::Scribe(ScribeScreen::new(view)),
             ScreenName::Rig => Screen::Rig(RigScreen::new(view)),
@@ -1118,18 +1116,24 @@ pub(crate) fn converse(actions: &Queue<PlayerAction>, screens: &mut Screens) {
 }
 
 /// Opens the description screen of the stack the player's action this frame identified with the
-/// Identify spell or the scroll of identify and learned something of (`Event::Identified` of the core).
+/// Identify spell or the scroll of identify and learned something of (`Event::Identified` of the
+/// core), or the list of what a scroll just made known may be read on (`Event::AsksItem`).
 pub(crate) fn show_identified(actions: &Queue<PlayerAction>, screens: &mut Screens) {
     let Some(game) = screens.game() else { return };
     if actions.is_empty() || !screens.stack.is_empty() {
         return;
     }
     let identified = (game.last_outcome.events.iter()).find_map(|e| match e {
-        ascmearc_simulation::action::Event::Identified { item } => Some(*item),
+        ascmearc_simulation::action::Event::Identified { item } => {
+            Some((ScreenName::Describe, *item))
+        }
+        ascmearc_simulation::action::Event::AsksItem { item } => {
+            Some((ScreenName::Identify, *item))
+        }
         _ => None,
     });
-    if let Some(item) = identified {
-        screens.open_on(ScreenName::Describe, Some(item));
+    if let Some((screen, item)) = identified {
+        screens.open_on(screen, Some(item));
     }
 }
 
@@ -3336,6 +3340,41 @@ mod tests {
         // Esc returns to the map.
         frame(&mut app, &[ESC]);
         assert!(names(&app).is_empty());
+    }
+
+    /// An unknown scroll that works on an item is read at once; made known by that, it asks what
+    /// to read it on, and the choice reads it there.
+    #[test]
+    fn a_scroll_just_made_known_opens_the_list_of_what_it_fits() {
+        // Whoever reads makes the writing out.
+        let mut files: ascmearc_simulation::content::ContentFiles = ascmearc_assets::files();
+        files.edit_table("rules/decipher", |t| t.replace("base = 9", "base = -1000"));
+        let content = Arc::new(Content::load(&files).expect("loads"));
+        let mut world =
+            ascmearc_simulation::World::new(content.clone(), "showcase", None).expect("run");
+        let carried = "drop:a wish:long_sword wish:scroll_of_kindling";
+        for action in ascmearc_simulation::action::parse_actions(carried).expect("actions") {
+            world.apply(&action);
+        }
+        let mut app = app_with(content, Some(Game::from_world(world, "tamsin-1".into())));
+        app.then.extend([apply_each, Client::show_identified]);
+        let choose = (KeyCode::KeyA, "a");
+        frame(&mut app, &[(KeyCode::KeyR, "r"), choose]);
+        let Some(&Action::Read { item, target: None }) = actions(&app).last() else {
+            panic!("{:?}", actions(&app));
+        };
+        assert_eq!(names(&app), [ScreenName::Identify]);
+        frame(&mut app, &[choose]);
+        let Some(&Action::Read {
+            item: again,
+            target: Some(on),
+        }) = actions(&app).last()
+        else {
+            panic!("{:?}", actions(&app));
+        };
+        assert_eq!(again, item, "the same scroll");
+        assert!(matches!(on, ascmearc_simulation::ReadTarget::Item(on) if on != item));
+        assert!(names(&app).is_empty(), "the list closes");
     }
 
     /// The showcase beside the old hermit in the stairs nook (put there), the
