@@ -52,7 +52,7 @@ pub enum CraftEffect {
     /// (`world/crafting/craft_make.rs::make_out`, the one read), and a marked item is worth
     /// `worth_percent` % more
     /// ([`TalentBook::mark_percent`](crate::content::TalentBook::mark_percent), `Worked::value`),
-    /// the patron pays more for it, and it holds one enchantment more (`magic/capacity.rs`).
+    /// and the patron pays more for it.
     MakersMark { worth_percent: u32 },
 }
 

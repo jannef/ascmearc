@@ -43,7 +43,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 - An object is made of parts, each of one material. The first part is the main one: it decides the item's material, colour, and material modifiers.
 - Materials and gems show at once, identified or not. Only magic is hidden.
 - Names show the notable parts (gems, precious metals): "ruby-pommelled long sword", "gold and ruby amulet".
-- A material's properties are measured against steel's: weight, weapon and armour modifiers, worth, how often it is found, how hard it is to work, how well it holds magic, and how it stands up to acid, rust, and fire. A proof material is never damaged.
+- A material's properties are measured against steel's: weight, weapon and armour modifiers, worth, how often it is found, how hard it is to work, and how it stands up to acid, rust, and fire. A proof material is never damaged.
 - Uniques, items of proof, and objects a quest asks for are never damaged.
 - An object a quest asks for is never lost while the quest stands: nothing takes it, it never rots away (in the pack or dropped), and the player never sells, throws, shoots, hands it over, or uses it up in crafting (they are told they keep it). Dropped, it lies there to be picked up again.
 - An item may be made of another material from its part's list. That changes its weight, combat numbers, Protection, worth, colour, and name. The base material dominates; another is rare, weighted by how well it suits the item. A faction may favour materials for its gear.

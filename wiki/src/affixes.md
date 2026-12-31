@@ -89,8 +89,8 @@ or steal.
 {{#include generated/magic-suffixes.md}}
 
 Each tier's value is rolled once, when the item is made, anywhere within its range. An item
-remembers each affix's tier and value. How many affixes an item can hold is its
-[capacity](magic-items.md#capacity).
+remembers each affix's tier and value. No roll gives a tier above the fourth. How many affixes an
+item holds goes by its [rarity](magic-items.md#rarity).
 
 ## Banes
 

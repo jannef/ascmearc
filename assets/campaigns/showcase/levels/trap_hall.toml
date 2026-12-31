@@ -114,12 +114,12 @@ affixes = ["sharp:1", "of_the_lynx:1"]
 
 # Magic items of the game's systems, identified, one a cell further east past a gap: a caster's
 # staff (spells and mana), a mail coat for the pools (stamina and rage, eased for a caster), and an
-# amulet of the utility affixes (hunger, disease, potions).
+# amulet of the utility affixes (hunger, disease).
 [[item]]
 at = [42, 19]
 object = "quarterstaff"
 name = "Rune Song"
-affixes = ["potent:3", "baleful:1", "mystic:2", "of_the_magus:3", "of_siphoning:2"]
+affixes = ["potent:3", "mystic:2", "of_the_magus:3", "of_siphoning:2"]
 quality = "masterwork"
 parts = [{ part = "tip", of = "topaz" }]
 identified = true
@@ -136,7 +136,7 @@ identified = true
 at = [44, 19]
 object = "gold_amulet"
 name = "Hollow Charm"
-affixes = ["of_sustenance:4", "of_health:2", "of_the_alchemist:2"]
+affixes = ["hale:2", "of_sustenance:4", "of_health:2"]
 identified = true
 
 # A cursed ring, unidentified, past a gap east of the amulet: put on, it shows its curse and will

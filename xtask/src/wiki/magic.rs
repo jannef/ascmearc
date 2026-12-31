@@ -87,10 +87,11 @@ pub(super) fn magic_rarity(content: &Content) -> String {
     let _ = writeln!(
         out,
         "\nAn affix's tier is drawn evenly among those its item level reaches: every tier whose \
-         item level is at most the item's, the first as likely as the highest. An item of level \
-         40 or more can roll any tier of the ladder, the worst or the best. What a creature drops \
+         item level is at most the item's, the first as likely as the highest. No roll gives a \
+         tier above the {}th, whatever the item level. What a creature drops \
          has the creature's level as its item level, or the floor's where that is higher (up to \
-         {MAX_ITEM_LEVEL}); what lies on the floor has the floor's."
+         {MAX_ITEM_LEVEL}); what lies on the floor has the floor's.",
+        affixes.rolled_tiers
     );
     out
 }

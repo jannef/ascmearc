@@ -3,8 +3,8 @@
 # pass: the numbers are to be tuned after playtesting.
 #
 # Rarity: a normal item has no affixes; a magic item has a prefix, a suffix, or one of each (most
-# have one); a rare item has up to three prefixes and three suffixes (three to six affixes, most
-# often three) and a two-word name. An item never has two affixes of one `category` (as Path of
+# have one); a rare item has three or four, at most two prefixes and two suffixes, and a
+# two-word name. Rarity is the only limit: no material, make, or gem changes it. An item never has two affixes of one `category` (as Path of
 # Exile's mod groups; affixes/README.toml). Magic and rare items are found unidentified: their rarity
 # shows, their affixes do not, but their effects apply all the same.
 #
@@ -27,19 +27,24 @@ suffix = 40
 both = 20
 
 # How many affixes a rare item rolls: [count, weight] pairs. How many of them are prefixes is then
-# drawn evenly among the splits that keep at most `most_per_kind` of each (four affixes: one, two,
-# or three prefixes, a third each), so prefixes and suffixes are alike.
+# drawn evenly among the splits that keep at most `most_per_kind` of each (three affixes: one or two
+# prefixes, a half each), so prefixes and suffixes are alike.
 [rare]
-affixes = [[3, 50], [4, 30], [5, 15], [6, 5]]
+affixes = [[3, 50], [4, 30]]
 # The most prefixes, and the most suffixes, an item may have (a rare one; a magic item has at most
-# one of each). Twice this is the most affixes any item holds (the ceiling of its capacity and of
-# a pedlar's offer), and `affixes` counts no more.
-most_per_kind = 3
+# one of each). Twice this is the most affixes any item but a unique holds, and `affixes` and
+# a pedlar's offer count no more.
+most_per_kind = 2
 # The drop pool: of every 10,000 rare finds (floor loot, a vault's, a chest's, a hoard's, a den's,
 # what a creature drops, what a feature leaves), this many are a unique of the pool instead (one
 # whose own item level the find's reaches, not yet found in the run; `pool = true` in
 # data/uniques/). docs/dev/items.md "The drop pool".
 unique = 200
+
+# The highest tier whatever rolls an affix may give it: loot, wares, rewards, and enchanting. The item
+# level decides which of the tiers up to it are reached (each tier's `level`).
+[tiers]
+rolled = 4
 
 # The words of rare names: a first word, and a second for the kind of item.
 [names]

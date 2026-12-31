@@ -13,10 +13,9 @@
 //!   unique ([`refusal`]); a quest's object is refused at the start ("It will not take your
 //!   will.") ([`World::may_use_up`]). Then each kind's own: **Kindle**
 //!   a plain item; **Quicken** a magic item with one affix and room for another
-//!   (`magic::capacity`), or a rare with room, which takes a heart-crystal too; **Recast** a
-//!   magic (not rare: Unbind, then Imbue) item; **Imbue** a plain item of capacity 3 or more ("It would not
-//!   hold so much."); **Ennoble** a magic item of capacity 3 or more with room for one affix
-//!   more; **Unbind** a magic or rare item. No station, no tool: anywhere.
+//!   (one of each kind), or a rare with room (`[rare]`'s most), which takes a heart-crystal too; **Recast** a
+//!   magic (not rare: Unbind, then Imbue) item; **Imbue** a plain item;
+//!   **Ennoble** a magic item; **Unbind** a magic or rare item. No station, no tool: anywhere.
 //! - **The colour**: the crystal's colour (`data/crystals.toml`) narrows the roll to its
 //!   families, less those the seals shut ([`crate::magic::loot::roll_affix_within`]); with
 //!   nothing left to roll there the work is refused before it starts ("No more of that nature will take."). Imbue's first
@@ -41,10 +40,10 @@
 //!   Made, the roll is kept ([`enchant_band`]): Kindle draws the kind (`[magic]`'s prefix and suffix weights among the kinds that can
 //!   roll), then the affix, tier, and value; Quicken the affix of the kind the item lacks;
 //!   Recast takes every affix off and rolls as many of the same kinds, in order; Imbue draws the
-//!   count (`[rare] affixes`, held to the capacity), the split (`loot::rare_split`), each affix
+//!   count (`[rare] affixes`), the split (`loot::rare_split`), each affix
 //!   (a prefix while the split has one and the crystal can roll it, else a suffix), and the name
-//!   (`loot::rare_name`); Ennoble draws the kind evenly among those with room that can roll,
-//!   the affix, and the name; Unbind draws nothing and takes the magic off. Failed: the crystals are spent, the item as it was. Failed
+//!   (`loot::rare_name`); Ennoble draws a rare's count, then for each affix the item lacks of it
+//!   the kind evenly among those with room that can roll and the affix, and last the name; Unbind draws nothing and takes the magic off. Failed: the crystals are spent, the item as it was. Failed
 //!   by `warps_by` or more ([`crate::check::fumbled`]): the crystals spent and the item warped ([`ItemHarm::Enchant`], as a failed
 //!   Temper damages; of Proof, spared, and said so), one of a stack alone, set apart.
 //! - **Found again**: the picks in the pack are kept as the work begins and found again when it
@@ -69,8 +68,10 @@ use crate::content::{
     AffixKind, Content, EnchantKind, ItemHarm, ObjectDef, Rarity, RecipeDef, RecipeId, RecipeUse,
 };
 use crate::lang::{Arg, MessageId, Msg, Phrase};
-use crate::magic::loot::{pick_weighted, rare_name, rare_split, roll_affix_within, rolls_within};
-use crate::magic::{Affix, Magic, capacity, name};
+use crate::magic::loot::{
+    pick_weighted, rare_count, rare_name, rare_split, roll_affix_within, rolls_within,
+};
+use crate::magic::{Affix, Magic, name};
 use crate::msg;
 use crate::object::Stack;
 use crate::rng::Rng;
@@ -105,13 +106,6 @@ const FULL: MessageId = msg::crafting::HOLDS_ALL_IT_CAN;
 
 /// The refusal of a roll with nothing of the crystal's families left to draw.
 const NOTHING: MessageId = msg::crafting::NO_MORE_OF_THAT_NATURE;
-
-/// The refusal of an item whose capacity is below a rare's three affixes (Imbue's and
-/// Ennoble's; the row's [`RecipeLack::Room`] too).
-const SMALL: MessageId = msg::crafting::WOULD_NOT_HOLD_SO_MUCH;
-
-/// The fewest affixes a rare holds, and so the capacity Imbue and Ennoble want.
-const RARE_LEAST: u8 = 3;
 
 /// What `kind` works on, the row's words: "a plain item" (`crafting.takes_*_item`).
 fn item_words(kind: EnchantKind) -> MessageId {
@@ -158,22 +152,18 @@ pub(super) fn refusal(
     if stack.is_unique() {
         return Some(msg::crafting::WILL_NOT_TAKE_YOUR_WILL);
     }
-    let room = capacity(stack, content);
     match (kind, magic) {
         (EnchantKind::Kindle | EnchantKind::Imbue, Some(_)) => {
             Some(msg::crafting::MAGIC_IN_IT_ALREADY)
         }
-        (EnchantKind::Kindle, None) => None,
-        (EnchantKind::Imbue, None) => (room < RARE_LEAST).then_some(SMALL),
+        (EnchantKind::Kindle | EnchantKind::Imbue, None) => None,
         (
             EnchantKind::Quicken | EnchantKind::Recast | EnchantKind::Ennoble | EnchantKind::Unbind,
             None,
         ) => Some(msg::crafting::NO_MAGIC_IN_IT),
         // A rare's Quicken takes a heart-crystal too (`resolve`).
         (EnchantKind::Quicken, Some(m)) if m.rarity == Rarity::Rare => {
-            let full =
-                m.affixes.len() >= usize::from(room) || with_room(content, &m.affixes).is_empty();
-            full.then_some(FULL)
+            with_room(content, &m.affixes).is_empty().then_some(FULL)
         }
         (EnchantKind::Ennoble, Some(magic)) if magic.rarity == Rarity::Rare => {
             Some(msg::crafting::RARE_ALREADY)
@@ -181,13 +171,8 @@ pub(super) fn refusal(
         (EnchantKind::Recast, Some(magic)) if magic.rarity == Rarity::Rare => {
             Some(msg::crafting::RARE_UNBIND_FIRST)
         }
-        (EnchantKind::Quicken, Some(m)) => {
-            let full = m.affixes.len() >= 2 || m.affixes.len() >= usize::from(room);
-            full.then_some(FULL)
-        }
-        (EnchantKind::Ennoble, Some(_)) if room < RARE_LEAST => Some(SMALL),
-        (EnchantKind::Ennoble, Some(m)) => (m.affixes.len() >= usize::from(room)).then_some(FULL),
-        (EnchantKind::Recast | EnchantKind::Unbind, Some(_)) => None,
+        (EnchantKind::Quicken, Some(m)) => (m.affixes.len() >= 2).then_some(FULL),
+        (EnchantKind::Recast | EnchantKind::Ennoble | EnchantKind::Unbind, Some(_)) => None,
     }
 }
 
@@ -206,12 +191,10 @@ pub(super) fn lack(content: &Content, player: &Actor, recipe: &RecipeDef) -> Opt
         .map(|at| refusal(content, player, at, kind))
         .collect();
     if !why.contains(&None) {
-        return Some(
-            match why.contains(&Some(FULL)) || why.contains(&Some(SMALL)) {
-                true => RecipeLack::Room,
-                false => RecipeLack::Nothing,
-            },
-        );
+        return Some(match why.contains(&Some(FULL)) {
+            true => RecipeLack::Room,
+            false => RecipeLack::Nothing,
+        });
     }
     let crystals: u32 = (player.inventory.iter())
         .filter(|s| is_crystal(content, s))
@@ -908,7 +891,6 @@ fn worked(
     let def = content.object(stack.object);
     let families = resolved.first();
     let level = resolved.level;
-    let room = capacity(&stack, content);
     let fresh = |affixes: Vec<Affix>, rarity: Rarity, name: Option<crate::ident::Ident>| Magic {
         rarity,
         level,
@@ -935,16 +917,40 @@ fn worked(
                 stack.set_magic(Some(fresh(vec![affix], Rarity::Magic, None)));
             }
         }
-        EnchantKind::Quicken | EnchantKind::Ennoble => {
+        EnchantKind::Ennoble => {
             let Some(mut magic) = stack.magic().cloned() else {
                 return stack;
             };
-            // Ennoble and a rare's Quicken draw evenly among the kinds with room.
-            let evenly = kind == EnchantKind::Ennoble || magic.rarity == Rarity::Rare;
-            let drawn = match (evenly, resolved.kinds.as_slice()) {
+            let count = rare_count(content, rng);
+            while magic.affixes.len() < count {
+                let rolled = &magic.affixes;
+                let mut kinds = with_room(content, rolled);
+                kinds.retain(|&k| rolls_within(content, def, level, k, rolled, families));
+                let Some(&drawn) = rng.pick(&kinds) else {
+                    break;
+                };
+                let Some(affix) =
+                    roll_affix_within(content, rng, def, level, drawn, rolled, families)
+                else {
+                    break;
+                };
+                place(content, &mut magic.affixes, affix, drawn);
+            }
+            magic.rarity = Rarity::Rare;
+            magic.name = Some(rare_name(content, rng, def));
+            magic.level = level;
+            magic.identified = true;
+            stack.set_magic(Some(magic));
+        }
+        EnchantKind::Quicken => {
+            let Some(mut magic) = stack.magic().cloned() else {
+                return stack;
+            };
+            // A rare's draws evenly among the kinds with room.
+            let drawn = match (magic.rarity, resolved.kinds.as_slice()) {
                 (_, []) => return stack,
-                (true, kinds) => kinds[rng.index(kinds.len())],
-                (false, kinds) => kinds[0],
+                (Rarity::Rare, kinds) => kinds[rng.index(kinds.len())],
+                (_, kinds) => kinds[0],
             };
             let rolled = &magic.affixes;
             let Some(affix) = roll_affix_within(content, rng, def, level, drawn, rolled, families)
@@ -952,10 +958,6 @@ fn worked(
                 return stack;
             };
             place(content, &mut magic.affixes, affix, drawn);
-            if kind == EnchantKind::Ennoble {
-                magic.rarity = Rarity::Rare;
-                magic.name = Some(rare_name(content, rng, def));
-            }
             magic.level = level;
             magic.identified = true;
             stack.set_magic(Some(magic));
@@ -986,7 +988,7 @@ fn worked(
             stack.set_magic(Some(magic));
         }
         EnchantKind::Imbue => {
-            let rolled = imbued(content, rng, (def, level, room), &resolved.families);
+            let rolled = imbued(content, rng, (def, level), &resolved.families);
             if rolled.is_empty() {
                 return stack;
             }
@@ -997,19 +999,16 @@ fn worked(
     stack
 }
 
-/// Imbue's affixes for `def` at `level` with capacity `room`, from crystals of `families` in
-/// pick order (the module docs): the count (held to the capacity), the split, then each affix,
-/// prefixes before suffixes.
+/// Imbue's affixes for `def` at `level`, from crystals of `families` in pick order (the module
+/// docs): the count, the split, then each affix, prefixes before suffixes.
 fn imbued(
     content: &Content,
     rng: &mut Rng,
-    (def, level, room): (&ObjectDef, u8, u8),
+    (def, level): (&ObjectDef, u8),
     families: &[Vec<String>],
 ) -> Vec<Affix> {
-    let counts = &content.affixes().rare_counts;
-    let count = pick_weighted(rng, counts).copied().unwrap_or(RARE_LEAST);
-    let count = count.min(room).max(1);
-    let (prefixes, suffixes) = rare_split(content, rng, i32::from(count));
+    let count = rare_count(content, rng);
+    let (prefixes, suffixes) = rare_split(content, rng, count as i32);
     let mut left = [prefixes, suffixes];
     let mut every: Vec<String> = Vec::new();
     for family in families.iter().flatten() {
@@ -1019,7 +1018,7 @@ fn imbued(
     }
     let slot = |k: AffixKind| usize::from(k == AffixKind::Suffix);
     let mut rolled: Vec<Affix> = Vec::new();
-    for n in 0..usize::from(count) {
+    for n in 0..count {
         let these = families.get(n).unwrap_or(&every);
         let order = match left[0] > 0 {
             true => [AffixKind::Prefix, AffixKind::Suffix],
