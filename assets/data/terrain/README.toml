@@ -115,7 +115,8 @@
 # land slows a crossing, 1 to 1000; a map step onto it takes that times the map's percent,
 # rules/tuning.toml's [map], at normal speed, instead of 6 seconds; required for walkable terrain
 # on the overworld; a test checks it against the walk's cheapest crossing), local (the ground of the local area entered with `>` from a cell of it; none:
-# nothing to explore there), and landscape (what its land is like in
+# nothing to explore there), settlement (true where people live, a town or a steading: `>` comes
+# down in the middle of its square; default false), and landscape (what its land is like in
 # local areas: "plains", "grassland", "forest", "dense_forest", "hills", "swamp", or "farmland" pick the
 # generator of its own local areas; "road" runs a road through them towards the neighboring
 # roads and locations, amid the neighbors' land; "river" and "lake" put running or still water

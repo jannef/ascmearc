@@ -361,8 +361,8 @@ pub struct WorldState {
     pub(crate) last_step: Option<Dir>,
     /// The surface's cell the player went up from, to the map or a storey above the land, while the
     /// surface stays loaded and frozen for them (`world/levels/walk_map.rs`): `>` straight back down
-    /// comes down there; the first step on the map, or any other way off, stores the surface and
-    /// clears it.
+    /// comes down there (on a settlement, in its centre); the first step on the map, or any other
+    /// way off, stores the surface and clears it.
     pub(crate) walk_left: Option<Pos>,
     /// The closed door the player listens at during the turn being taken, and how much fainter
     /// a sound they hear through it (`world/skills/listen.rs`). Set by the action, cleared as it ends:

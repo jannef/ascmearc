@@ -2,12 +2,13 @@
 //! its way, what cannot be done to it, the way it comes after the player by stairs, over the
 //! open land, and over the map, and the bargain that sets it on them, alone and beside others.
 
+use crate::chunk::Chunk;
 use crate::content::{ActionKind, LevelKind, SURFACE};
 use crate::geom::{Dir, Pos};
 use crate::test_support::walk::{cell, middle, walk};
 use crate::test_support::{
-    Scene, act, afflict, all_of, creature_at, keep, last_text, replays_and_saves, run, scene, snel,
-    world,
+    Scene, act, afflict, all_of, creature_at, keep, last_text, quiet, replays_and_saves, run,
+    scene, snel, stand_at, world,
 };
 use crate::world::{ActorId, AllySource, World};
 
@@ -268,6 +269,29 @@ fn on_the_map_a_traveller_keeps_their_lead_and_one_who_stays_is_brought_down_to_
     act(&mut w, "wait");
     assert_eq!(w.state.current_level, SURFACE, "{}", last_text(&w));
     waits(&mut w, |w| !followers(w).is_empty());
+}
+
+/// Caught on a settlement's cell, the player is brought down on the side they came from, not in
+/// its centre as `>` would.
+#[test]
+fn who_is_caught_on_a_settlements_cell_comes_down_on_their_side_of_it() {
+    let mut w = quiet("ascmearc");
+    let map = w.content.overworld_of("ascmearc").expect("a map");
+    let at = (map.terrain.iter())
+        .find_map(|(p, &t)| w.content.terrain(t).settlement.then_some(p))
+        .expect("a settlement");
+    stand_at(&mut w, at);
+    w.state.last_step = Some(Dir::S);
+    w.state.away.push(crate::world::creatures::pursuer::Away {
+        creature: w.content.creature_id("follower").expect("a type"),
+        at,
+        when: w.state.time,
+    });
+    w.pursuers_come(&mut Vec::new());
+    assert_eq!(w.state.current_level, SURFACE);
+    // On the rim, or beside it if someone stood there.
+    let north = Chunk::new(at.x, at.y).origin().y;
+    assert!(w.player_pos().y - north <= 1, "{:?}", w.player_pos());
 }
 
 #[test]

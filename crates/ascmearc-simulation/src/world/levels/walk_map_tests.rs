@@ -8,11 +8,11 @@
 
 use crate::action::parse_actions;
 use crate::chunk::{CHUNK, Chunk};
-use crate::content::SURFACE;
-use crate::geom::Pos;
+use crate::content::{Placed, SURFACE};
+use crate::geom::{Dir, Pos};
 use crate::replay::Replay;
 use crate::test_support::walk::{cell, turns, walk};
-use crate::test_support::{kobold_at, last_text, stand_at, world};
+use crate::test_support::{alone, kobold_at, last_text, placed_cell, quiet, stand_at, world};
 use crate::world::World;
 use crate::world::test_actors::of_level;
 use crate::world::turn::record::Residency;
@@ -129,6 +129,59 @@ fn down_on_a_square_walked_onto_from_the_east_arrives_on_its_east_side() {
         "{:?} on the east side",
         w.player_pos()
     );
+}
+
+/// Whether the player stands in the centre of the settlement on the map's cell `at`: a hand-made
+/// level's player start; in a steading's yard, trodden earth two cells all round.
+fn in_the_centre(w: &World, at: Pos) -> bool {
+    let (c, here) = (Chunk::new(at.x, at.y), w.player_pos());
+    if let Some(Placed::Level(id, level)) = w.content.placed_at(&w.state.campaign, c) {
+        return here == placed_cell(w, id, level.player_start.expect("a start"));
+    }
+    let earth = w.content.terrain_id("dirt_road").expect("trodden earth");
+    let yard = |p: Pos| w.state.current().terrain.get(p) == Some(&earth);
+    Chunk::of(here) == c
+        && (-2..=2).all(|dy| (-2..=2).all(|dx| yard(Pos::new(here.x + dx, here.y + dy))))
+}
+
+#[test]
+fn down_on_a_settlement_arrives_in_its_centre_whatever_the_side_and_the_cell_left() {
+    let start = quiet("ascmearc");
+    let map = &start
+        .content
+        .overworld_of("ascmearc")
+        .expect("a map")
+        .terrain;
+    let settled = |t| start.content.terrain(t).settlement;
+    let settlements: Vec<Pos> = (map.iter())
+        .filter_map(|(p, &t)| settled(t).then_some(p))
+        .collect();
+    assert!(!settlements.is_empty());
+    for at in settlements {
+        let mut w = start.clone();
+        stand_at(&mut w, at);
+        for came in Dir::ALL {
+            // As walked onto from the next cell, the land left behind.
+            w.let_walk_go();
+            w.state.last_step = Some(came);
+            assert_eq!(turns(&mut w, "descend"), [true]);
+            assert_eq!(w.state.current_level, SURFACE, "{at:?}");
+            assert!(
+                in_the_centre(&w, at),
+                "{at:?} {came:?}: {:?}",
+                w.player_pos()
+            );
+            alone(&mut w);
+            assert_eq!(turns(&mut w, "ascend"), [true]);
+        }
+        // Up from the edge of its square and straight back down.
+        assert_eq!(turns(&mut w, "descend"), [true]);
+        let edge = w.walk_landing(Chunk::new(at.x, at.y), Some(Dir::N));
+        stand_at(&mut w, edge);
+        assert!(!in_the_centre(&w, at), "{at:?}: the premise");
+        assert_eq!(turns(&mut w, "ascend descend"), [true; 2]);
+        assert!(in_the_centre(&w, at), "{at:?}: {:?}", w.player_pos());
+    }
 }
 
 #[test]

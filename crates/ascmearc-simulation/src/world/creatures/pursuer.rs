@@ -208,7 +208,7 @@ impl World {
             // A meeting on the way is settled first (`encounter.rs`).
             if near && self.state.encounter.is_none() {
                 let steps = Msg::new(msg::creatures::PURSUER_NEARS);
-                self.descend_onto_walk(self.player_pos(), steps, events);
+                self.descend_onto_walk((self.player_pos(), None), steps, events);
             }
             return;
         }

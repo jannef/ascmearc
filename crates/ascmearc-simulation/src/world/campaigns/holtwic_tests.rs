@@ -15,8 +15,8 @@ use crate::world::*;
 const VILLAGE_CELL: Pos = Pos::new(12, 24);
 /// The fairy mound over Ælfhām, hidden in the wood.
 const MOUND: Pos = Pos::new(12, 38);
-/// Where the player arrives in the village: the lane from the north.
-const START: Pos = Pos::new(41, 1);
+/// A cell of the lane from the north.
+const LANE: Pos = Pos::new(41, 1);
 /// The moss bed's name: the place on Ælfhām's bottom floor where the quest puts the
 /// villager.
 const MOSS_BED: &str = "the moss bed";
@@ -64,7 +64,7 @@ fn entering_the_village_says_what_it_is() {
 #[test]
 fn up_from_the_lane_is_the_villages_cell() {
     let mut w = entered();
-    let lane = crate::test_support::placed_cell(&w, "holtwic", START);
+    let lane = crate::test_support::placed_cell(&w, "holtwic", LANE);
     stand_and_look(&mut w, lane);
     act(&mut w, "ascend");
     assert_eq!(
@@ -195,6 +195,6 @@ fn the_village_at_the_start() {
 
 #[test]
 fn a_run_in_the_village_replays_and_saves() {
-    let actions = "move:S*8 move:W*11 move:SW move:S*3 move:W*11 chat:NW ask:NW:fair_folk wait*3";
+    let actions = "move:W*19 move:NW move:W*3 chat:NW ask:NW:fair_folk wait*3";
     replays_and_saves(quiet("holtwic"), actions);
 }
