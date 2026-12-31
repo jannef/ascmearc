@@ -102,7 +102,7 @@ mutter_verb = { text = "rukoilee", of = "9e4ad8" }
 
 [ascmearc.hild.topic]
 mynster = { text = "Mynsteri on vanhempi ku kaupungin muuri. Sisaret on pitäny sitä siitä asti, ku suon luostari lähetti meidät tänne, ennen ku vesi nousi meidän emoluostarin yli. Me parannetaan, haudataan ja rukoillaan niiden puolesta, jotka menee kukkuloiden alle. Lepää sen lattialla: haavat umpeutuu täällä nopeemmin.", of = "e9093a" }
-fen = { text = "Fennmynster seiso Micelfennissä, suurella suolla, kauan sitten. Vesi nousi sen portaita vähän joka vuosi, kunnes kukaan ei enää pystyny pitämään sitä. Mitä siitä on jäljellä, on jossain kaislikon alla. Mä en lähtis ettimään sitä yksin.", of = "c04a1a" }
+fen = { text = "Fennmynster seiso Micelfennissä, suurella suolla, kauan sitten. Vesi nousi sen portaita vähän joka vuosi, kunnes kukaan ei enää pystyny pitämään sitä. Mitä siitä on jäljellä, on jossain kaislikon keskellä. Mä en lähtis ettimään sitä yksin.", of = "cc128a" }
 
 [ascmearc.hild.service.cure]
 reply = { text = "Mee terveenä, lapsi. Ja pysy poissa suolta.", of = "69b6e5" }
