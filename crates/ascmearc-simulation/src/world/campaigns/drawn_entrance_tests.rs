@@ -56,8 +56,18 @@ fn down_on_a_drawn_entrance_lands_on_its_start_in_sight_of_it() {
         assert_eq!(lies.zip(start).map(|(l, p)| l.cell(p)), Some(me), "{id}");
         assert!(!is_within(&w, &id, me), "{id}: before it, not in it");
         let level = w.state.current();
+        // Its floor, or the earth, rock, and stones it is under.
+        let rock = [
+            "packed_earth",
+            "granite",
+            "crag",
+            "standing_stone",
+            "boulder",
+        ];
+        let rock = rock.map(|id| CONTENT.terrain_id(id).expect("a terrain"));
+        let of_it = |p: Pos| is_within(&w, &id, p) || rock.contains(&level.terrain[p]);
         let seen = (level.place_area(me).cells())
-            .filter(|p| is_within(&w, &id, *p) && w.perception.is_visible(*p))
+            .filter(|p| of_it(*p) && w.perception.is_visible(*p))
             .count();
         assert!(seen > 20, "{id}: {seen} cells of it seen");
     }
@@ -122,8 +132,10 @@ fn a_drawn_entrances_folk_and_loot_are_the_dungeons_and_keep_to_it() {
             .map(|a| a.pos)
             .collect();
         assert!(!of_it.is_empty(), "{id}: nobody there");
+        // The land round the map may have things of its own.
+        let map = (CONTENT.world_of("ascmearc").and_then(|w| w.place(&id))).expect("its place");
         let loot: Vec<Pos> = (level.objects.keys().copied())
-            .filter(|p| square.contains(*p))
+            .filter(|p| map.cells.contains(*p))
             .collect();
         assert!(!loot.is_empty(), "{id}: nothing there");
         for p in loot {

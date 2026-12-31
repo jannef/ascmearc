@@ -1,0 +1,91 @@
+# Cealdhlāw's barrow, the level 0 of its dungeon (`map`, data/dungeons/cealdhlaw.toml): the great
+# mound on Hlāwdūn. A hand-made outdoor level that takes its danger, folk, loot, and traps from the
+# dungeon; they keep to the flags under its roof (`ground`), and the down round it is the land's.
+# One comes down (@) at the end of the avenue, in sight of the stones before the door.
+#
+# A long barrow of earth, kerbed with boulders, its broad end east. Before the door a horn of
+# standing stones; behind it, past the lights the shepherds see, a passage three wide, with a pair
+# of burial chambers and a pair of store chambers off it, and at its end the round chamber with the
+# stair (>) between two candles. The ways in are the door; the trench robbers cut from the north,
+# down into the end of the passage; the creep the kobolds dug from the south into a store chamber;
+# and the west chamber, its roof fallen in, from which a secret door ($) leads by the cell the
+# robbers missed. On the down lie three small mounds, one of them opened long ago.
+#
+# The `>` is the cell of the `<` of the floor below: move it only to a cell four in from that
+# floor's edges (the load refuses any other).
+name = "Cealdhlāw"
+kind = "outdoor"
+ground = "flagged_floor"
+map = '''
+dddddddddggggGGGgggddddbdddddddddddddddddddddggGGGGGGGGGGGGGGGGGGGggggggggddddddddddddddggg*
+dddddddddggggGGGgggddddddddddddddddddddddddddggGGGGGGGGGGGGGGGGGGGgbggggggddddddddddddddgggg
+dddddddddggggGGGgggdddddddddddddddddddddddddgggGGGGGGGGGGGGGGGGGGGgggggggggddddddddddddggggg
+dddddddddggggGGGggoEoddddgggggggddddddddgggggggGGGGGGGgggbggGGGGGGgggggggggggdgggggggggggggg
+dddddddddggggGGGgoEEEoddgggggggggdddddggggggggGGGGGGGgggggggggGGGggggggggggggggggggggggggg*d
+dddddddddggggGGGoEEEEEodgggGGGGgggdddgggggGGGGGGGGGGggggdgggggggggggggggggggbggggggGGGggggdd
+dddddddddggggGGGEEEEEEEdg*GGGGGggggdggggGGGGGGGGGGGGgggddddggggggggggggggggggggggGGGGGGggddd
+dddddddddggggGGGoEEEEEodggGGGGGGggggggggGGGGGGGGGGGGggdddddggggggggggggggggggggggGGGGGGggddd
+dddddddddggggGGGgoEEEoddggGGGGGGggggggggGGGGGGGGGGGGggdddddggg*ggggggggggggggggggGGGGGGggddd
+ddddddgggggggGGGggoEoddgggGGGGGggggggggggGGGGGGGGGGbgggdddgbgggggggggggggggggggggGGGGGGgggdd
+ddddgggggggggGGGgggggggggggGGGGgggggggggggggggGGGGGgggggggg*gggggggggggggggggggggGGGGGGgggdd
+dddggggggggggGGGggggggggggggggddggggggggggggggggggggggggggggggggggggOgOggggggggggGGGGGGGgggg
+dddgggggggggggggGGGGGGGGggggg,ddg,GGGgbgggggggggggggggggggggEEooogOggggggggggggggGGGGGGGgggg
+ddgggggGGgggggggGGGGGGGGGggggbddgGGGGGgggggggggggggoooooEooEEEEEEOgggggggggggggggGGGGGGGgggg
+ddggggGGGGGgggggGGGGGGGGGgggggddgGGGGGggggEoEEooooEEEEEEEEEEEEEEEggggdgggggggggggGGGGGGGgggg
+ddgggggGGGggggggGGGGGGGGGgggggdd,oEoEoooooEEEEEEEEEEEEEEEEEEEEEEEOgddggggggggggggGGGGGGGgggg
+ddggggggggggggggGGGGGGGGoEEoEoE,,EEEEEEEEE######EEEE#####EEEEEEEEggggggggggggggggGGGGGGGgggg
+ggg*gggggggggGGEooEoEEoEEEEEEEE,,,EEEEEEEE#K..K#EEEE#s.s#EEEEEEEEOdggggggggggggggggGGGGggggg
+gggggggggoEEoooEEEEEEEEEEEEEEEEE,,EEEEEEEE#....#EEEE#...#EEEEEEEEgggddgggggggggggggggbgggggg
+ggggggggoEEEEEEEEEEEEEEEE.....EE,,EEEEEEEE#s..h#EEEE#...#EEEEEEEEOggddgggOgggOgggOgggggggggg
+gggggggEEEEEEEEEEEEEEEEE.......,,,EEEEEEEE##.###EEEE##.##EEEEEEEEOdggdggggggggggggggggggggGG
+gggggggoEEEE,,,EE#####E....S...,,EEEEEEEEEE#.#EEEEEEE#.#EEEEEEEOOdddgddgggggggggggggggggggGG
+gggggggEEEE,,g,,E#.C.#E.................Q.................Q...i..dggggggggggggggggggg*ggggGG
+gggggggoEEE,g,,,.$...$...i.>.i...................................dgggggggggggggggggggg@gggGG
+gggggggEEEEE,,,,E#s.s#E..........................Q........Q...i..dddggggggggggggggggggggggGG
+gggggggoEEEE,,,EE#####E....S....EEEEEEEEEEE#.#EEEEEEE#.#EEEEEEEOOddggdddgggggggggggggggggbGG
+gggggggEEEEE,EEEEEEEEEEE.......EEEEEEEEEE###.##EEEEE##.##EEEEEEEEOgggdgddgggggggggggggggggGG
+ddddggg*oEEE,EEEEEEEEEEEE.....EEEEEEEEEEE#....#EEEEE#...#EEEEEEEEOdgdggddOggGdGggOgggggg*gGG
+ddddgggggoEE,oEEEEEEEEEEEEEEEEEEEEEEEEEEE#c..Z#EEEEE#..,#EEEEEEEEddggggddgggbGGgggggggggggGG
+dddddggggggggGGEooEEEoEEEEEEEEEEEEEEEEEEE#K..s#EEEEE#s.,#EEEEEEEEOdggggddgggGGGgggggggggggGG
+ddddd*gggggggGGGGgggggggEooooEoEEEEEEEEEE##.###EEEEE#####EEEEEEEEdgdggddggggGGGGgggggggggGGG
+dddddddggggggGGGGggggggggggggggggoEEEEoEoo.EEEEEEEEEEEEEEEEEEEEEEOddgggdbggGGGGGGgggggggGGGG
+ddddddddggggggGGGggggggggggggggggggggggggg.ooooooooEEEEEEEEEEEEEEdgggggggggGGGGGGGGGGGGGGGGG
+ddddddddggggg*GGGGGGGbGggggddddddgggggggg.ggggdddddEooEEoEEoEEEEEOddgggggggGGGGGGGGGGGGGGGGG
+dddddddddggggggGGGGGGGGgggddddddddddddddd.ddddddddddddddddddooEoodOdggggggGGGGgGGGGGGGGGbGGG
+dddddddddgggggggGGGGGGGgggddddddddddddddd,,dddddddddddddddddddddddddOgOgggGGGEdEGGGGGGGGGGGG
+dddddddddgggggggGGGGGGGgggddddddddddddddddddddddddddddddddddddddddddgggggggGEE,EEGGGbGGGGGGG
+ggggdddddgggggggggGGGGGgggdddddddgg*ggdddddddddddddddgggggdddddddddddggggggEEEdEEEGGGGGGGGGG
+gggggdddddgggggggggGGGGgggdddddgg*ggggggdddddddgggggggggggggdddddbddddddgggoEE,EEoGGGGGGGGGG
+gggggdddddgggggggg*ggbgggggdddggggggggggddddddgggEoEggggggggddddddddddddddgEEEEEEEGGGGGGGGGG
+GGgggddddddgggggggggggggggggdgggggGGGgggdddddgggEEEEEggggggggdddddbdddddddddEEEEEgGGGGGGGGGG
+GGGggdddddddgggggggggggggggggggggGGGGGggdddddgggoEEEoggggggggddddddddddddddddEoEggGGGGGGGGGG
+GGGggdddddddgggggggggggggggggggggGGGGGgggddddgggEEEEEgggggbggdddddddddddddddddddggGGGGGGGGGG
+GGGggdddddddgggggggggggggggggggggGGGGGgggddddggggEoEgggggggggdddddddddddddddddddggGGGGGGGGGG
+GGgggddddddgggggbggggggggggddggbggGGGggggddddgggggggggggGggggddddddddddddddddddgggGGGGGGGGGG
+Gggggdddddgg*gggggbgggggggdddddggggggggggdddggggggggggGGGGgggggddggggggggggggggggggGGGGGGGGG
+'''
+
+[legend]
+"g" = "grass"
+"G" = "tall_grass"
+"d" = "dry_grass"
+"*" = "buttercups"
+"b" = "bush"
+"S" = { terrain = "statue", ground = "flagged_floor" }
+"," = "rubble"
+"." = "flagged_floor"
+"i" = { terrain = "candles", ground = "flagged_floor" }
+"O" = "standing_stone"
+"c" = { terrain = "chest", ground = "flagged_floor" }
+"C" = { terrain = "chest", ground = "flagged_floor", locked = true }
+"$" = { terrain = "door_closed", ground = "flagged_floor", secret = true }
+"h" = { terrain = "shelves", ground = "flagged_floor" }
+"K" = { terrain = "barrel", ground = "flagged_floor" }
+"Z" = { terrain = "sacks", ground = "flagged_floor" }
+">" = "stairs_down"
+"#" = "wall"
+"E" = "packed_earth"
+"o" = "boulder"
+"Q" = { terrain = "standing_stone", ground = "flagged_floor" }
+"s" = { terrain = "flagged_floor", objects = ["bones"] }
+"@" = { terrain = "grass", spawn = "player" }

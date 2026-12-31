@@ -1,0 +1,14 @@
+# Bare rock under a rock roof: the floor of a cave or a hollow mound on an outdoor level, such as
+# Ælfhām's, where neither sun nor sky reaches (`roofed`). A cave of a generator's has the stone
+# floor (`floor`).
+[[terrain]]
+id = "cave_floor"
+form = "ground"
+name = "cave floor"
+stone = true
+glyph = "⋅"
+snow_hides = 2
+fg = "#7c766c"
+bg = "#1a1815"
+noise = "stone"
+roofed = true

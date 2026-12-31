@@ -87,6 +87,7 @@ flowers: Wildflowers.
 withered_flowers: Withered flowers.
 flagstones: A flagstone path.
 flagged_floor: A flagged floor.
+cave_floor: A cave floor.
 tree: A tree.
 bare_tree: A bare tree.
 budding_tree: A budding tree.

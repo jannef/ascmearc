@@ -41,6 +41,13 @@ population_count = { per_1000 = 15, least = 8, most = 16 }
 shops = { chance = 0 }
 room_effects = { chance = 0 }
 
+# The mound on the land, drawn by hand and walked into: a gallery and a hall, a few of the court at
+# their door.
+[dungeon.entrance]
+map = "aelfham_mound"
+population_count = 7
+loot = [1, 2]
+
 # The bottom: the moss bower, where the taken are kept.
 [[dungeon.levels]]
 from = 3
