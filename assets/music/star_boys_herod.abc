@@ -9,6 +9,8 @@
 %   Kotiseutu 1910, no. 8-9, pp. 109-114: https://fi.wikisource.org/wiki/Oulun_%E2%80%9Etiernapojista%E2%80%9D .
 %   Under each line stand the words, then their sounds in the phonetic alphabet, which are sung.
 %
+% THE SPEECHES: behind the song, from bar 15: each is recited by its own singer on a tone or two, which are ours.
+%
 % THE TUNE: handed down by singing, its maker unknown. It was read from the melody line of a booklet of 2004 that the
 %   project's owner gave; no print from before 1929 has been found to set beside it. The booklet's piano part was not
 %   used.
@@ -53,9 +55,23 @@ w: he ˈkom to |
 (F,2 D2) (C4 A,4) | % bar 13
 w: Beth- _ le- _ |
 w: ˈbɛθ- _ lɛ- _ |
-(G,4 F,4) z4 |] % bar 14
+(G,4 F,4) z4 | % bar 14
 w: em. _ |
 w: ɛm _ |
+[M:4/4][Q:1/4=104]z16 | % bar 15
+z8 !ff!A,2 A,2 A,2 A,2 | % bar 16
+w: Mē þyncþ þæt þū |
+w: me θʏŋkt θæt θu |
+A,2 C3 A,2 A,5 z4 | % bar 17
+w: eart lēod- ha- ta. |
+w: æə̯rt ˈleo̯d- hɑ- tɑ |
+z16 | % bar 18
+z16 | % bar 19
+z16 | % bar 20
+z16 | % bar 21
+z16 | % bar 22
+z16 | % bar 23
+z16 |] % bar 24
 [V:Loge]
 [M:3/4]z12 | % bar 1
 z12 | % bar 2
@@ -76,9 +92,19 @@ w: he ˈkom to |
 (F,2 D2) (C4 A,4) | % bar 13
 w: Beth- _ le- _ |
 w: ˈbɛθ- _ lɛ- _ |
-(G,4 F,4) z4 |] % bar 14
+(G,4 F,4) z4 | % bar 14
 w: em. _ |
 w: ɛm _ |
+[M:4/4]z16 | % bar 15
+z16 | % bar 16
+z16 | % bar 17
+z16 | % bar 18
+z16 | % bar 19
+z16 | % bar 20
+z16 | % bar 21
+z16 | % bar 22
+z16 | % bar 23
+z16 |] % bar 24
 [V:Fasolt]
 [M:3/4]z12 | % bar 1
 z12 | % bar 2
@@ -99,9 +125,19 @@ w: he ˈkom to |
 (F,2 D2) (C4 A,4) | % bar 13
 w: Beth- _ le- _ |
 w: ˈbɛθ- _ lɛ- _ |
-(G,4 F,4) z4 |] % bar 14
+(G,4 F,4) z4 | % bar 14
 w: em. _ |
 w: ɛm _ |
+[M:4/4]z16 | % bar 15
+z16 | % bar 16
+z16 | % bar 17
+z16 | % bar 18
+z16 | % bar 19
+z16 | % bar 20
+z16 | % bar 21
+z16 | % bar 22
+z16 | % bar 23
+z16 |] % bar 24
 [V:Wotan]
 [M:3/4]z12 | % bar 1
 z12 | % bar 2
@@ -138,9 +174,35 @@ w: he ˈkom to |
 (F,2 D2) (C4 A,4) | % bar 13
 w: Beth- _ le- _ |
 w: ˈbɛθ- _ lɛ- _ |
-(G,4 F,4) z4 |] % bar 14
+(G,4 F,4) z4 | % bar 14
 w: em. _ |
 w: ɛm _ |
+[M:4/4]!ff!C,2 C,2 F,3 C,2 C,2 F,5 | % bar 15
+w: Ic eom Hē- rō- dēs cy- |
+w: ʔɪç eo̯m ˈhe- ro- dɛs ˈkʏ- |
+C,5 z11 | % bar 16
+w: ning! |
+w: nɪŋ |
+z16 | % bar 17
+F,3 C,2 C,2 C,2 C,2 F,3 C,2 | % bar 18
+w: Ne- se! Ne eom ic lēod- ha- |
+w: ˈnɛ- zɛ nɛ eo̯m ɪç ˈleo̯d- hɑ- |
+C,5 z2 C,2 F,3 C,2 C,2 | % bar 19
+w: ta, ac Hē- rō- dēs |
+w: tɑ ʔɑk ˈhe- ro- dɛs |
+F,3 C,2 C,2 C,2 F,3 C,4 | % bar 20
+w: cy- ning of Hie- ru- sa- |
+w: ˈkʏ- nɪŋ ɔv jɛ- ˈru- zɑ- |
+C,5 z2 C,2 F,3 C,2 C,2 | % bar 21
+w: lem, þe gyl- den- ne |
+w: lɛm θɛ ˈɡʏl- dɛn- nɛ |
+C,2 F,3 C,5 z2 F,4 | % bar 22
+w: bēag be- re æf- |
+w: bæə̯x ˈbɛ- rɛ ˈʔæf- |
+C,2 F,3 C,2 F,3 C,6 | % bar 23
+w: ter mī- num iel- drum. |
+w: tɛr ˈmi- nʊm ˈʔɛl- drʊm |
+z16 |] % bar 24
 [V:Fag1]
 [M:3/4]!f!!accent!.F,,2z2 .C,2z2 .C,2z2 | % bar 1
 !accent!.F,,2z2 .G,,2z2 .G,,2z2 | % bar 2
@@ -155,7 +217,17 @@ w: ɛm _ |
 !accent!.F,,2z2 .B,,2z2 .B,,2z2 | % bar 11
 !accent!.B,,2z2 .C,2z2 .C,2z2 | % bar 12
 !accent!.F,,2z2 .C,2z2 .C,2z2 | % bar 13
-!accent!.C,,2z2 .C,2z2 .C,2z2 |] % bar 14
+!accent!.C,,2z2 .C,2z2 .C,2z2 | % bar 14
+[M:4/4]z16 | % bar 15
+z16 | % bar 16
+z16 | % bar 17
+z16 | % bar 18
+z16 | % bar 19
+z16 | % bar 20
+z16 | % bar 21
+z16 | % bar 22
+z16 | % bar 23
+z16 |] % bar 24
 [V:Hrp]
 [M:3/4]!ff!F,2[FA]2 C2F2 F,2[FA]2 | % bar 1
 F,2[FA]2 C2E2 C,2[EG]2 | % bar 2
@@ -170,7 +242,17 @@ C,2[EG]2 C2F2 F,2[FA]2 | % bar 10
 F,2[FA]2 B,2F2 B,,2[FB]2 | % bar 11
 B,,2[FB]2 C2F2 F,2[FA]2 | % bar 12
 F,2[FA]2 C2F2 F,2[FA]2 | % bar 13
-C,2[EG]2 C2F2 F,2[FA]2 |] % bar 14
+C,2[EG]2 C2F2 F,2[FA]2 | % bar 14
+[M:4/4]!arpeggio![F,CFA]8 z8 | % bar 15
+z8 !arpeggio![F,CFA]8 | % bar 16
+z16 | % bar 17
+!arpeggio![F,CFA]8 z8 | % bar 18
+z16 | % bar 19
+z16 | % bar 20
+z16 | % bar 21
+z16 | % bar 22
+z16 | % bar 23
+z16 |] % bar 24
 [V:Vc1]
 [M:3/4]!mf!!tenuto!C,12 | % bar 1
 !tenuto!C,12 | % bar 2
@@ -185,7 +267,17 @@ C,2[EG]2 C2F2 F,2[FA]2 |] % bar 14
 !tenuto!C,12 | % bar 11
 !tenuto!C,12 | % bar 12
 !tenuto!C,12 | % bar 13
-!tenuto!C,12 |] % bar 14
+!tenuto!C,12 | % bar 14
+[M:4/4]!mf!!tenuto!C,16 | % bar 15
+!tenuto!C,16 | % bar 16
+!tenuto!C,16 | % bar 17
+!tenuto!C,16 | % bar 18
+!tenuto!C,16 | % bar 19
+!tenuto!C,16 | % bar 20
+!tenuto!C,16 | % bar 21
+!tenuto!C,16 | % bar 22
+!tenuto!C,16 | % bar 23
+!tenuto!C,16 |] % bar 24
 [V:CB1]
 [M:3/4]!f!!tenuto!F,,12 | % bar 1
 !tenuto!F,,4 !tenuto!C,,8 | % bar 2
@@ -200,7 +292,17 @@ C,2[EG]2 C2F2 F,2[FA]2 |] % bar 14
 !tenuto!F,,4 !tenuto!B,,,8 | % bar 11
 !tenuto!B,,,4 !tenuto!F,,8 | % bar 12
 !tenuto!F,,12 | % bar 13
-!tenuto!C,,4 !tenuto!F,,8 |] % bar 14
+!tenuto!C,,4 !tenuto!F,,8 | % bar 14
+[M:4/4]!mf!!tenuto!F,,16 | % bar 15
+!tenuto!F,,16 | % bar 16
+!tenuto!F,,16 | % bar 17
+!tenuto!F,,16 | % bar 18
+!tenuto!F,,16 | % bar 19
+!tenuto!F,,16 | % bar 20
+!tenuto!F,,16 | % bar 21
+!tenuto!F,,16 | % bar 22
+!tenuto!F,,16 | % bar 23
+!tenuto!F,,16 |] % bar 24
 [V:Pk]
 [M:3/4]!f!!accent!F,,2 z F,, F,,2z2 C,2z2 | % bar 1
 !accent!F,,2 z F,, C,2C,2 C,4 | % bar 2
@@ -215,4 +317,14 @@ C,2[EG]2 C2F2 F,2[FA]2 |] % bar 14
 !accent!F,,4 z4 C,2C,2 | % bar 11
 !accent!F,,4 z4 C,2C,2 | % bar 12
 !accent!F,,4 z4 C,2C,2 | % bar 13
-!accent!C,4 z4 C,2C,2 |] % bar 14
+!accent!C,4 z4 C,2C,2 | % bar 14
+[M:4/4]z16 | % bar 15
+z16 | % bar 16
+z16 | % bar 17
+z16 | % bar 18
+z16 | % bar 19
+z16 | % bar 20
+z16 | % bar 21
+z16 | % bar 22
+z16 | % bar 23
+z16 |] % bar 24

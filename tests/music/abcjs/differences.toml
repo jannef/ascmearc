@@ -231,3 +231,21 @@ case = "walkuere_storm"
 what = "ornaments: abcjs plays the timpani's rolls (!trill!) as notes of the bar"
 standard = "silent"
 why = "design §6.2"
+
+[[difference]]
+case = "star_boys_herod"
+what = "tempo: after a Q: in the tune abcjs scales its times to the first tempo (bar 15 on); rests: it makes a rest that fills a 4/4 bar as long as a bar of the tune's first metre, 3/4"
+standard = "ours"
+why = "3.1.8: a tempo says how many beats a minute, and changes no written length; a rest is as long as it is written (§4.5)"
+
+[[difference]]
+case = "star_boys_star"
+what = "tempo: after a Q: in the tune abcjs scales its times to the first tempo (bar 17 on)"
+standard = "ours"
+why = "3.1.8: a tempo says how many beats a minute, and changes no written length"
+
+[[difference]]
+case = "star_boys_kneel"
+what = "tempo: after a Q: in the tune abcjs scales its times to the first tempo (bar 15 on); rests: it makes a rest that fills a 4/4 bar as long as a bar of the tune's first metre, 6/8"
+standard = "ours"
+why = "3.1.8: a tempo says how many beats a minute, and changes no written length; a rest is as long as it is written (§4.5)"

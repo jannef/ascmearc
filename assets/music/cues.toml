@@ -78,5 +78,9 @@ performers = { star_herod = ["Wotan", "Fag1", "Pk"], star_king = ["Froh", "Vc1"]
 piece = """star_boys_greeting\
   +star_boys_herod\
   +star_boys_star\
+  +star_boys_king\
+  +star_boys_kneel\
+  +star_boys_soldiers\
+  +star_boys_thanks\
   +star_boys_farewell\
 """

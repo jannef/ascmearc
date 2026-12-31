@@ -217,5 +217,29 @@ enter = "1"
 [[seam]]
 from = "star_boys_star"
 leave = "end"
+into = "star_boys_king"
+enter = "1"
+
+[[seam]]
+from = "star_boys_king"
+leave = "end"
+into = "star_boys_kneel"
+enter = "1"
+
+[[seam]]
+from = "star_boys_kneel"
+leave = "end"
+into = "star_boys_soldiers"
+enter = "1"
+
+[[seam]]
+from = "star_boys_soldiers"
+leave = "end"
+into = "star_boys_thanks"
+enter = "1"
+
+[[seam]]
+from = "star_boys_thanks"
+leave = "end"
 into = "star_boys_farewell"
 enter = "1"

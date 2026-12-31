@@ -9,6 +9,8 @@
 %   Kotiseutu 1910, no. 8-9, pp. 109-114: https://fi.wikisource.org/wiki/Oulun_%E2%80%9Etiernapojista%E2%80%9D .
 %   Under each line stand the words, then their sounds in the phonetic alphabet, which are sung.
 %
+% THE SPEECHES: behind the song, from bar 17: each is recited by its own singer on a tone or two, which are ours.
+%
 % THE TUNE: handed down by singing, its maker unknown. It was read from the melody line of a booklet of 2004 that the
 %   project's owner gave; no print from before 1929 has been found to set beside it. The booklet's piano part was not
 %   used.
@@ -79,9 +81,43 @@ w: ˈɡɔld ɑnd ˈre- kɛls ɑnd _ |
 (C4 B,4) A,4 !breath!B,4 | % bar 15
 w: myr- _ ran, and |
 w: ˈmʏ- _ rɑn ʔɑnd |
-(C4 B,4) A,4 z4 |] % bar 16
+(C4 B,4) A,4 z4 | % bar 16
 w: myr- _ ran. |
 w: ˈmʏ- _ rɑn |
+[Q:1/4=104]z16 | % bar 17
+z16 | % bar 18
+z16 | % bar 19
+z16 | % bar 20
+z16 | % bar 21
+z16 | % bar 22
+z16 | % bar 23
+z16 | % bar 24
+z16 | % bar 25
+z16 | % bar 26
+z16 | % bar 27
+z16 | % bar 28
+z16 | % bar 29
+z16 | % bar 30
+z16 | % bar 31
+z16 | % bar 32
+z16 | % bar 33
+z16 | % bar 34
+z16 | % bar 35
+z16 | % bar 36
+z16 | % bar 37
+z16 | % bar 38
+z16 | % bar 39
+!ff!A,2 C3 A,2 A,2 A,5 z2 | % bar 40
+w: Ān hlā- ford ic eom |
+w: ʔɑn ˈhlɑ- vɔrd ɪç eo̯m |
+A,2 C3 A,2 A,2 C3 A,2 A,2 | % bar 41
+w: and cy- ning of Si- gel- hear- |
+w: ʔɑnd ˈkʏ- nɪŋ ɔv ˈsɪ- jɛl- hæə̯r- |
+A,2 A,2 C3 A,5 z4 | % bar 42
+w: we- na lan- de. |
+w: wɛ- nɑ ˈlɑn- dɛ |
+z16 | % bar 43
+z16 |] % bar 44
 [V:Loge]
 !mf!z14 C,2 | % bar 1
 w: Se |
@@ -128,9 +164,49 @@ w: ˈɡɔld ɑnd ˈre- kɛls ɑnd _ |
 (C4 B,4) A,4 !breath!B,4 | % bar 15
 w: myr- _ ran, and |
 w: ˈmʏ- _ rɑn ʔɑnd |
-(C4 B,4) A,4 z4 |] % bar 16
+(C4 B,4) A,4 z4 | % bar 16
 w: myr- _ ran. |
 w: ˈmʏ- _ rɑn |
+z16 | % bar 17
+!ff!G,2 G,2 G,2 G,2 A,3 G,2 G,3 | % bar 18
+w: Hēr ic eom, mīn mild- heor- ta |
+w: her ɪç eo̯m min ˈmɪld- heo̯r- tɑ |
+A,3 G,5 z8 | % bar 19
+w: hlā- ford! |
+w: ˈhlɑ- vɔrd |
+z16 | % bar 20
+z16 | % bar 21
+z8 G,2 G,2 A,4 | % bar 22
+w: Ic ge- seah |
+w: ʔɪç jɛ- ˈzæə̯x |
+G,2 G,5 z2 A,3 G,2 G,2 | % bar 23
+w: þā þrī. Lē- a- se |
+w: θɑ θri ˈle- ɑ- zɛ |
+A,3 G,2 G,5 z2 G,2 A,2 | % bar 24
+w: wǣ- ron hīe, and fēr- |
+w: ˈwæ- rɔn hiə̯ ʔɑnd ˈfer- |
+G,2 A,3 G,2 G,2 G,2 G,5 | % bar 25
+w: don ō- þer- ne weg hām. |
+w: dɔn ˈʔo- ðɛr- nɛ wɛj hɑm |
+z16 | % bar 26
+z16 | % bar 27
+z16 | % bar 28
+z16 | % bar 29
+z16 | % bar 30
+z16 | % bar 31
+z16 | % bar 32
+z16 | % bar 33
+z16 | % bar 34
+z16 | % bar 35
+z16 | % bar 36
+z16 | % bar 37
+z16 | % bar 38
+z16 | % bar 39
+z16 | % bar 40
+z16 | % bar 41
+z16 | % bar 42
+z16 | % bar 43
+z16 |] % bar 44
 [V:Fasolt]
 !mf!z14 C,2 | % bar 1
 w: Se |
@@ -177,9 +253,37 @@ w: ˈɡɔld ɑnd ˈre- kɛls ɑnd _ |
 (A,4 G,4) F,4 !breath!G,4 | % bar 15
 w: myr- _ ran, and |
 w: ˈmʏ- _ rɑn ʔɑnd |
-(A,4 G,4) F,4 z4 |] % bar 16
+(A,4 G,4) F,4 z4 | % bar 16
 w: myr- _ ran. |
 w: ˈmʏ- _ rɑn |
+z16 | % bar 17
+z16 | % bar 18
+z16 | % bar 19
+z16 | % bar 20
+z16 | % bar 21
+z16 | % bar 22
+z16 | % bar 23
+z16 | % bar 24
+z16 | % bar 25
+z16 | % bar 26
+z16 | % bar 27
+z16 | % bar 28
+z16 | % bar 29
+z16 | % bar 30
+z16 | % bar 31
+z16 | % bar 32
+z16 | % bar 33
+z16 | % bar 34
+z16 | % bar 35
+z16 | % bar 36
+z16 | % bar 37
+z16 | % bar 38
+z16 | % bar 39
+z16 | % bar 40
+z16 | % bar 41
+z16 | % bar 42
+z16 | % bar 43
+z16 |] % bar 44
 [V:Wotan]
 z14 !mf!C,2 | % bar 1
 w: Se |
@@ -226,9 +330,77 @@ w: ˈɡɔld ɑnd ˈre- kɛls ɑnd _ |
 (A,4 G,4) F,4 !breath!G,4 | % bar 15
 w: myr- _ ran, and |
 w: ˈmʏ- _ rɑn ʔɑnd |
-(A,4 G,4) F,4 z4 |] % bar 16
+(A,4 G,4) F,4 z4 | % bar 16
 w: myr- _ ran. |
 w: ˈmʏ- _ rɑn |
+!ff!F,3 C,2 C,5 z6 | % bar 17
+w: Cniht, mīn þegn! |
+w: ˈknɪçt min θɛjn |
+z16 | % bar 18
+z16 | % bar 19
+C,2 F,3 C,2 C,2 C,2 C,2 F,3 | % bar 20
+w: Ge- sā- we þū þā þrī wī- |
+w: jɛ- ˈzɑ- wɛ θu θɑ θri ˈwi- |
+C,5 z2 C,2 F,3 C,4 | % bar 21
+w: san of ēast- dǣ- |
+w: zɑn ʔɔv ˈʔæə̯st- dæ- |
+C,5 z11 | % bar 22
+w: le? |
+w: lɛ |
+z16 | % bar 23
+z16 | % bar 24
+z16 | % bar 25
+z4 C,2 C,2 F,3 C,2 F,3 | % bar 26
+w: Þæt mē sā- re hrēo- |
+w: θæt me ˈsɑ- rɛ ˈreo̯- |
+C,5 z2 C,2 C,2 F,3 C,2 | % bar 27
+w: weþ! Scēaþ on mī- num |
+w: wɛθ ʃæə̯θ ɔn ˈmi- nʊm |
+F,3 C,5 z2 C,2 C,2 F,2 | % bar 28
+w: gyr- dle, sweord on mīn- |
+w: ˈɡʏr- dlɛ sweo̯rd ɔn ˈmin- |
+C,2 F,3 C,5 z2 C,2 C,2 | % bar 29
+w: re han- da, þe ic |
+w: rɛ ˈhɑn- dɑ θɛ ɪç |
+C,2 F,3 C,2 F,3 C,2 C,4 | % bar 30
+w: wiþ eal- le mī- ne fīend |
+w: wɪθ ˈʔæə̯l- lɛ ˈmi- nɛ fiə̯nd |
+C,5 z3 C,2 C,2 C,2 F,2 | % bar 31
+w: bær! Nim nū mīn grǣ- |
+w: bær nɪm nu min ˈɡræ- |
+C,2 C,5 z2 C,2 C,2 C,3 | % bar 32
+w: ge hors, and rīd tō |
+w: jɛ hɔrs ʔɑnd rid to |
+F,3 C,2 C,5 z2 C,2 C,2 | % bar 33
+w: Beth- le- em, and of- |
+w: ˈbɛθ- lɛ- ɛm ʔɑnd ɔf- |
+F,3 C,2 F,3 C,2 F,6 | % bar 34
+w: sleah þǣr eal- le cna- |
+w: ˈslæə̯x θær ˈʔæə̯l- lɛ ˈknɑ- |
+C,5 z2 C,2 F,3 C,2 C,2 | % bar 35
+w: pan þe twī- win- tre |
+w: pɑn θɛ ˈtwi- wɪn- trɛ |
+C,5 z2 C,2 C,2 C,2 F,3 | % bar 36
+w: sind, oþ þæt þū fin- |
+w: sɪnd ʔɔθ θæt θu ˈfɪn- |
+C,2 F,3 C,2 F,3 C,2 F,4 | % bar 37
+w: de þo- ne nī- wan cy- |
+w: dɛ ˈθɔ- nɛ ˈni- wɑn ˈkʏ- |
+C,5 z3 F,3 C,2 F,3 | % bar 38
+w: ning! Ēa- lā, hwa- |
+w: nɪŋ ˈʔæə̯- lɑ ˈwɑ- |
+C,2 C,2 C,5 z7 | % bar 39
+w: non cymst þū? |
+w: nɔn kʏmst θu |
+z16 | % bar 40
+z16 | % bar 41
+z16 | % bar 42
+C,2 C,2 C,2 C,2 C,2 C,2 F,4 | % bar 43
+w: For hwon scīnþ þīn bēag swā beorh- |
+w: fɔr wɔn ʃinθ θin bæə̯x swɑ ˈbeo̯rx- |
+C,5 z11 |] % bar 44
+w: te? |
+w: tɛ |
 [V:Hr1]
 !f!!tenuto!C4 F8 z4 | % bar 1
 C,4 (A,2 G,2) (F,2 E,2) (D,2 C,2) | % bar 2
@@ -245,7 +417,35 @@ C4 C4 C2 A,2 (F,2 G,2) | % bar 11
 C4 C2 C2 C2 C2 C2 C2 | % bar 13
 C4 C4 C2 A,2 (F,2 G,2) | % bar 14
 (A,4 G,4) F,4 G,4 | % bar 15
-(A,4 G,4) F,4 z4 |] % bar 16
+(A,4 G,4) F,4 z4 | % bar 16
+z16 | % bar 17
+z16 | % bar 18
+z16 | % bar 19
+z16 | % bar 20
+z16 | % bar 21
+z16 | % bar 22
+z16 | % bar 23
+z16 | % bar 24
+z16 | % bar 25
+z16 | % bar 26
+z16 | % bar 27
+z16 | % bar 28
+z16 | % bar 29
+z16 | % bar 30
+z16 | % bar 31
+z16 | % bar 32
+z16 | % bar 33
+z16 | % bar 34
+z16 | % bar 35
+z16 | % bar 36
+z16 | % bar 37
+z16 | % bar 38
+z16 | % bar 39
+z16 | % bar 40
+z16 | % bar 41
+z16 | % bar 42
+z16 | % bar 43
+z16 |] % bar 44
 [V:Hrp]
 !ff!cfaf Bfbf cfaf cfaf | % bar 1
 F,2[FA]2 C2F2 F,2[FA]2 C2F2 | % bar 2
@@ -262,7 +462,35 @@ F,2[FA]2 C2E2 F,2[FA]2 B,2F2 | % bar 12
 F,2[FA]2 C2F2 C,2[EG]2 C2E2 | % bar 13
 F,2[FA]2 C2F2 F,2[FA]2 B,2F2 | % bar 14
 F,2[FA]2 C2E2 F,2[FA]2 C2E2 | % bar 15
-F,2[FA]2 C2E2 F,2[FA]2 C2F2 |] % bar 16
+F,2[FA]2 C2E2 F,2[FA]2 C2F2 | % bar 16
+!arpeggio![F,CFA]8 z8 | % bar 17
+!arpeggio![F,CFA]8 z8 | % bar 18
+z16 | % bar 19
+!arpeggio![F,CFA]8 z8 | % bar 20
+z16 | % bar 21
+z8 !arpeggio![F,CFA]8 | % bar 22
+z16 | % bar 23
+z16 | % bar 24
+z16 | % bar 25
+z4 !arpeggio![F,CFA]8 z4 | % bar 26
+z16 | % bar 27
+z16 | % bar 28
+z16 | % bar 29
+z16 | % bar 30
+z8 !arpeggio![F,CFA]8 | % bar 31
+z16 | % bar 32
+z16 | % bar 33
+z16 | % bar 34
+z16 | % bar 35
+z16 | % bar 36
+z16 | % bar 37
+z8 !arpeggio![F,CFA]8 | % bar 38
+z16 | % bar 39
+!arpeggio![F,CFA]8 z8 | % bar 40
+z16 | % bar 41
+z16 | % bar 42
+!arpeggio![F,CFA]8 z8 | % bar 43
+z16 |] % bar 44
 [V:Vc1]
 !mf!!tenuto!C,16 | % bar 1
 !tenuto!C,16 | % bar 2
@@ -279,7 +507,35 @@ F,2[FA]2 C2E2 F,2[FA]2 C2F2 |] % bar 16
 !tenuto!C,16 | % bar 13
 !tenuto!C,16 | % bar 14
 !tenuto!C,16 | % bar 15
-!tenuto!C,16 |] % bar 16
+!tenuto!C,16 | % bar 16
+!mf!!tenuto!C,16 | % bar 17
+!tenuto!C,16 | % bar 18
+!tenuto!C,16 | % bar 19
+!tenuto!C,16 | % bar 20
+!tenuto!C,16 | % bar 21
+!tenuto!C,16 | % bar 22
+!tenuto!C,16 | % bar 23
+!tenuto!C,16 | % bar 24
+!tenuto!C,16 | % bar 25
+!tenuto!C,16 | % bar 26
+!tenuto!C,16 | % bar 27
+!tenuto!C,16 | % bar 28
+!tenuto!C,16 | % bar 29
+!tenuto!C,16 | % bar 30
+!tenuto!C,16 | % bar 31
+!tenuto!C,16 | % bar 32
+!tenuto!C,16 | % bar 33
+!tenuto!C,16 | % bar 34
+!tenuto!C,16 | % bar 35
+!tenuto!C,16 | % bar 36
+!tenuto!C,16 | % bar 37
+!tenuto!C,16 | % bar 38
+!tenuto!C,16 | % bar 39
+!tenuto!C,16 | % bar 40
+!tenuto!C,16 | % bar 41
+!tenuto!C,16 | % bar 42
+!tenuto!C,16 | % bar 43
+!tenuto!C,16 |] % bar 44
 [V:CB1]
 !f!!tenuto!F,,4 !tenuto!B,,,4 !tenuto!F,,8 | % bar 1
 !tenuto!F,,16 | % bar 2
@@ -296,7 +552,35 @@ F,2[FA]2 C2E2 F,2[FA]2 C2F2 |] % bar 16
 !tenuto!F,,8 !tenuto!C,,8 | % bar 13
 !tenuto!F,,12 !tenuto!B,,,4 | % bar 14
 !tenuto!F,,4 !tenuto!C,,4 !tenuto!F,,4 !tenuto!C,,4 | % bar 15
-!tenuto!F,,4 !tenuto!C,,4 !tenuto!F,,8 |] % bar 16
+!tenuto!F,,4 !tenuto!C,,4 !tenuto!F,,8 | % bar 16
+!mf!!tenuto!F,,16 | % bar 17
+!tenuto!F,,16 | % bar 18
+!tenuto!F,,16 | % bar 19
+!tenuto!F,,16 | % bar 20
+!tenuto!F,,16 | % bar 21
+!tenuto!F,,16 | % bar 22
+!tenuto!F,,16 | % bar 23
+!tenuto!F,,16 | % bar 24
+!tenuto!F,,16 | % bar 25
+!tenuto!F,,16 | % bar 26
+!tenuto!F,,16 | % bar 27
+!tenuto!F,,16 | % bar 28
+!tenuto!F,,16 | % bar 29
+!tenuto!F,,16 | % bar 30
+!tenuto!F,,16 | % bar 31
+!tenuto!F,,16 | % bar 32
+!tenuto!F,,16 | % bar 33
+!tenuto!F,,16 | % bar 34
+!tenuto!F,,16 | % bar 35
+!tenuto!F,,16 | % bar 36
+!tenuto!F,,16 | % bar 37
+!tenuto!F,,16 | % bar 38
+!tenuto!F,,16 | % bar 39
+!tenuto!F,,16 | % bar 40
+!tenuto!F,,16 | % bar 41
+!tenuto!F,,16 | % bar 42
+!tenuto!F,,16 | % bar 43
+!tenuto!F,,16 |] % bar 44
 [V:Pk]
 z16 | % bar 1
 z16 | % bar 2
@@ -313,4 +597,32 @@ z16 | % bar 12
 z16 | % bar 13
 z16 | % bar 14
 z16 | % bar 15
-!f!z4 z4 F,,4 z4 |] % bar 16
+!f!z4 z4 F,,4 z4 | % bar 16
+z16 | % bar 17
+z16 | % bar 18
+z16 | % bar 19
+z16 | % bar 20
+z16 | % bar 21
+z16 | % bar 22
+z16 | % bar 23
+z16 | % bar 24
+z16 | % bar 25
+z16 | % bar 26
+z16 | % bar 27
+z16 | % bar 28
+z16 | % bar 29
+z16 | % bar 30
+z16 | % bar 31
+z16 | % bar 32
+z16 | % bar 33
+z16 | % bar 34
+z16 | % bar 35
+z16 | % bar 36
+z16 | % bar 37
+z16 | % bar 38
+z16 | % bar 39
+z16 | % bar 40
+z16 | % bar 41
+z16 | % bar 42
+z16 | % bar 43
+z16 |] % bar 44
