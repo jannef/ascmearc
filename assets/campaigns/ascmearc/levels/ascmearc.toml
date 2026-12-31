@@ -18,7 +18,7 @@
 #   over the first of Hlāwdūn, the barrow downs, past Cealdhlāw (1, the cold barrow), and fords (%)
 #   Blæcwæter to Fordwīc's site, its end. South, past Līctūn (g), the town's churchyard beside the
 #   road four cells out, the road crosses Beorhtburna by a bridge, passes Ēastede, and follows Rīn
-#   to Fennhām's site on the fen's edge, where it stops. Grundlēas (9, "the groundless") is open to
+#   to Fennhām's site on the fen's edge, where it stops. Dēaþwīc (9) is open to
 #   anyone who walks there: bare steps going down in the empty grass south of Beorhtburna, four
 #   cells west of the road. Its floors have no end and are never the same twice.
 # - Holegnwudu on the west bank, Hlāwdūn on the east, and a ford over Rīn between them. In the wood,
@@ -250,7 +250,7 @@ MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM
 # The little cave in the foot of the wall, two cells from the pass: the first and easiest dungeon.
 "8" = { terrain = "cave_mouth", name = "Lytelscræf", to = "lytelscraef:0" }
 # Open to anyone, far from the pass: the branch without a bottom, which forgets each floor left.
-"9" = { terrain = "dungeon_entrance", name = "Grundlēas", to = "grundleas:1", note = "Steps cut in bare rock, going down. Worn letters on the lintel: no stair goes twice to one place." }
+"9" = { terrain = "dungeon_entrance", name = "Dēaþwīc", to = "deathwic:1", note = "Steps cut in bare rock, going down. Worn letters on the lintel: no stair goes twice to one place." }
 # Open to anyone, in the foot of Grægweall beyond Deorcholt: the deep gnomes' way down, eleven
 # floors to their town, Gimmwīc, at its bottom. No road and no quest leads to it.
 "D" = { terrain = "dungeon_entrance", name = "Dēopgang", to = "deopgang:1", note = "Steps cut small and neat into the mountain's foot, going down. A gem is set in the lintel, too high to reach." }

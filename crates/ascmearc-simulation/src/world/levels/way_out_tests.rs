@@ -71,8 +71,8 @@ fn arriving_on_the_overworld_any_other_way_reveals_nothing() {
     assert_eq!(w.state.current_level, SURFACE);
     assert!(!w.state.revealed.contains("utgang"));
     assert!(!locations(&w).contains("Ūtgang"));
-    // Out of Grundlēas, open to all.
-    let mut w = World::new(content, "grundleas", None).expect("a run");
+    // Out of Dēaþwīc, open to all.
+    let mut w = World::new(content, "deathwic", None).expect("a run");
     act(&mut w, "ascend");
     assert_eq!(w.perception().level_id(), "ascmearc");
     assert!(!w.state.revealed.contains("utgang"));

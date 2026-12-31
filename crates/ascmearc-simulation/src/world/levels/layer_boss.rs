@@ -6,7 +6,7 @@
 //! certain and no staircase down of the generator's: the floor's only way down is the lair's `>`,
 //! stamped as plain floor and kept as a hidden location named for the boss (`LevelState::hidden`,
 //! ground truth: the `truth` dump shows it, the player sees floor). The `<` is as on any floor.
-//! While the boss lives, every floor made at that depth makes it and its lair again: Grundlēas
+//! While the boss lives, every floor made at that depth makes it and its lair again: Dēaþwīc
 //! forgets the floor left (`endless.rs`), the unique is forgotten as met with it, and the boss
 //! never follows the player on the stairs (`stair_followers.rs`), so it is never on two floors.
 //!

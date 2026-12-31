@@ -537,8 +537,8 @@ impl Content {
         self.fill_rosters();
     }
 
-    /// How deep each endless branch's roster reaches: the floor whose danger is the highest level
-    /// that may be drawn there (a family's top counts), its population's or its strays'.
+    /// How deep each endless branch's roster reaches: the first floor whose danger reaches the highest
+    /// level that may be drawn there (a family's top counts), its population's or its strays'.
     pub(super) fn fill_rosters(&mut self) {
         let none = BTreeSet::new();
         let tops: Vec<Option<u32>> = (self.dungeons.iter())
@@ -550,7 +550,7 @@ impl Content {
                 let top = (self.candidates(&kinds, &none).iter())
                     .map(|(_, (_, to), ..)| *to)
                     .max()?;
-                Some(d.plan(1)?.danger?.deepest_at(top))
+                Some(d.plan(1)?.danger?.first_at(top.into()))
             })
             .collect();
         for (d, top) in self.dungeons.iter_mut().zip(tops) {

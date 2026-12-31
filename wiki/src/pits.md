@@ -11,11 +11,11 @@ Pit, and a [gate](miscasts.md#gates) stands at their head, letting fiends throug
 miscasts can open one too.
 
 A Pit opens anywhere but on the overworld and on a Pit's own floor: in a town, in a dungeon, even
-on a floor of [Grundlēas](dungeon-guide.md#grundlēas). Where it cannot open, the gate comes alone.
+on a floor of [Dēaþwīc](dungeon-guide.md#dēaþwīc). Where it cannot open, the gate comes alone.
 There is no limit to how many Pits a run can have.
 
 The stairs stay where they opened. Climb out of the Pit's first floor and you come back up those
-stairs, however you reached that floor. A Pit opened on a floor that forgets, such as Grundlēas's,
+stairs, however you reached that floor. A Pit opened on a floor that forgets, such as Dēaþwīc's,
 is forgotten with that floor. Go down into it and the floor above is forgotten, stairs and all:
 climbing out brings you to a new floor, with no way back into that Pit.
 
@@ -66,7 +66,7 @@ close only once you are out.
 
 ## Floors that forget
 
-A Pit's floors forget, as [Grundlēas](dungeon-guide.md#grundlēas)'s do. Leave a floor and
+A Pit's floors forget, as [Dēaþwīc](dungeon-guide.md#dēaþwīc)'s do. Leave a floor and
 everything on it is gone, your memory of it too. Climb back up and the floor above is made again:
 the same caves, but its dead are back and its loot is new. A floor pays
 [experience](experience.md#experience-for-something-new) for arriving only the first time you reach that depth of

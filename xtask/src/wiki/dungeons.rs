@@ -539,10 +539,7 @@ pub(super) fn dread_draws(content: &Content) -> String {
             // The curve is by danger: each step from the first floor of its danger.
             let rule = d.plan(1).and_then(|p| p.danger);
             let per = rule.map_or(0, |r| u32::from(r.per_depth));
-            let floor_of = |danger: u32| match rule {
-                Some(r) if per > 0 => 1 + danger.saturating_sub(r.base.into()).div_ceil(per),
-                _ => 1,
-            };
+            let floor_of = |danger: u32| rule.map_or(1, |r| r.first_at(danger));
             let first = curve.steps.first().map_or(1, |&(from, _)| floor_of(from));
             if first > 1 {
                 let _ = writeln!(out, "| {name} | 1 to {} | {} |", first - 1, one_in(at(1)));
