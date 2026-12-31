@@ -11,7 +11,9 @@ Owner, 2026-12-01:
 
 - Only original compositions and public-domain works.
 - A public-domain work is transcribed **by us from an old score**: a first edition or another
-  engraving from before 1929. Never a modern edition.
+  engraving from before 1929. Never a modern edition. One exception, decided by the owner on
+  2026-12-31: the melody lines of the star boys' greeting, Herod's ride, star song, and farewell,
+  traditional tunes read from the booklet of 2004 that the owner gave (its piano part is not used).
 - **Never** a MIDI file, a MusicXML file or anyone else's transcription, not even to check a note.
 - Every file records exactly which scan it was read from: host, link, publisher, year, plate number
   and pages.
@@ -696,6 +698,25 @@ modern edition was consulted.
 
 **Performance.** `wagner_death.toml`: each voice's patch, looped from bar 16 with
 3 s of rest; its header reads each of the score's performance notes.
+
+## The star boys
+
+`star_boys_greeting.abc`, `star_boys_herod.abc`, `star_boys_star.abc`, `star_boys_farewell.abc`: songs of
+*Tiernapojat*, the Finnish Christmas play of Herod and the three wise men, as the boys of Oulu sang it from house to
+house. The four boys on Holtwīc's green perform them in this order, round and round (`cues.toml` says who sings and
+plays what).
+
+| What | Source |
+|---|---|
+| The words | **Ours**, in Old English, after Samuli Paulaharju (1875-1944), "Oulun 'tiernapojista'", *Kotiseutu* 1910, no. 8-9, pp. 109-114, on [Finnish Wikisource](https://fi.wikisource.org/wiki/Oulun_%E2%80%9Etiernapojista%E2%80%9D) |
+| The tunes | Traditional, handed down by singing, their makers unknown. **Read from the melody line of a booklet of 2004** that the project's owner gave, the one exception to the rule above: none of the Oulu tunes from before 1929 has been found. The booklet's piano part was not used |
+| The accompaniment, tempos, and loudness | **Ours** |
+
+Old English has sounds that the singers never learned: `crates/ascmearc-neural/src/speech.rs` lends each the
+nearest one they know.
+
+**The parts.** The king from the south is here the King of the Sunlands (Old English
+*Sigelhearwena cyning*), a boy with a crown; nothing in the words mocks him.
 
 ## `tavern_set.abc`
 

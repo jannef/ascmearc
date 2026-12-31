@@ -606,6 +606,10 @@ sprite_corpse = { word = "keijun ruumis/41", forms = { material = "lihainen" } }
 staneoten_corpse = { word = "Heittäjä Stānēotenin ruumis/41", forms = { material = "lihainen" } }
 stiletto = { word = "stiletti/5*C", forms = { material = "teräksinen" } }
 stinking_flask = { word = "löyhkä|pullo/1", forms = { material = "lasinen" } }
+star_bearer_corpse = { word = "tähdenkantajan ruumis/41", forms = { material = "lihainen" } }
+star_herod_corpse = { word = "poika-Herodeksen ruumis/41", forms = { material = "lihainen" } }
+star_king_corpse = { word = "kuningaspojan ruumis/41", forms = { material = "lihainen" } }
+star_knight_corpse = { word = "ritaripojan ruumis/41", forms = { material = "lihainen" } }
 stone_giant_corpse = { word = "kivijättiläisen ruumis/41", forms = { material = "lihainen" } }
 stone_troll_corpse = { word = "kivipeikon ruumis/41", forms = { material = "lihainen" } }
 stool = { word = "jakkara/12", forms = { material = "puinen" } }

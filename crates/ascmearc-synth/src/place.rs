@@ -5,7 +5,8 @@
 //! - **The balance** is a layer's pan law (`voice::pan_gains`): constant power, exactly 1 in
 //!   both ears in the middle; the left channel times the left gain and the right times the
 //!   right, as the player places a note of two lanes. A changed pan moves its gains in a straight
-//!   line per sample, over [`GLIDE`] seconds for a full swing.
+//!   line per sample, over [`GLIDE`] seconds for a full swing; one asked for before the first frame is
+//!   there at once.
 //! - **The muffle** is the muffled voice's low-pass: two poles at the corner with no peak, a
 //!   state for each ear. A changed corner moves an eighth of an octave every millisecond (a
 //!   block of `rate / 1000` frames, its coefficients made at the block's start), so a door
@@ -42,6 +43,8 @@ pub struct Placer {
     target: [f64; 2],
     /// How far a gain moves a frame.
     slope: f64,
+    /// Whether it has placed a frame: before the first, a balance is taken at once.
+    begun: bool,
     /// The corner now, in Hz, if the filter is on; and the corner asked for, if any.
     corner: Option<f64>,
     wanted: Option<f64>,
@@ -61,6 +64,7 @@ impl Placer {
             gains: [1.0; 2],
             target: [1.0; 2],
             slope: 1.0 / (GLIDE * rate).max(1.0),
+            begun: false,
             corner: None,
             wanted: None,
             coeffs: Coeffs::new(rate * TOP, FRAC_1_SQRT_2, rate),
@@ -90,6 +94,9 @@ impl Placer {
         } else {
             [l, r]
         };
+        if !self.begun {
+            self.gains = self.target;
+        }
     }
 
     /// The muffle's corner in Hz, held to the synthesiser's range for a muffle
@@ -137,6 +144,7 @@ impl Placer {
     pub fn process_frames(&mut self, out: &mut [f32], width: usize) {
         assert!(width >= 2, "a front of two channels");
         assert!(out.len().is_multiple_of(width), "whole frames, interleaved");
+        self.begun |= !out.is_empty();
         if self.neutral() {
             return;
         }

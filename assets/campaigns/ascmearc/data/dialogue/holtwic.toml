@@ -1,5 +1,6 @@
 # The people of Holtwīc, the village at the end of the west road (the fields: data/dialogue.toml):
-# the cottars (the `cottar` type), and Gammer Wynflæd, the village's wise-woman, placed by the
+# the cottars (the `cottar` type), the star boys on the green, and Gammer Wynflæd, the village's
+# wise-woman, placed by the
 # village's legend with `npc = "wynflaed"`. Country folk: the cottars talk as the commoners of the
 # march do, the wise-woman as an old countrywoman. Her quest (Ælfrun, the girl the fair folk took,
 # data/quests/wynflaed.toml) comes first among her topics; besides it she talks of the village, the
@@ -30,6 +31,51 @@ mutter = { chance = 2, lines = [
     "Butter won't come again. Somebody's 'ad it.",
     "Rain by evenin'.",
 ] }
+
+# The star boys on the green, between two songs: lads of the village, proud of their parts. No topics.
+[[dialogue]]
+creature = "star_herod"
+greet = "I'm King Herod, I am! An' you're standin' in me Jerusalem."
+greet_evil = ["You'd make a better Herod than me. Don't come no closer."]
+lines = [
+    "The crown's paper. Don't you go tellin' nobody.",
+    "Wooden sword, painted silver. It don't 'alf sting, though.",
+    "Mum says I shout too loud. Kings 'as to shout.",
+    "Somebody 'as to be the bad 'un. I drew the short straw.",
+]
+
+[[dialogue]]
+creature = "star_king"
+greet = "I'm the King of the Sunlands, come all this way. Well, from the ford."
+greet_evil = ["I kneel to Herod 'cause it's in the play. I won't kneel to you."]
+lines = [
+    "I 'as to kneel to 'im every time. Look at the state o' me knees.",
+    "Me gran cut the crown. Six points, an' every one straight.",
+    "In the Sunlands it's never cold, they say. I'd like to see that.",
+    "I got the best song, an' 'e knows it.",
+]
+
+[[dialogue]]
+creature = "star_knight"
+greet = "'Alt! Who goes there? I'm Herod's own knight. Pleased to meet yer."
+greet_evil = ["I got a sword 'ere. It's wood, but I got it."]
+lines = [
+    "I run all the way to Bethlehem an' back. Twice round the well, that is.",
+    "The 'elmet keeps slippin' down. Can't see nuffink in it.",
+    "We made the words up out o' the old ones. Gammer 'elped.",
+    "I don't really 'urt no babies. It's only a play.",
+]
+
+[[dialogue]]
+creature = "star_bearer"
+greet = "Mind the star! There's a real candle in it."
+greet_evil = ["The star don't like yer. Went an' flickered, it did."]
+lines = [
+    "I turn the 'andle an' the star goes round. That's the 'ole trick.",
+    "We 'ad a penny off the reeve once. One, between the four of us.",
+    "I don't get many words. But nobody's lookin' at Herod, are they?",
+    "Yule or no Yule, we sing. Folk like it, an' it beats muckin' out.",
+]
 
 # Gammer Wynflæd, the wise-woman: herbs, the old ways, and the wood's queer places.
 [[dialogue]]

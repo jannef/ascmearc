@@ -2,7 +2,7 @@
 //! nothing performed anew, and that the patches take over where the machine does not keep up.
 
 use super::*;
-use crate::frontend::{Step, Stream, StreamMaker};
+use crate::frontend::{LEVEL, Step, Stream, StreamMaker, of_part};
 use crate::test_support::GAME;
 use ascmearc_music::Quality;
 use ascmearc_sfx::files::music::{MusicPiece, Pieces};
@@ -138,7 +138,7 @@ fn auto_begins_where_the_host_has_it() {
     let piece = piece();
     let played = |auto, quality| {
         let mut maker = maker_for(auto, 1, || {});
-        let mut stream = begun(&mut maker, &music::request(&piece, quality));
+        let mut stream = begun(&mut maker, &music::request(&piece, quality, &[]));
         while !stream.ready(2400, false) {}
         tenths(&mut *stream, 10)
     };
@@ -161,7 +161,7 @@ fn a_change_of_quality_performs_nothing_anew() {
     let mut maker = maker(1, || {});
     // Alone, it does each piece of its work when it is asked whether it is ready.
     let mut begins = |quality| {
-        let mut stream = begun(&mut maker, &music::request(&piece, quality));
+        let mut stream = begun(&mut maker, &music::request(&piece, quality, &[]));
         let pieces = 1 + iter::from_fn(|| (!stream.ready(2400, false)).then_some(())).count();
         (pieces, tenths(&mut *stream, 10))
     };
@@ -178,8 +178,8 @@ fn the_patches_go_on_where_the_machine_does_not_keep_up() {
     let piece = piece();
     let mut slow = maker(3, || Held::wait(&HELD));
     let held = Held(&HELD);
-    let mut stream = begun(&mut slow, &music::request(&piece, Quality::Auto));
-    let patches = ascmearc_music::request(Quality::Auto, &piece.packed, None);
+    let mut stream = begun(&mut slow, &music::request(&piece, Quality::Auto, &[]));
+    let patches = ascmearc_music::request(Quality::Auto, &piece.packed, None, &[]);
     let mut patches = begun(&mut maker(1, || {}), &patches);
     // Nobody makes a breath.
     stream.ready(2400, true);
@@ -210,8 +210,8 @@ fn the_patches_go_on_where_the_machine_does_not_keep_up() {
     assert!(steps[1].contains("on its patches"), "{news:?}");
 
     // The next piece begins on them.
-    let request = music::request(&piece, Quality::Auto);
-    let auto = ascmearc_music::request(Quality::Auto, &piece.packed, None);
+    let request = music::request(&piece, Quality::Auto, &[]);
+    let auto = ascmearc_music::request(Quality::Auto, &piece.packed, None, &[]);
     let patches = |seconds: usize| {
         let mut patches = begun(&mut maker(1, || {}), &auto);
         tenths(&mut *patches, 10 * seconds)
@@ -235,13 +235,13 @@ fn a_programme_goes_on_where_it_was() {
     static HELD: AtomicBool = AtomicBool::new(true);
     let pieces = pieces();
     let programme = pieces.get("t+t").expect("the programme");
-    let patches = ascmearc_music::request(Quality::Auto, &programme.packed, None);
+    let patches = ascmearc_music::request(Quality::Auto, &programme.packed, None, &[]);
     let mut alone = maker(1, || {});
     // Each scene is three bars, 12 s.
     let whole = tenths(&mut *begun(&mut alone, &patches), 400);
     let mut slow = maker(3, || Held::wait(&HELD));
     let held = Held(&HELD);
-    let mut stream = begun(&mut slow, &music::request(programme, Quality::Auto));
+    let mut stream = begun(&mut slow, &music::request(programme, Quality::Auto, &[]));
     stream.ready(2400, true);
     tenths(&mut *stream, 110);
     // It goes on from its place, which the networks' beginning before the first beat keeps behind the clock.
@@ -257,4 +257,53 @@ fn a_programme_goes_on_where_it_was() {
     let again = tenths(&mut *stream, 250);
     // A note that is joined in the middle has its noise from there, so of the first only the end is compared.
     assert!(again[40 * 4800..] == whole[190 * 4800..]);
+}
+
+/// A troupe's piece is a stream a part, and together they are the piece; one whose level is 0 is silent, and no other.
+#[test]
+fn a_troupes_parts_sound_together_and_a_silent_one_is_left_out() {
+    let pieces = pieces();
+    let programme = pieces.get("t+t").expect("the programme");
+    let heard = |shares: &[Vec<u8>], silent: &[u8]| {
+        let request = ascmearc_music::request(Quality::Tier(1), &programme.packed, None, shares);
+        let mut stream = begun(&mut maker(1, || {}), &request);
+        for &part in silent {
+            stream.set(of_part(part, LEVEL), 0.0);
+        }
+        // Past the moment in which the level falls, and over the scenes' line at 12 s.
+        tenths(&mut *stream, 200).split_off(10 * 4800)
+    };
+    let shares = [vec![0, 1], vec![0, 1]];
+    let near = |a: &[f32], b: &[f32]| a.iter().zip(b).all(|(a, b)| (a - b).abs() < 1e-5);
+    let whole = heard(&[], &[]);
+    assert!(near(&whole, &heard(&shares, &[])));
+    // On patches only the second voice sounds.
+    assert!(near(&whole, &heard(&shares, &[0])) && whole.iter().any(|x| x.abs() > 0.01));
+    let left = heard(&shares, &[1])
+        .iter()
+        .fold(0.0_f32, |m, x| m.max(x.abs()));
+    assert!(left == 0.0, "{left}");
+}
+
+#[test]
+fn a_silent_one_is_silent_when_the_patches_take_over() {
+    static HELD: AtomicBool = AtomicBool::new(true);
+    let mut slow = maker(3, || Held::wait(&HELD));
+    let held = Held(&HELD);
+    let request = music::request(&piece(), Quality::Auto, &[vec![0, 1]]);
+    let mut stream = begun(&mut slow, &request);
+    for part in 0..2 {
+        stream.set(of_part(part, LEVEL), 0.0);
+    }
+    stream.ready(2400, true);
+    for tenth in 0..200 {
+        let loudest = tenths(&mut *stream, 1)
+            .into_iter()
+            .fold(0.0, |m: f32, x| m.max(x.abs()));
+        assert_eq!(loudest, 0.0, "after {tenth} tenths of a second");
+    }
+    // Nobody makes a breath, so what sounds now is the patches.
+    stream.set(of_part(1, LEVEL), 1.0);
+    assert!(tenths(&mut *stream, 40).iter().any(|x| x.abs() > 0.01));
+    drop(held);
 }

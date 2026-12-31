@@ -1,0 +1,218 @@
+%abc-2.1
+% Herod rides: he sings of his horses, and the others join him for the last line.
+%
+% THE PLAY: the Finnish Christmas play of the star boys ("Tiernapojat"), as the boys of Oulu played it: Herod, the King
+%   of the Sunlands, the Knight, and the star-bearer (assets/music/README.md "The star boys"). cues.toml says who of
+%   the four sings and plays which voice.
+%
+% THE WORDS: in Old English, ours, after the play as Samuli Paulaharju wrote it down, "Oulun 'tiernapojista'",
+%   Kotiseutu 1910, no. 8-9, pp. 109-114: https://fi.wikisource.org/wiki/Oulun_%E2%80%9Etiernapojista%E2%80%9D .
+%   Under each line stand the words, then their sounds in the phonetic alphabet, which are sung.
+%
+% THE TUNE: handed down by singing, its maker unknown. It was read from the melody line of a booklet of 2004 that the
+%   project's owner gave; no print from before 1929 has been found to set beside it. The booklet's piano part was not
+%   used.
+%
+% WHAT IS OURS: the words, the whole accompaniment, the tempos, and the loudness.
+%%propagate-accidentals octave
+X:1
+T:Herodes he rad on horsum
+C:Traditional; the Old English words and the accompaniment are our own, 2026
+S:Words after S. Paulaharju, "Oulun 'tiernapojista'", Kotiseutu 1910, pp. 109-114; the tune as sung, from a booklet of 2004
+Z:Written for Ascmearc (#4632), 2026-12-29; GPL-3.0-only, as the repository
+M:3/4
+L:1/16
+Q:1/4=112
+K:F
+V:Froh name="King of the Sunlands"
+V:Loge name="Knight"
+V:Fasolt name="Star-bearer"
+V:Wotan name="Herod"
+V:Fag1 name="Bassoon"
+V:Hrp name="Harp"
+V:Vc1 name="Cellos"
+V:CB1 name="Basses"
+V:Pk name="Timpani"
+[V:Froh]
+[M:3/4]z12 | % bar 1
+z12 | % bar 2
+z12 | % bar 3
+z12 | % bar 4
+z12 | % bar 5
+z12 | % bar 6
+z12 | % bar 7
+z12 | % bar 8
+z12 | % bar 9
+z12 | % bar 10
+!mf!F,4 (F6 E2) | % bar 11
+w: oþ þæt _ |
+w: ʔɔθ θæt _ |
+D4 C4 A,4 | % bar 12
+w: hē cōm tō |
+w: he ˈkom to |
+(F,2 D2) (C4 A,4) | % bar 13
+w: Beth- _ le- _ |
+w: ˈbɛθ- _ lɛ- _ |
+(G,4 F,4) z4 |] % bar 14
+w: em. _ |
+w: ɛm _ |
+[V:Loge]
+[M:3/4]z12 | % bar 1
+z12 | % bar 2
+z12 | % bar 3
+z12 | % bar 4
+z12 | % bar 5
+z12 | % bar 6
+z12 | % bar 7
+z12 | % bar 8
+z12 | % bar 9
+z12 | % bar 10
+!mf!F,4 (F6 E2) | % bar 11
+w: oþ þæt _ |
+w: ʔɔθ θæt _ |
+D4 C4 A,4 | % bar 12
+w: hē cōm tō |
+w: he ˈkom to |
+(F,2 D2) (C4 A,4) | % bar 13
+w: Beth- _ le- _ |
+w: ˈbɛθ- _ lɛ- _ |
+(G,4 F,4) z4 |] % bar 14
+w: em. _ |
+w: ɛm _ |
+[V:Fasolt]
+[M:3/4]z12 | % bar 1
+z12 | % bar 2
+z12 | % bar 3
+z12 | % bar 4
+z12 | % bar 5
+z12 | % bar 6
+z12 | % bar 7
+z12 | % bar 8
+z12 | % bar 9
+z12 | % bar 10
+!mf!F,4 (F6 E2) | % bar 11
+w: oþ þæt _ |
+w: ʔɔθ θæt _ |
+D4 C4 A,4 | % bar 12
+w: hē cōm tō |
+w: he ˈkom to |
+(F,2 D2) (C4 A,4) | % bar 13
+w: Beth- _ le- _ |
+w: ˈbɛθ- _ lɛ- _ |
+(G,4 F,4) z4 |] % bar 14
+w: em. _ |
+w: ɛm _ |
+[V:Wotan]
+[M:3/4]z12 | % bar 1
+z12 | % bar 2
+!f!(A,2 G,2) F,4 F,4 | % bar 3
+w: Hē- _ rō- dēs, |
+w: ˈhe- _ ro- des |
+!breath!(C,2 E,2) G,4 G,4 | % bar 4
+w: hē _ rād on |
+w: he _ ˈrɑd ɔn |
+(F,2 A,2) C4 B,3 C | % bar 5
+w: hor- _ sum and on |
+w: ˈhɔr- _ sʊm ɑnd ɔn |
+(A, G, A, B,) G,4 z4 | % bar 6
+w: mēa- _ _ _ rum, |
+w: ˈmæə̯- _ _ _ rʊm |
+F,4 (F6 E2) | % bar 7
+w: oþ þæt _ |
+w: ʔɔθ θæt _ |
+D4 C4 A,4 | % bar 8
+w: hē cōm of |
+w: he ˈkom ɔf |
+F,2 D3/2 (C/ C4) A,4 | % bar 9
+w: Si- gel- w- a- ra |
+w: ˈsɪ- jɛl- ˌu- ɑ- rɑ |
+G,4 F,4 z4 | % bar 10
+w: lan- de, |
+w: ˈlɑn- dɛ |
+F,4 (F6 E2) | % bar 11
+w: oþ þæt _ |
+w: ʔɔθ θæt _ |
+D4 C4 A,4 | % bar 12
+w: hē cōm tō |
+w: he ˈkom to |
+(F,2 D2) (C4 A,4) | % bar 13
+w: Beth- _ le- _ |
+w: ˈbɛθ- _ lɛ- _ |
+(G,4 F,4) z4 |] % bar 14
+w: em. _ |
+w: ɛm _ |
+[V:Fag1]
+[M:3/4]!f!!accent!.F,,2z2 .C,2z2 .C,2z2 | % bar 1
+!accent!.F,,2z2 .G,,2z2 .G,,2z2 | % bar 2
+!accent!.F,,2z2 .C,2z2 .C,2z2 | % bar 3
+!accent!.C,,2z2 .G,,2z2 .G,,2z2 | % bar 4
+!accent!.F,,2z2 .C,2z2 .G,,2z2 | % bar 5
+!accent!.F,,2z2 .G,,2z2 .G,,2z2 | % bar 6
+!accent!.F,,2z2 .B,,2z2 .B,,2z2 | % bar 7
+!accent!.B,,2z2 .C,2z2 .C,2z2 | % bar 8
+!accent!.F,,2z2 .C,2z2 .C,2z2 | % bar 9
+!accent!.C,,2z2 .C,2z2 .C,2z2 | % bar 10
+!accent!.F,,2z2 .B,,2z2 .B,,2z2 | % bar 11
+!accent!.B,,2z2 .C,2z2 .C,2z2 | % bar 12
+!accent!.F,,2z2 .C,2z2 .C,2z2 | % bar 13
+!accent!.C,,2z2 .C,2z2 .C,2z2 |] % bar 14
+[V:Hrp]
+[M:3/4]!ff!F,2[FA]2 C2F2 F,2[FA]2 | % bar 1
+F,2[FA]2 C2E2 C,2[EG]2 | % bar 2
+F,2[FA]2 C2F2 F,2[FA]2 | % bar 3
+C,2[EG]2 C2E2 C,2[EG]2 | % bar 4
+F,2[FA]2 C2F2 C,2[EG]2 | % bar 5
+F,2[FA]2 C2E2 C,2[EG]2 | % bar 6
+F,2[FA]2 B,2F2 B,,2[FB]2 | % bar 7
+B,,2[FB]2 C2F2 F,2[FA]2 | % bar 8
+F,2[FA]2 C2F2 F,2[FA]2 | % bar 9
+C,2[EG]2 C2F2 F,2[FA]2 | % bar 10
+F,2[FA]2 B,2F2 B,,2[FB]2 | % bar 11
+B,,2[FB]2 C2F2 F,2[FA]2 | % bar 12
+F,2[FA]2 C2F2 F,2[FA]2 | % bar 13
+C,2[EG]2 C2F2 F,2[FA]2 |] % bar 14
+[V:Vc1]
+[M:3/4]!mf!!tenuto!C,12 | % bar 1
+!tenuto!C,12 | % bar 2
+!tenuto!C,12 | % bar 3
+!tenuto!C,12 | % bar 4
+!tenuto!C,12 | % bar 5
+!tenuto!C,12 | % bar 6
+!tenuto!C,12 | % bar 7
+!tenuto!C,12 | % bar 8
+!tenuto!C,12 | % bar 9
+!tenuto!C,12 | % bar 10
+!tenuto!C,12 | % bar 11
+!tenuto!C,12 | % bar 12
+!tenuto!C,12 | % bar 13
+!tenuto!C,12 |] % bar 14
+[V:CB1]
+[M:3/4]!f!!tenuto!F,,12 | % bar 1
+!tenuto!F,,4 !tenuto!C,,8 | % bar 2
+!tenuto!F,,12 | % bar 3
+!tenuto!C,,12 | % bar 4
+!tenuto!F,,8 !tenuto!C,,4 | % bar 5
+!tenuto!F,,4 !tenuto!C,,8 | % bar 6
+!tenuto!F,,4 !tenuto!B,,,8 | % bar 7
+!tenuto!B,,,4 !tenuto!F,,8 | % bar 8
+!tenuto!F,,12 | % bar 9
+!tenuto!C,,4 !tenuto!F,,8 | % bar 10
+!tenuto!F,,4 !tenuto!B,,,8 | % bar 11
+!tenuto!B,,,4 !tenuto!F,,8 | % bar 12
+!tenuto!F,,12 | % bar 13
+!tenuto!C,,4 !tenuto!F,,8 |] % bar 14
+[V:Pk]
+[M:3/4]!f!!accent!F,,2 z F,, F,,2z2 C,2z2 | % bar 1
+!accent!F,,2 z F,, C,2C,2 C,4 | % bar 2
+!accent!F,,4 z4 C,2C,2 | % bar 3
+!accent!C,4 z4 C,2C,2 | % bar 4
+!accent!F,,4 z4 C,2C,2 | % bar 5
+!accent!F,,4 z4 C,2C,2 | % bar 6
+!accent!F,,4 z4 C,2C,2 | % bar 7
+!accent!F,,4 z4 C,2C,2 | % bar 8
+!accent!F,,4 z4 C,2C,2 | % bar 9
+!accent!C,4 z4 C,2C,2 | % bar 10
+!accent!F,,4 z4 C,2C,2 | % bar 11
+!accent!F,,4 z4 C,2C,2 | % bar 12
+!accent!F,,4 z4 C,2C,2 | % bar 13
+!accent!C,4 z4 C,2C,2 |] % bar 14

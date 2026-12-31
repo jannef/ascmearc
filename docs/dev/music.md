@@ -16,7 +16,7 @@ to, the decisions where the standard or the design leaves room, and the game's s
   printed score, never from a modern edition, a MIDI or MusicXML file, or anyone else's
   transcription, not even to check a note. Each score records its source in its `C:`, `S:`, and
   `Z:` fields, and `cargo xtask music --check` refuses a built-in piece without them
-  (`assets/music/README.md` "The rule").
+  (`assets/music/README.md` "The rule", with its one exception).
 - **The crates' public docs cite only the ABC standard and the MIDI specifications** (#2448,
   #2449): never the design, an issue, or the game's paths. The engine seam's side of music is
   `ascmearc_sfx::music` (`docs/dev/audio.md`).
@@ -306,9 +306,9 @@ a programme: one stream of scenes over the seams of `seams.toml` (`ascmearc_musi
 patch, named or not; the performance file and the compile; the join of its halves; the score's
 voices against `channels`; `pack` (each voice's patch, the voice check, a hall); the piece's
 timed size against `piece_kib`; the cues, each naming a piece; and all the pieces together
-against `music_kib`, for the audio side may come to hold them all: a level may name any, and none
-is let go in a run; but of a programme it holds two scenes at once, so its two largest neighbours
-count, and `piece_kib` is a scene's. Every limit's ceiling lives in the crate that enforces it.
+against `music_kib`, for the audio side may come to hold them all: a level may name any (but
+a troupe's, whose scenes its programme counts), and none is let go in a run; but of a programme it
+holds two scenes at once, so its two largest neighbours count, and `piece_kib` is a scene's. Every limit's ceiling lives in the crate that enforces it.
 
 **Warnings** never stop a piece: the game logs them at start-up, and `cargo xtask music
 --check` fails a built-in piece on one. A cue whose creature is not loaded, or does not `perform`,
@@ -369,11 +369,10 @@ list, the clock, and what was left (its module docs are the rules).
 
 ## A piece placed in the world
 
-The tavern's organist (#2457, the owner's rules): a performer plays a piece on a loop **on its
-own clock from the level's start**, whether or not anyone hears it, and the music sounds when the
-player **hears the performer through the perception system**, from the instrument, nearer
-louder and muffled through walls and doors by the effects' own law, the Music row still
-scaling it.
+The tavern's organist (#2457, the owner's rules): a performer plays a piece on a loop **on its own clock from the
+level's start**, whether or not anyone hears it. The player joins it where it has got to, on **hearing the
+performer through the perception system**: from the instrument, nearer louder and muffled through walls and doors
+by the effects' own law, the Music row still scaling it.
 
 - **The cue**: core knows no piece. A creature type that `performs` names its instrument and
   loudness in its own file; the client finds the piece by the performer's type in `cues.toml`,
@@ -383,9 +382,10 @@ scaling it.
   `noise::propagate` and heard at the stage `noise::steady` gives it, with no draw
   (`PerceptionView::played`). It is no noise anyone else hears: it wakes no one, gives no message,
   stops no rest, and changes no state hash.
-- **The clock** is the client's, from the first frame it shows the level in this run; nothing of
-  the run's time, since a turn is no fixed time. The player joins the performance where it has
-  got to.
+- **A troupe** (the star boys, #4632): one cue shares a piece's voices out among several performers.
+  Its parts keep one beat (`ascmearc_engine::Together`), each is heard from its performer's cell, and one who isn't
+  heard is silent. It begins at a scene the client draws by chance: no turn, state, or replay knows it.
+- **The clock** is the client's, from the first frame it shows the level in this run: a turn is no fixed time.
 - **Played** in slot 1 on the music bus beside a place's cue in slot 0, placed by the effects'
   law: pan, distance, and muffle as a heard sound's, the pan and muffle being the stream's own
   controls, never the mixer's. A stream never placed is untouched, the same bits. The death

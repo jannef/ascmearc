@@ -18,7 +18,7 @@ use super::split::{DiesInto, DiesIntoSpec, Splits, SplitsSpec};
 use super::status::{OnHit, OnHitSpec, StatusDef, StatusId};
 use super::summon::{Summon, SummonSpec};
 use super::table::Ref;
-use super::terrain::{TerrainDef, TerrainId};
+use super::terrain::TerrainDef;
 use super::theft::{Blinks, BlinksSpec, Steals, StealsSpec};
 use super::throw::{Throw, ThrowSpec};
 use crate::alignment::Alignment;
@@ -54,10 +54,9 @@ pub fn the_start(name: &str) -> String {
 #[derive(Clone, Copy, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Performs {
-    /// It plays while it stands beside (or on) this terrain.
-    #[serde(deserialize_with = "Ref::<TerrainDef>::read")]
-    pub instrument: TerrainId,
-    /// How loud the playing is at the instrument (1 to [`crate::noise::MAX_LOUDNESS`]).
+    /// It plays while it stands beside (or on) this terrain; without one it sings, where it stands.
+    pub instrument: Option<Ref<TerrainDef>>,
+    /// How loud the music is where it comes from (1 to [`crate::noise::MAX_LOUDNESS`]).
     pub loudness: u16,
 }
 

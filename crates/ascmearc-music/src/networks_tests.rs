@@ -620,13 +620,13 @@ fn an_r_is_heard_before_the_next_words_vowel() {
 #[test]
 fn a_sound_that_nobody_learned_is_refused() {
     let mut ipa = alphabet();
-    ipa.sign[4].ipa = "θ".into();
-    let score = score(&format!("{HEAD}C2 C z|\nw: a θa"), WORDS);
+    ipa.sign[4].ipa = "ħ".into();
+    let score = score(&format!("{HEAD}C2 C z|\nw: a ħa"), WORDS);
     let play = Playback::default().network("1", "x").language("two");
     let limits = PlaybackLimits::DEFAULT;
     let packed = pack_sung(&score, &play, &patches(), &limits, &ipa, &Tones::default());
     let why = packed.expect_err("nobody says it").to_string();
-    assert!(why.contains("has learned to say \"θ\""), "{why}");
+    assert!(why.contains("has learned to say \"ħ\""), "{why}");
 }
 
 /// An instrument's breath, or a hum, has notes and nothing else.

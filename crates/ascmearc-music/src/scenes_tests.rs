@@ -88,6 +88,37 @@ fn scenes(packed: &[u8], cast: Option<Cast>) -> Scenes<InTurn> {
     Scenes::new(reel, None, alloc::boxed::Box::new(make)).expect("it streams")
 }
 
+/// A piece's parts, side by side, are the piece, over the scenes' lines too; and one alone is silent where its voices are.
+#[test]
+fn the_parts_of_a_programme_add_up_to_it() {
+    let score = score(ABC, PERF);
+    let playback = Playback::default()
+        .voice("A", "long")
+        .voice("B", "sine")
+        .voice("C", "sine");
+    let packed = cut(&score, &playback, &[0, 3, 5, 8]);
+    let reel = Reel::new(&packed, HZ, Quality::MAX).expect("a programme");
+    let render = |reel: Reel| {
+        let make = |timed, _| MusicStream::new(timed);
+        let mut scenes = Scenes::new(reel, None, alloc::boxed::Box::new(make)).expect("it streams");
+        let mut out = alloc::vec![0.0; 40 * HZ as usize * 4];
+        out.chunks_mut(4 * 480).for_each(|block| {
+            scenes.render(block);
+        });
+        out
+    };
+    let whole = render(reel.clone());
+    // The voice in the middle, and the two others.
+    let shares = [vec![0, 1, 0], vec![0, 1, 0], vec![0, 1, 0]];
+    let [first, second] = [0, 1].map(|part| render(reel.part(&shares, part)));
+    let sum: Vec<f32> = first.iter().zip(&second).map(|(a, b)| a + b).collect();
+    let (apart, loudest) = apart(&whole, &sum);
+    assert!(loudest > 0.05 && apart < 1e-5, "{apart} of {loudest}");
+    let sounds = |out: &[f32]| out.iter().any(|x| x.abs() > 0.01);
+    assert!(sounds(&first) && sounds(&second));
+    assert!(!sounds(&render(reel.part(&shares, 2))), "nobody's");
+}
+
 /// The most that two differ, with the loudest of the first.
 fn apart(one: &[f32], other: &[f32]) -> (f32, f32) {
     let most = |x: f32, y: f32| x.max(y.abs());

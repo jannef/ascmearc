@@ -16,6 +16,9 @@ pub const PAN: u16 = 1;
 /// The control that muffles the stream ([`MusicStream::set_muffle`]).
 pub const MUFFLE: u16 = 2;
 
+/// How many controls there are: who makes a stream anew sets each again.
+pub const CONTROLS: usize = MUFFLE as usize + 1;
+
 /// Control `control` of `stream` set to `value`, from its next block: [`MONO`], [`PAN`],
 /// [`MUFFLE`]. Others do nothing.
 pub fn set<B: AsRef<[u8]>, C: Crew<TimedScore<B>>>(

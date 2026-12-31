@@ -1,0 +1,80 @@
+# The star boys of Holtwīc (levels/holtwic.toml, #4632): four boys of the village who play the star play on the green,
+# round and round: Herod, the King of the Sunlands, the Knight, and the one who carries the star. Which songs, and who
+# sings and plays which voice, is music/cues.toml's; they sing where they stand. Each is a boy in a white shirt with a
+# gilt-paper belt over his shoulder: Herod and the king under paper crowns, the Knight under a paper helmet, and a
+# wooden sword for each of the three. Peaceful; they talk (campaigns/ascmearc/data/dialogue/holtwic.toml).
+[[creature]]
+id = "star_herod"
+name = "boy Herod"
+traits = ["sapient", "breathing"]
+glyph = "@"
+fg = "#d8b040"
+faction = "peaceful"
+# One of the people: never greater or lesser than their kind.
+grades = false
+alignment = "good"
+race = "human"
+footsteps = 50
+# Heard all over the green.
+performs = { loudness = 150 }
+ears = 0
+weight = 42000
+budge = "off_post"
+stats = { strength = 8, toughness = 9, presence = 12 }
+
+[[creature]]
+id = "star_king"
+name = "boy king"
+traits = ["sapient", "breathing"]
+glyph = "@"
+fg = "#c878c0"
+faction = "peaceful"
+# One of the people: never greater or lesser than their kind.
+grades = false
+alignment = "good"
+race = "human"
+footsteps = 50
+# Heard all over the green.
+performs = { loudness = 150 }
+ears = 0
+weight = 42000
+budge = "off_post"
+stats = { strength = 8, toughness = 9, presence = 12 }
+
+[[creature]]
+id = "star_knight"
+name = "boy knight"
+traits = ["sapient", "breathing"]
+glyph = "@"
+fg = "#98a8b8"
+faction = "peaceful"
+# One of the people: never greater or lesser than their kind.
+grades = false
+alignment = "good"
+race = "human"
+footsteps = 50
+# Heard all over the green.
+performs = { loudness = 150 }
+ears = 0
+weight = 42000
+budge = "off_post"
+stats = { strength = 8, toughness = 9, presence = 12 }
+
+[[creature]]
+id = "star_bearer"
+name = "star-bearer"
+traits = ["sapient", "breathing"]
+glyph = "@"
+fg = "#f0e080"
+faction = "peaceful"
+# One of the people: never greater or lesser than their kind.
+grades = false
+alignment = "good"
+race = "human"
+footsteps = 50
+# Heard all over the green.
+performs = { loudness = 150 }
+ears = 0
+weight = 42000
+budge = "off_post"
+stats = { strength = 8, toughness = 9, presence = 12 }

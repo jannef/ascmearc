@@ -831,7 +831,7 @@ mod tests {
         let music = crate::sfx::shipped_music().expect("pieces");
         let of = music.get(SUNG).expect("the piece");
         assert!(of.sung.is_some(), "a piece that networks sing");
-        let asked = ascmearc_music::request(Quality::Tier(0), &of.packed, of.sung.as_deref());
+        let asked = ascmearc_music::request(Quality::Tier(0), &of.packed, of.sung.as_deref(), &[]);
         let stage = Stage::default();
         stage.set(&sounds);
         let mut maker = MusicMaker::new(stage, 0);

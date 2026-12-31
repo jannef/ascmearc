@@ -131,6 +131,42 @@ fn gammer_wynflaed_talks_of_the_village_the_wood_and_the_fair_folk() {
     );
 }
 
+/// The actors on the village's level whose type performs without an instrument, in their order.
+fn singers(w: &World) -> Vec<(ActorId, Pos)> {
+    let here = w.state.actors.values().filter(|a| a.level == "holtwic");
+    let sings = |a: &&Actor| {
+        (w.content().creature(a.creature).performs).is_some_and(|p| p.instrument.is_none())
+    };
+    here.filter(sings).map(|a| (a.id, a.pos)).collect()
+}
+
+#[test]
+fn the_star_boys_are_each_heard_from_where_they_stand_and_one_silenced_or_gone_is_not() {
+    let mut w = quiet("holtwic");
+    let boys = singers(&w);
+    assert_eq!(boys.len(), 4);
+    let beside = boys[0].1.step(Dir::E);
+    stand_and_look(&mut w, beside);
+    let heard = |w: &World| {
+        let played = w.perception().played().iter();
+        let mut at: Vec<Pos> = played.filter(|p| p.seen).map(|p| p.at).collect();
+        at.sort();
+        at
+    };
+    let mut places: Vec<Pos> = boys.iter().map(|b| b.1).collect();
+    places.sort();
+    assert_eq!(heard(&w), places);
+    let content = w.content().clone();
+    let silenced = content.status_id("silenced").expect("silenced");
+    let boy = w.state.actors.get_mut(&boys[1].0).expect("the boy");
+    let status = content.status(silenced);
+    boy.edit(&content).effects.add(silenced, status, 3, None);
+    w.state.actors.remove(&boys[0].0);
+    w.perceive(&mut Vec::new());
+    places.retain(|p| *p != boys[0].1 && *p != boys[1].1);
+    assert_eq!(heard(&w), places, "the others go on");
+}
+
 #[test]
 fn the_mound_is_hidden_in_the_wood_until_revealed() {
     let mut w = quiet("ascmearc");

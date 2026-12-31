@@ -107,7 +107,7 @@ fn streams(worker: &mut Worker, commands: &[StreamCommand]) {
 
 /// A piece's packed bytes into the worker, as its script puts them.
 fn load(worker: &mut Worker, piece: u32, packed: &[u8]) {
-    let request = ascmearc_music::request(Quality::Auto, packed, None);
+    let request = ascmearc_music::request(Quality::Auto, packed, None, &[]);
     worker.inbox(request.len()).copy_from_slice(&request);
     worker.piece(piece, MUSIC);
 }
@@ -424,6 +424,34 @@ fn a_performers_place_is_heard_at_once_and_is_the_desktops() {
     // It did something: the right ear falls silent.
     let right = |from: usize| web[2 * from * QUANTUM..].iter().skip(1).step_by(2);
     assert!(right(0).any(|&x| x != 0.0) && right(80).all(|&x| x == 0.0));
+}
+
+/// A troupe's parts are streams of the worker's, one in the worklet; each part's controls are the worker's to do.
+#[test]
+fn a_troupes_parts_are_the_piece_and_one_is_silenced_alone() {
+    use ascmearc_engine::{LEVEL, of_part};
+    let heard = |silent: &[u8]| {
+        let (mut worker, mut worklet) = web("fixture", 48000, 2);
+        let request =
+            ascmearc_music::request(Quality::Auto, &packed("fixture"), None, &[vec![0, 1]]);
+        worker.inbox(request.len()).copy_from_slice(&request);
+        worker.piece(7, MUSIC);
+        let level = |&part: &u8| StreamCommand::Set {
+            slot: 0,
+            control: of_part(part, LEVEL),
+            value: 0.0,
+        };
+        let commands = std::iter::once(play(0, 7, 0.0)).chain(silent.iter().map(level));
+        ask(&mut worker, &mut worklet, &commands.collect::<Vec<_>>());
+        // Past the moment in which the level falls.
+        quanta(&mut worker, &mut worklet, 400).split_off(2 * 40 * QUANTUM)
+    };
+    let whole = desktop(&packed("fixture"), &[], (48000, 2), 400).split_off(2 * 40 * QUANTUM);
+    let near = |a: &[f32], b: &[f32]| a.iter().zip(b).all(|(a, b)| (a - b).abs() < 1e-5);
+    assert!(near(&heard(&[]), &whole));
+    let (first, second) = (heard(&[1]), heard(&[0]));
+    assert!(!near(&first, &whole) && !near(&second, &whole) && !near(&first, &second));
+    assert!(heard(&[0, 1]).iter().all(|&x| x == 0.0));
 }
 
 #[test]

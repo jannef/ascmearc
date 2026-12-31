@@ -199,3 +199,23 @@ enter = "1"
 voices = [
   ["Hr12", "HrA"], ["Hr34", "HrB"], ["Fg1", "Fg"], ["TT", "TT1"], ["Tr", "Tr1"], ["Po", "Po12"],
 ]
+
+# The star boys' play (cues.toml): each song follows the last at once.
+
+[[seam]]
+from = "star_boys_greeting"
+leave = "end"
+into = "star_boys_herod"
+enter = "1"
+
+[[seam]]
+from = "star_boys_herod"
+leave = "end"
+into = "star_boys_star"
+enter = "1"
+
+[[seam]]
+from = "star_boys_star"
+leave = "end"
+into = "star_boys_farewell"
+enter = "1"
