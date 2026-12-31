@@ -216,6 +216,7 @@ fn no_door_of_a_drawn_entrance_opens_onto_walls() {
 /// place: one touches the open land only at a way in, between two walls.
 #[test]
 fn no_roof_of_a_drawn_entrance_lies_out_in_the_open() {
+    let mut bare = Vec::new();
     for (id, at) in drawn() {
         let w = come_down(at);
         let level = w.state.current();
@@ -244,9 +245,16 @@ fn no_roof_of_a_drawn_entrance_lies_out_in_the_open() {
             ]
             .iter()
             .any(|&(a, b)| [a, b].iter().all(|&d| end(p, d).is_some_and(|p| !open(p))));
-            assert!(between, "{id}: {p} in the open");
+            if !between {
+                bare.push((
+                    id.clone(),
+                    p,
+                    w.content.terrain(level.terrain[p]).id.clone(),
+                ));
+            }
         }
     }
+    assert_eq!(bare, [], "in the open");
 }
 
 /// From one side of a secret door to the other there is no short way but through it.
