@@ -7,6 +7,10 @@
 //! the same skill is smaller. Rolls draw from the `levels` stream, never the gameplay stream, and
 //! only when the player chooses the skill.
 //!
+//! **The cap** ([`crate::skills::RollRules::most`]) is one for all of them: what stands there takes
+//! no roll ([`Actor::raisable`]), and rolls nothing can take are passed over
+//! ([`World::settle_due`]).
+//!
 //! **Diminishing returns** have one rule, the same for every skill, weapon skill, style, and
 //! spell: every so many points of value halve what the marks count for
 //! ([`crate::skills::RollRules::counted`], `[rolls] halving`); with no marks a roll adds
@@ -24,9 +28,9 @@
 //!
 //! Spells grow the same way ([`SkillRef::Spell`]): a level's roll may be spent on a spell
 //! the player knows (`advance:fireball`), its marks on the same scale and the same ladder
-//! ([`World::mark_spell`]), with the affinity of its school, up to [`crate::skills::MAX_VALUE`]; a spell
-//! at that value is refused. A deepening made (`world/magic/learn.rs`) gives the spell one free
-//! roll at once, the same roll ([`World::roll_skill`]), no roll of the level's spent.
+//! ([`World::mark_spell`]), with the affinity of its school, up to the cap. A deepening
+//! made (`world/magic/learn.rs`) gives the spell one free roll at once, the same roll
+//! ([`World::roll_skill`]), no roll of the level's spent.
 //!
 //! The level-up screen shows all three (the owner, 2026-10-27: numbers on that screen): each skill's
 //! dice and what set them, and where the level's rolls came from. [`roll_count`] and
@@ -42,7 +46,7 @@ use crate::dice::Dice;
 use crate::lang::{Arg, Msg};
 use crate::msg;
 use crate::rng::Rng;
-use crate::skills::{MAX_VALUE, SkillId, Trained};
+use crate::skills::{SkillId, Trained};
 use crate::stats::Stat;
 use crate::talent::TalentMods;
 use crate::world::{Actor, Spent, World};
@@ -169,6 +173,21 @@ pub fn skill_roll(content: &Content, affinity: Affinity, trained: Trained) -> Sk
     }
 }
 
+impl Actor {
+    /// What a level-up roll may go to: its skills, then its weapon skills and styles, then its
+    /// spells, those below the cap.
+    pub fn raisable<'a>(&'a self, content: &'a Content) -> impl Iterator<Item = SkillRef> + 'a {
+        let most = content.skill_rolls().most;
+        let skills = (self.skills.iter()).map(|(id, t)| (SkillRef::Skill(id), t));
+        let weapons = (self.weapon_skills.trained()).map(|(id, t)| (SkillRef::Weapon(id), t));
+        let spells = (self.spells_known(content))
+            .filter_map(|id| Some((SkillRef::Spell(id), self.spell_value(content, id)?)));
+        (skills.chain(weapons).chain(spells))
+            .filter(move |(_, t)| t.value < most)
+            .map(|(id, _)| id)
+    }
+}
+
 impl World {
     /// The skill rolls a level gives the player ([`roll_count`]).
     pub(super) fn level_rolls(&self) -> u8 {
@@ -177,7 +196,7 @@ impl World {
 
     /// `advance:SKILL` ([`crate::action::Action::Advance`]): one of the level's skill rolls on
     /// trained skill `skill`, a regular skill, a weapon skill or style the player
-    /// holds, or a spell they know below [`MAX_VALUE`], if a roll is due; else why
+    /// holds, or a spell they know, below the cap, if a roll is due; else why
     /// not, and nothing changes. Takes no time.
     pub(in crate::world) fn advance_skill(&mut self, skill: &str) -> Spent {
         let content = self.content.clone();
@@ -190,29 +209,30 @@ impl World {
         let Some(at) = (self.state.progress.due.iter()).position(|d| d.rolls > 0) else {
             return self.refuse(msg::character::NO_SKILL_ROLLS);
         };
-        let Some(trained) = self.trained(id) else {
-            let skill = match id {
-                SkillRef::Skill(id) => content.skill_phrase(id),
-                SkillRef::Weapon(id) => content.weapon_skill_phrase(id),
-                SkillRef::Spell(id) => content.spell_phrase(content.spell(id)),
-            };
-            return self.refuse(Msg::new(msg::character::NOT_TRAINED_IN).role("skill", skill));
+        let name = || match id {
+            SkillRef::Skill(id) => content.skill_phrase(id),
+            SkillRef::Weapon(id) => content.weapon_skill_phrase(id),
+            SkillRef::Spell(id) => content.spell_phrase(content.spell(id)),
         };
-        if let SkillRef::Spell(spell) = id
-            && u16::from(trained.value) >= MAX_VALUE
-        {
-            let spell = content.spell_phrase(content.spell(spell));
-            return self.refuse(Msg::new(msg::magic::KNOW_ALL_OF).role("spell", spell));
+        let Some(trained) = self.trained(id) else {
+            return self.refuse(Msg::new(msg::character::NOT_TRAINED_IN).role("skill", name()));
+        };
+        if trained.value >= content.skill_rolls().most {
+            return self.refuse(match id {
+                SkillRef::Spell(_) => Msg::new(msg::magic::KNOW_ALL_OF).role("spell", name()),
+                _ => Msg::new(msg::character::SKILL_AT_CAP).role("skill", name()),
+            });
         }
         self.roll_skill(id, trained);
-        // A weapon skill's words wait in the news (`World::ranks_news`): said now.
-        self.say_news();
         let due = &mut self.state.progress.due[at];
         due.rolls -= 1;
         if due.is_spent() {
             self.state.progress.due.remove(at);
         }
         self.settle_due();
+        // A weapon skill's words wait in the news (`World::ranks_news`), and those of rolls
+        // passed over: said now.
+        self.say_news();
         Spent::NoTime
     }
 
@@ -304,14 +324,16 @@ impl World {
     }
 
     /// The dev action `levelup:auto`'s part for skill rolls: every roll due on the player's
-    /// first trained skill, in skill order.
+    /// first trained skill a roll may go to ([`Actor::raisable`]).
     pub(in crate::world) fn advance_auto(&mut self) {
         let content = self.content.clone();
         while self.state.progress.due.iter().any(|d| d.rolls > 0) {
-            let Some((first, _)) = self.state.player().skills.iter().next() else {
-                break;
+            let id = match self.state.player().raisable(&content).next() {
+                Some(SkillRef::Skill(id)) => content.skill(id).id.clone(),
+                Some(SkillRef::Weapon(id)) => content.weapon_skills().skill(id).id.clone(),
+                Some(SkillRef::Spell(id)) => content.spell(id).id.clone(),
+                None => break,
             };
-            let id = content.skill(first).id.clone();
             if self.advance_skill(&id) == Spent::Nothing {
                 break;
             }

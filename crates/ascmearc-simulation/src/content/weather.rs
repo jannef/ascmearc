@@ -3,9 +3,9 @@
 //! sky, the temperature, and sight on the overworld, and how rain looks. What the weather is at a
 //! moment is [`crate::weather`], the temperature [`crate::temperature`].
 
-use super::{Content, ContentError};
+use super::{Content, ContentError, Dates};
 use crate::temperature::{LEVEL_TEMPERATURES, Temperature};
-use crate::time::{DAY, GameTime, MONTH, MONTHS_PER_YEAR, YEAR, parse_time_of_day};
+use crate::time::{GameTime, MONTHS_PER_YEAR};
 use crate::weather::Weather;
 use serde::Deserialize;
 
@@ -338,13 +338,11 @@ impl Year {
     }
 }
 
-/// A span of weather set by hand, checked ([`OverrideDef`]): its moments are seconds into the
-/// year, `from` inclusive, `until` exclusive.
+/// A span of weather set by hand, checked ([`OverrideDef`]).
 #[derive(Clone, Debug, PartialEq)]
 struct Span {
     year: Year,
-    from: u64,
-    until: u64,
+    dates: Dates,
     sky: Option<Weather>,
     /// The floor and the cap of the open air, in °C.
     air: Option<(Option<i8>, Option<i8>)>,
@@ -357,24 +355,8 @@ impl Span {
             Year::Start => time.year() == start_year,
             Year::In(y) => time.year() == y,
         };
-        year && (self.from..self.until).contains(&(time.seconds() % YEAR))
+        year && self.dates.hold(time)
     }
-}
-
-/// `Darkening 9` or `Darkening 9 06:00` as seconds into the year, by `calendar`'s month names.
-fn moment_of(text: &str, calendar: &super::Calendar) -> Result<u64, String> {
-    let bad = || format!("`{text}` is not a date (a month, a day 1-30, and an optional hh:mm)");
-    let mut words: Vec<&str> = text.split_whitespace().collect();
-    let of_day = match words.last() {
-        Some(w) if w.contains(':') => parse_time_of_day(words.pop().unwrap_or_default())?,
-        _ => 0,
-    };
-    let day: u64 = words.pop().and_then(|d| d.parse().ok()).ok_or_else(bad)?;
-    let month = calendar.month_number(&words.join(" ")).ok_or_else(bad)?;
-    if !(1..=MONTH / DAY).contains(&day) {
-        return Err(bad());
-    }
-    Ok(u64::from(month - 1) * MONTH + (day - 1) * DAY + of_day)
 }
 
 /// Checks a campaign's spans (`file`, its `campaign.toml`): real dates and times, `from` before
@@ -391,11 +373,7 @@ fn check_overrides(
     let mut spans: Vec<Span> = Vec::new();
     for (i, d) in defs.iter().enumerate() {
         let err = |m: String| ContentError::new(file, format!("{}: {m}", name(i, d)));
-        let from = moment_of(&d.from, calendar).map_err(err)?;
-        let until = moment_of(&d.until, calendar).map_err(err)?;
-        if from >= until {
-            return Err(err("`from` must come before `until`, in one year".into()));
-        }
+        let dates = Dates::read(&d.from, &d.until, calendar).map_err(err)?;
         let year = match &d.year {
             None => Year::Every,
             Some(YearDef::Word(w)) if w == "start" => Year::Start,
@@ -423,16 +401,14 @@ fn check_overrides(
         }
         let span = Span {
             year,
-            from,
-            until,
+            dates,
             sky: d.sky,
             air,
         };
         for (j, other) in spans.iter().enumerate() {
             let same = (span.sky.is_some() && other.sky.is_some())
                 || (span.air.is_some() && other.air.is_some());
-            let meet = span.from < other.until && other.from < span.until;
-            if same && meet && span.year.meets(other.year) {
+            if same && span.dates.meet(other.dates) && span.year.meets(other.year) {
                 return Err(err(format!("it overlaps {}", name(j, &defs[j]))));
             }
         }

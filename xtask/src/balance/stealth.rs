@@ -111,15 +111,15 @@ const ROWS: [Row; 8] = [
 enum Kit {
     /// Level 1 as rolled (Stealth 2d6+10), no gear: the "level-1 thief".
     L1,
-    /// Stealth 100 or 200 with level-1 stats, no gear: the columns.
-    Bare(u16),
+    /// Stealth 100 with level-1 stats, no gear.
+    Bare,
     /// Stealth 100 (about level 10–12): Dexterity 5 past its start, a cloak of the Lynx +2
     /// (item level 10).
     Mid,
-    /// Stealth 200 (about level 40, item level ~32): Dexterity 4 past its potential, of the
+    /// Stealth 100 (about level 40, item level ~32): Dexterity 4 past its potential, of the
     /// Lynx +4 on cloak and gloves, boots of Stealth 30.
     Late,
-    /// Stealth 200 at the ceiling: item level 40, of the Lynx +7 on six items, of Stealth 40 on
+    /// Stealth 100 at the ceiling: item level 40, of the Lynx +7 on six items, of Stealth 40 on
     /// cloak and boots.
     Max,
 }
@@ -128,7 +128,7 @@ impl Kit {
     fn id(self) -> String {
         match self {
             Kit::L1 => "l1".into(),
-            Kit::Bare(s) => format!("st{s}"),
+            Kit::Bare => "st100".into(),
             Kit::Mid => "mid_kit".into(),
             Kit::Late => "late_kit".into(),
             Kit::Max => "max_kit".into(),
@@ -136,11 +136,11 @@ impl Kit {
     }
 }
 
-/// The rows at the three columns, and the lit room with the gear kits.
+/// The rows at the two columns, and the lit room with the gear kits.
 pub(super) fn probes() -> Vec<Probe> {
     let mut all = Vec::new();
     for row in ROWS {
-        for kit in [Kit::L1, Kit::Bare(100), Kit::Bare(200)] {
+        for kit in [Kit::L1, Kit::Bare] {
             all.push(probe(row, kit));
         }
     }
@@ -240,15 +240,12 @@ fn dexterity(content: &Content, me: &mut Actor, more: Option<u8>, past: u8) {
 }
 
 fn equip_kit(content: &Content, me: &mut Actor, kit: Kit) {
-    let stealth = match kit {
-        Kit::L1 => return,
-        Kit::Bare(s) => s,
-        Kit::Mid => 100,
-        Kit::Late | Kit::Max => 200,
-    };
-    train(content, me, "stealth", stealth);
+    if matches!(kit, Kit::L1) {
+        return;
+    }
+    train(content, me, "stealth", 100);
     match kit {
-        Kit::L1 | Kit::Bare(_) => {}
+        Kit::L1 | Kit::Bare => {}
         Kit::Mid => {
             dexterity(content, me, Some(5), 0);
             wear(

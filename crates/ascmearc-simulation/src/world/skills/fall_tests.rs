@@ -13,6 +13,12 @@ fn world() -> World {
             "ambient = [200, 200, 200, 0]\ndanger = 30\npopulation = \
 [\"canoloth\"]\nspawn = { chance = 0 }",
         )
+        // A step for every point of Dodging's fall up to 5, so its top can outdo a low roll.
+        .edit(
+            "skills",
+            "steps = [15, 65], every = 50",
+            "steps = [15, 65, 80, 90, 100]",
+        )
         .world()
 }
 
@@ -23,7 +29,7 @@ fn pit_loss(w: &mut World, dodging: Option<i32>) -> i32 {
     let pit = content.trap_id("pit").expect("pit");
     if let Some(value) = dodging {
         let skill = content.skill_id("dodging").expect("dodging");
-        w.edit_player().skills.add(skill, value);
+        w.edit_player().add_skill(skill, value);
     }
     let (player, here) = (w.player_id(), w.state.player().pos);
     let trap = crate::content::Trap::new(pit, content.trap(pit), false, None);
@@ -41,7 +47,7 @@ fn fall_with_dodging(roll: i32, dodging: i32) -> (i32, i32) {
     crate::test_support::rig_trial(&mut w, |w| pit_loss(w, None), |_, loss| loss == roll);
     let skill = w.content().skill_id("dodging").expect("dodging");
     let mut cut = w.clone();
-    cut.edit_player().skills.add(skill, dodging);
+    cut.edit_player().add_skill(skill, dodging);
     let cut = (cut.state.player()).skill_effect(cut.content(), crate::skills::Effect::Fall);
     (pit_loss(&mut w, Some(dodging)), cut)
 }
@@ -59,8 +65,8 @@ fn dodging_takes_its_fall_effect_off_a_pit_fall() {
 
 #[test]
 fn dodging_never_takes_a_pit_fall_below_one() {
-    // A roll of 5 under the top of Dodging (255: a cut of 5).
-    let (lost, cut) = fall_with_dodging(5, 255);
+    // A roll of 5 under the top of Dodging (100: a cut of 5).
+    let (lost, cut) = fall_with_dodging(5, 100);
     assert!(cut >= 5, "a cut as big as the roll: {cut}");
     assert_eq!(lost, 1);
 }

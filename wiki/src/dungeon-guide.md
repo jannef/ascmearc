@@ -1,15 +1,15 @@
 # The dungeons one by one
 
 Most dungeons follow the rules on [Dungeons and danger](dungeons.md). The ones here have something
-of their own: Grundlēas never ends, Fennmynster and Fyrdelf stay off your map until a quest names
-them, Ūtgang is found only from below, Ælfhām lies in the fey's own country, Dēopgang ends in a
-town, the Skeul Hir and Meyn Bew open only for a quest, and the four lairs each hold a criminal the Gilde wants
-dead. Hellegeat, the fiends' own dungeon that a miscast tears open, has a page of its own:
-[Hellegeat, the Pits](pits.md).
+of their own: Dēaþwīc never ends, Fennmynster's ruin stands in the great fen, Fyrdelf and
+Ūtgang wait in the ash hills for whoever comes by, Ælfhām lies in the fey's own country, Dēopgang
+ends in a town, the Skeul Hir and Meyn Bew open only for a quest, and the four lairs each hold a
+criminal the Gilde wants dead. Hellegeat, the fiends' own dungeon that a miscast tears open, has a
+page of its own: [Hellegeat, the Pits](pits.md).
 
-## Grundlēas
+## Dēaþwīc
 
-**Grundlēas**, the groundless, has no last floor, and it forgets. Anyone may walk there and go
+**Dēaþwīc** has no last floor, and it forgets. Anyone may walk there and go
 down. Every staircase, up or down, leads to a floor that has never been there before. Whatever you
 left on the floor behind you is gone for good: every creature, [pile](objects.md#piles), and
 [chest](chests.md), and your memory of it too. Going down and straight back up brings you to a
@@ -20,12 +20,13 @@ lie beside another: hewn rooms, ruins, pillared halls, and winding cracks.
 
 {{#include generated/dungeon-endless.md}}
 
-Each floor's [danger](dungeons.md#who-lives-there-and-how-many) is its depth. Nothing lives here of
-its own: every draw is a [stray](dungeons.md#who-lives-there-and-how-many), so anything that may
-stray in the Ascmearc comes at its danger. No creature stands higher than the top of that roster,
-so from the floor in the table on, the draws stay as they are while the floors go on.
-[Items](magic-items.md) stop improving where the [item level](magic-items.md#finding-them) ends. The
-[locks](doors.md#locked-doors) and the hidden things get harder with every floor down, without end.
+The first floor's [danger](dungeons.md#who-lives-there-and-how-many) is 1, and each floor down adds
+2: the fifth stands at 9, the fiftieth at 99. Nothing lives here of its own: every draw is a
+[stray](dungeons.md#who-lives-there-and-how-many), so anything that may stray in the Ascmearc comes
+at its danger. No creature stands higher than the top of that roster, so from the floor in the table
+on, the draws stay as they are while the floors go on. [Items](magic-items.md) stop improving where
+the [item level](magic-items.md#finding-them) ends. The [locks](doors.md#locked-doors) and the
+hidden things get harder with every floor down, without end.
 
 Its [traps](traps.md) are [arrows](traps.md#trap-arrow), [spears](traps.md#trap-spear),
 [pits](traps.md#trap-pit), and [alarms](traps.md#trap-alarm). It is [cold](temperature.md) (6 °C),
@@ -39,9 +40,9 @@ is the last of them. Your [companion](companions.md#companions) or
 [familiar](familiars.md#familiars) is never left behind, wherever it stands. A
 [named creature](creatures.md) on a floor you leave has not met its end, and may turn up again.
 
-### The fifth floor: a seal puzzle
+### The third floor: a seal puzzle
 
-The fifth floor of Grundlēas is always a puzzle of [seal gates](doors.md#seal-gates). It is made
+The third floor of Dēaþwīc is always a puzzle of [seal gates](doors.md#seal-gates). It is made
 of rooms and corridors, never caves. Its walls cannot be dug or blasted, and
 [teleports fail there](magic.md#teleports). Two or three gates stand on the way
 from the stairs up to the stairs down, each in the doorway of a room, and every other way past a
@@ -54,7 +55,7 @@ stone stands in the room of its stretch that is farthest to walk from the gate, 
 way when there is such a room. So you meet each gate first, see through it, and go back to look
 for its stone. No two gates on the floor bear the same sign.
 
-Like every floor here, the puzzle is new each time you come to the fifth floor.
+Like every floor here, the puzzle is new each time you come to the third floor.
 
 ### What a quest still needs
 
@@ -74,13 +75,14 @@ are saved from it:
 
 ### The keepers of the layers
 
-Every tenth floor of Grundlēas is kept by a [named creature](creatures.md) of its own, in its lair.
-That floor has only one stair down, in the lair, and it opens only when the keeper dies, at your
-hand or any other. The stairs up are where they always are, so you may always leave.
+Every fifth floor of Dēaþwīc, down to the fiftieth, is kept by a [named creature](creatures.md) of
+its own, in its lair. That floor has only one stair down, in the lair, and it opens only when the
+keeper dies, at your hand or any other. The stairs up are where they always are, so you may always
+leave.
 
 If you leave with the keeper alive, the next floor of that depth holds it and its lair again, as
 often as you come. It never follows you up or down the stairs. Once it is dead it never comes back,
-and that depth's floors are ordinary from then on. A tenth floor deeper than the last keeper is
+and that depth's floors are ordinary from then on. The floors below the last keeper are
 ordinary too.
 
 Every keeper leaves a corpse that never rots. Eating it changes your body for good: its own gift,
@@ -94,7 +96,7 @@ gifts drawn at random, and a hard pull toward evil (see [Profane gifts](profane-
 Micelfenn: its ruin above the water, and under it eight floors of cellars and crypts, at 6 °C. No
 road leads there. Sister Hild marks it on your map as you take up her [quest](quests.md) **The fen
 minster**, the one after she has her chalice back. The ruin stands there before that too: walk into
-its square of the fen and you have found it (see
+the fen until you see its paving and you have found it (see
 [Hidden locations](overworld.md#hidden-locations)).
 
 Press `>` on its cell and you stand on a hump of grass in the fen, with the west front of the church
@@ -207,14 +209,18 @@ the eighth floor and nowhere else.
 ## Fyrdelf
 
 **Fyrdelf**, the fire delving, is the [duergar](races.md#race-duergar)'s mine under the hills of
-Ascdūn, below the volcano. No road leads there, and its way in cannot be found by looking. Factor
+Ascdūn, below the volcano. No road leads there, and it is
+[hidden](overworld.md#hidden-locations). Factor
 Wulfrun marks it on your map as you take up her [quest](quests.md) **The lost shaft**. She offers
 it once you have been four floors down into Cealdhlāw for the reeve, and gives it to you only once
-you have reached level 5.
+you have reached level 5. You may also come upon its mouth on the land before that, and go in.
 
-It is a worked mine all the way down, and it changes as you go. Its first four floors are the
-galleries, at 10 °C; the eight below are the deep workings, which grow hotter toward the
-volcano's heart: 16 °C, then 20 °C, and 24 °C at the bottom.
+You walk into it from the land: the first gallery is driven into the hillside, as dangerous as the
+first floor, and the stairs down are in it. Nobody trades there.
+
+It is a worked mine all the way down, and it changes as you go. The gallery on the land and the
+first four floors under it are the galleries, at 10 °C; the eight below are the deep workings, which
+grow hotter toward the volcano's heart: 16 °C, then 20 °C, and 24 °C at the bottom.
 
 Every tunnel here was dug for ore. Coming down you always arrive at a **shaft**, in a small lit
 station, right under where you took the stairs on the floor above. From it, broad straight haulage ways, propped
@@ -238,10 +244,10 @@ The deeper you go, the wider the passages and chambers get, and the more the nat
 through into rough caverns. [Lava](terrain.md#terrain-lava) comes from about the fourth floor: a
 small pool or two at first, then more and bigger pools, and from about the eighth floor channels
 that wander across the floor, wider at the bottom. Exactly: the mine opens up evenly from the
-first floor to the twelfth, and its lava grows with the square of the way down, so the sixth floor
-has about a fifth of the bottom's share and the ninth about half. Lava never cuts any part of a
-floor off and never lies within two steps of a staircase; where a channel crosses a passage, the
-passage stays as a bridge.
+gallery on the land and the first floor to the twelfth, and its lava grows with the square of the
+way down, so the sixth floor has about a fifth of the bottom's share and the ninth about half. Lava
+never cuts any part of a floor off and never lies within two steps of a staircase; where a channel
+crosses a passage, the passage stays as a bridge.
 
 Its traps are [arrows](traps.md#trap-arrow), [spears](traps.md#trap-spear),
 [fireballs](traps.md#trap-fireball), [lightning](traps.md#trap-lightning-bolt), and
@@ -298,11 +304,11 @@ Who lives there:
   [imps](creatures.md#creature-imp), and [meenlocks](creatures.md#creature-meenlock) lurk in the
   dark.
 
-Every gallery floor holds a **foreman's cabin**: a timber-floored lodging where a duergar miner
-keeps watch. Behind a plank wall it keeps a spare [pick-axe](digging.md#digging), his lamp, and a
-[brass key](doors.md#keys) to the delf's locked rooms.
-[Duergar traders](creatures.md#creature-duergar-trader) keep [general stores](shops.md) in the
-galleries: every gallery floor has one, in one of its chambers, and the deep workings have none.
+Every gallery floor under the land holds a **foreman's cabin**: a timber-floored lodging where a
+duergar miner keeps watch. Behind a plank wall it keeps a spare [pick-axe](digging.md#digging), his
+lamp, and a [brass key](doors.md#keys) to the delf's locked rooms. [Duergar
+traders](creatures.md#creature-duergar-trader) keep [general stores](shops.md) in the galleries:
+every gallery floor under the land has one, in one of its chambers, and the deep workings have none.
 
 At the very bottom lies the **drake's hoard**: a hall ringed with lava where the
 [fire drake](creatures.md#creature-fire-drake) sleeps on its gold, with a rare treasure and a magic
@@ -317,20 +323,23 @@ stairs at one side to the stairs at the other: rooms in a row, joined by narrow 
 sharp corners, and now and then a room or two beside the way that leads nowhere. There is never a
 second way through: to cross a floor you go down its one way, past whatever stands in it. Its bottom
 floor lies beside the bottom of [Fyrdelf](#fyrdelf), and a tunnel joins the two. Its top floor's
-stairs up lead out onto the overworld.
+stairs up lead into a cave in the hills, cut the same way and as dangerous as the top floor, and you
+walk out of its mouth onto the land.
 
-That way in is [hidden](overworld.md#hidden-locations), and no quest tells of it. It is marked on
-your map as soon as you come into Ūtgang, by the tunnel or by [digging](digging.md#digging): a quick
-way back down to the drake. Its floors
+That cave is [hidden](overworld.md#hidden-locations) on the overworld, and no quest tells of it. It
+is marked on your map as soon as you see its mouth, or come into Ūtgang by the tunnel or by
+[digging](digging.md#digging): a quick way back down to the drake. Its floors
 are as dangerous as the deep workings just above Fyrdelf's bottom (see the tables on
 [Dungeons and danger](dungeons.md)). They are warmer the deeper they go, 14 °C, then 18 °C, and
 22 °C at the bottom, with Fyrdelf's traps and locks, the deep workings' folk, and no shops.
 
 ## Dēopgang
 
-**Dēopgang**, the deep way, goes down from the foot of Grægweall, west of the lake Grægsæ. It is
-the deepest [danger](dungeons.md#who-lives-there-and-how-many) of the march, 14 on its first floor
-to 24 on its eleventh. Floors 1 to 4 are the deep gnomes' old cut galleries, long
+**Dēopgang**, the deep way, goes down from the foot of Grægweall, west of the lake Grægsæ. You
+walk into it from the land: behind the mouth is a hall of cut rooms, already as dangerous as the
+first floor, and the [stairs](terrain.md#stairs) down are in it. Nobody trades there. It is
+the deepest [danger](dungeons.md#who-lives-there-and-how-many) of the march, 14 in the hall and on
+the first floor to 24 on the eleventh. Floors 1 to 4 are the deep gnomes' old cut galleries, long
 and low, where deep-gnome traders sometimes keep a [general store](shops.md); floors 5 to 11 are the wild deep:
 chambers and bent passages at first, and from the ninth floor caves full of pillars of rock. Duergar,
 drow, trolls, elementals of stone and water, and the dead of old cave-ins live there: the skeletons
@@ -483,10 +492,10 @@ dark court. On the first floor, somewhere far off, pipes are playing.
 ## The lairs of the wanted
 
 Four more dungeons are the lairs of the criminals the [Weyfarers' Gilde](guild.md#the-wanted) wants
-dead. Each is four floors deep, of danger 6 on the first floor and 9 on the fourth. Each is hidden
-until Wat One-Eye names its criminal and marks it on your map; the other three stay hidden for the
-rest of your life. No one trades in any of them. At the bottom of each, and nowhere else, the
-criminal waits in a room of their own:
+dead. Each is four floors deep, of danger 6 on the first floor and 9 on the fourth. Each is
+[hidden](overworld.md#hidden-locations) until Wat One-Eye names its criminal and marks it on your
+map; he never tells of the other three. You may still come upon Bānfeld on your own. No one trades
+in any of them. At the bottom of each, and nowhere else, the criminal waits in a room of their own:
 
 - **Wyrtholm**, the herb islet, is the caves the water hollowed under an islet out in Micelfenn
   (9 °C): long passages from one cave to the next.
@@ -498,7 +507,8 @@ criminal waits in a room of their own:
   archers keep watch there, with goblin bowmen he hires, and bats, centipedes, and barrow spiders
   in the dark. Its traps are pits, arrows, and alarms. At the bottom is the **robbers' hoard**: the
   coin of the Fennhām road with a rare thing among it, two footpads at the door, and him.
-- **Bānfeld**, the bone field, is the grave passages under a barrow field on Hlāwdūn (8 °C).
+- **Bānfeld**, the bone field, is a barrow on Hlāwdūn that you walk into from the land, as dangerous
+  as its first floor, and the grave passages under it (8 °C).
   **Brother Osrick** keeps the dead he raised there: skeletons, zombies, ghouls, the drowned,
   ghosts, and the worms and spiders that feed where the dead are. Now and then a room of his is
   round, eight-sided, or a cross. Its traps are arrows, spears, pits, and alarms, and rusty keys

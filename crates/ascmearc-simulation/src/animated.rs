@@ -180,11 +180,7 @@ pub fn weapon_skills(
     let def = content.creature(creature);
     let tier = content.animated().family_tier(def.animated.as_ref())?;
     let value = |ramp: Option<crate::content::Ramp>| {
-        u16::try_from(
-            ramp.map_or(0, |r| r.at(def.level))
-                .clamp(0, i32::from(crate::skills::MAX_VALUE)),
-        )
-        .unwrap_or(0)
+        u16::from((content.skill_rolls()).held(ramp.map_or(0, |r| r.at(def.level))))
     };
     let weapon_value = value(tier.weapon_value);
     let held: Vec<&ObjectDef> = (equipment.iter())

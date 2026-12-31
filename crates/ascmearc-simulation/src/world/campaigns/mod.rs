@@ -14,6 +14,7 @@ cfg_if! {
         mod drytorr_tests;
         mod ducal_ring_tests;
         mod druid_quest_tests;
+        mod entrance_tests;
         mod gnome_letter_tests;
         mod hellegeat_tests;
         mod heretogaburg_gate_tests;
@@ -21,7 +22,6 @@ cfg_if! {
         mod holtwic_tests;
         mod lictun_mausoleum_tests;
         mod lictun_tests;
-        mod lytelscraef_mouth_tests;
         mod organist_tests;
         mod pit_warden_tests;
         mod scriptorium_tests;

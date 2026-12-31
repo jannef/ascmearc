@@ -68,6 +68,6 @@ impl Actor {
                 offence.weapon_benefit(&def.id, def.role, value).1
             }
         };
-        style.pair_percent(TalentMods::raised(value, by))
+        style.pair_percent(TalentMods::raised(value, by, content.skill_rolls()))
     }
 }

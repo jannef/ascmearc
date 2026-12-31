@@ -90,15 +90,15 @@ fn wulfrun_pays_for_the_moots_answer() {
 #[test]
 fn a_letter_left_on_a_forgotten_floor_turns_up_on_the_altar_step() {
     let mut w = letter_given();
-    w.travel("grundleas:1", None).expect("Grundlēas");
+    w.travel("deathwic:1", None).expect("Dēaþwīc");
     run(&mut w, "drop");
     assert_eq!(carried(&w, "sealed_letter"), 0);
     w.travel("ceaptun", None).expect("back up");
     w.forget_floors(&[Event::LevelChanged {
-        from: "grundleas:1".into(),
+        from: "deathwic:1".into(),
         to: "ceaptun".into(),
     }]);
-    assert!(!w.state.levels.contains_key("grundleas:1"), "forgotten");
+    assert!(!w.state.levels.contains_key("deathwic:1"), "forgotten");
     let places = &CONTENT.level("ceaptun").expect("Cēaptūn").places;
     let step = (places.iter()).find(|(_, p)| p.name == "the altar step");
     let (&step, _) = step.expect("the altar step");

@@ -7,7 +7,7 @@
 use crate::dump::{self, Layer};
 use crate::test_support::{
     QUIET as CONTENT, ask, carried, gives, last_text, plain_marks, quest_log, quests, quests_done,
-    quiet, refused, run, texts, topics,
+    quiet, refused, run, texts, times_said, times_said_part, topics,
 };
 use crate::world::*;
 
@@ -84,6 +84,28 @@ fn asked_at_its_level_wulfrun_marks_fyrdelf_on_the_map() {
     assert!(!known.contains("Fennmynster"), "{known}");
 }
 
+/// Fyrdelf found and its second level reached before Wulfrun tells of it: she has nothing to mark,
+/// and the quest is done as it is given.
+#[test]
+fn the_shaft_found_first_is_done_as_it_is_given() {
+    let mut w = quiet("ceaptun");
+    quests_done(&mut w, &["barrow_rats", "barrow_heart"]);
+    run(&mut w, "reveal:fyrdelf");
+    w.travel("fyrdelf:2", None).expect("down");
+    w.travel("ceaptun", None).expect("back to town");
+    crate::test_support::level_to_spent(&mut w, 5);
+    ask(&mut w, "wulfrun", "quest-lost_shaft");
+    assert_eq!(
+        times_said(&w, "Factor Wulfrun marks Fyrdelf on your map."),
+        0
+    );
+    assert_eq!(times_said_part(&w, "I shall mark it"), 0);
+    assert_eq!(times_said_part(&w, "You have found the place already"), 1);
+    ask(&mut w, "wulfrun", "quest-lost_shaft");
+    let quest = w.state.quests.record("lost_shaft").expect("given");
+    assert_eq!(quest.completed, 1);
+}
+
 /// Grave goods asked for, and the chalice handed in for it.
 fn hand_in_the_chalice(w: &mut World) {
     ask(w, "hild", "quest-grave_goods");
@@ -144,7 +166,7 @@ fn grave_goods_gives_a_trained_healer_a_hundred_marks() {
     let mut w = quiet("ceaptun");
     let heal = CONTENT.skill_id("heal").expect("heal");
     plain_marks(&mut w);
-    w.edit_player().skills.add(heal, 30);
+    w.edit_player().add_skill(heal, 30);
     w.edit_player().skills.mark(heal);
     hand_in_the_chalice(&mut w);
     // The hundred marks gather for Heal's next level-up roll; nothing rolls by itself.
@@ -173,6 +195,12 @@ fn a_reward_with_a_bad_skill_is_refused() {
             "skills = { heal = { taught = \"T.\" }, stealth = ",
             "reward: skill `heal` needs `start` or `marks`",
         ),
+        (
+            hild,
+            "heal = { start = \"1d4\"",
+            "heal = { start = \"1d4+97\"",
+            "reward: `heal` starts at 101, above the most",
+        ),
     ]);
 }
 
@@ -189,7 +217,7 @@ fn kills_on_any_floor_of_cealdhlaw_count_for_the_reeve() {
 
 #[test]
 fn a_branch_says_its_arrival_line_on_its_first_floor_alone() {
-    for branch in ["cealdhlaw", "fennmynster", "fyrdelf"] {
+    for branch in ["cealdhlaw", "fennmynster"] {
         let def = CONTENT.dungeons().find(|d| d.id == branch);
         let def = def.expect("a branch");
         let first = def.first_id();

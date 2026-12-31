@@ -22,9 +22,9 @@
 #   id         branch id; its levels are "<id>:1" to "<id>:<depth>"
 #   name       level names are "<name> <depth>", a branch of one floor's just "<name>" (default:
 #              the id)
-#   arrival    a line said each time the player arrives on the first level (its entrance, if it
-#              has one) by stairs or from
-#              the map, and the first time they walk in (optional)
+#   arrival    a line said each time the player arrives on the first level by stairs or from the
+#              map, and the first time they walk in; for an entrance, at the first step in under
+#              its rock and each time they come up into it by stairs (optional)
 #   depth      number of levels
 #   kind       "dungeon" (the default) or "tower": floors that go up from a hand-made clearing,
 #              with `floors`, `clearing`, and `top` instead of `depth` (below)
@@ -45,8 +45,9 @@
 #              table): the branch begins with "<id>:0", named "<name>", a floor on the land with a
 #              cave's mouth for its `<`, in the square of the map's location that leads to it; its
 #              danger is read as depth 1's, its temperature is kept under the rock alone, and its
-#              size leaves the land room for the rock (default none; not with `kind = "tower"`,
-#              `climbs`, `endless`, `[dungeon.portal]`, or `above`)
+#              size leaves the land room for the rock; a hidden location's stands there from the
+#              start, hidden on the map (default none; not with `kind = "tower"`, `climbs`,
+#              `endless`, `[dungeon.portal]`, or `above`)
 #     map      the entrance alone: a hand-made outdoor level of the same campaign it is, in place of a
 #              generator's cave (`map = "fennmynster_ruin"`), with a player start (where `>` on the
 #              map comes down), one `>` without `to`, and a `ground`, the paving its folk, loot, and

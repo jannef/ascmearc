@@ -277,9 +277,7 @@ impl Content {
             min: Pos::new(cells.x + 1, cells.y + 1),
             max: far,
         };
-        let own = def.plan(depth)?.temperature;
-        let usual = Temperature::degrees(temperature::UNDERGROUND.into());
-        Some((area, own.unwrap_or(usual)))
+        Some((area, temperature::underground(def.plan(depth)?.temperature)))
     }
 
     /// Whether `id` is a floor that is gone when it is left (`world/levels/endless.rs`): an endless

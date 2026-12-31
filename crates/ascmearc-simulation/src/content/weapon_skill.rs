@@ -27,7 +27,7 @@ use super::SpellMods;
 use super::parsed::Parsed;
 use super::table::{Ref, Table, record};
 use crate::dice::Dice;
-use crate::skills::Growth;
+use crate::skills::{Growth, RollRules};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -1067,13 +1067,14 @@ impl WeaponSkillTable {
 
     /// Starting values as a race, a class, or a creature gives them (`{ long_blades = 20,
     /// shield_bash = "1d11+9" }`), in skill order: every skill known and of the kind `ranked`
-    /// allows (a roll is kept within 0 to [`MAX_VALUE`](crate::skills::MAX_VALUE) where it is
-    /// used).
+    /// allows, and none past the cap of `rules`.
     pub(super) fn starting_values(
         &self,
         data: &[(WeaponSkillId, Dice)],
         ranked: Ranked,
+        rules: &RollRules,
     ) -> Result<Vec<(WeaponSkillId, Dice)>, String> {
+        rules.check_start((data.iter()).map(|&(id, dice)| (self.skill(id).id.as_str(), dice)))?;
         let mut ranks = Vec::new();
         for &(id, dice) in data {
             let name = &self.skill(id).id;

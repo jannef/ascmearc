@@ -138,7 +138,7 @@ and the door stays wedged until it is opened or broken.
   Its chance to break the door is reckoned as yours is: its [Strength](stats.md#stat-strength),
   and more with the talents, the skill and the boots that make a kick mightier, against the door's
   sturdiness plus the wedge's points. Woodcraft makes the wedge hold better: +8 at Woodcraft 100,
-  +12 at 200, nothing at 0. Your own kicks are rolled against the same.
+  nothing at 0. Your own kicks are rolled against the same.
 - **You open it as usual**: `You pull the wedge free and open the door.` The wedge is not an item.
 - A wedge that is refused takes no time and says why: you lack Woodcraft, there is no closed door
   that way, or the door is already wedged.
@@ -168,8 +168,8 @@ struck once; striking it again does nothing.
 staircase and it opens for good, to you or anyone. However you come to be past a gate, by a fall
 or a way up from below, you can always walk back out to the stairs.
 
-The fifth floor of Grundlēas is a puzzle of such gates
-([The fifth floor](dungeon-guide.md#the-fifth-floor-a-seal-puzzle)).
+The third floor of Dēaþwīc is a puzzle of such gates
+([The third floor](dungeon-guide.md#the-third-floor-a-seal-puzzle)).
 
 These are the signs, in the order a level gives them out. Each has a colour of its own, and its
 gates and stones are drawn in it.

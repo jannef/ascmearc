@@ -159,9 +159,7 @@ fn grimoire_lines(stack: &Stack, lore: Lore<'_>, user: Option<&Actor>) -> Vec<Li
     .role("about", Arg::said(data_line::spell_description(&def.id)));
     let mut out = vec![line(LineKind::Stat, teaches)];
     let standing: Msg = match user.and_then(|u| u.spell_value(content, spell)) {
-        Some(t) if u16::from(t.value) < crate::skills::MAX_VALUE => {
-            msg::describe::GRIMOIRE_KNOWN.into()
-        }
+        Some(t) if t.value < content.skill_rolls().most => msg::describe::GRIMOIRE_KNOWN.into(),
         Some(_) => msg::describe::GRIMOIRE_KNOWN_ALL.into(),
         None => msg::describe::GRIMOIRE_UNKNOWN.into(),
     };

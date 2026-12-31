@@ -87,7 +87,7 @@ fn hall(map: &str) -> World {
     let content = w.content().clone();
     set_decipher(&mut w, 0);
     let spellcraft = content.skill_id("spellcraft").expect("spellcraft");
-    w.edit_player().skills.add(spellcraft, 999);
+    w.edit_player().add_skill(spellcraft, 999);
     learn(&mut w, "grave_breath");
     learn(&mut w, "spark");
     w

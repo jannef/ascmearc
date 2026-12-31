@@ -6,8 +6,8 @@
 //! marks set ([`Ladder`], `[ladder]`) and the rolls' rules ([`RollRules`], `[rolls]`),
 //! and the headings the screens list the skills under ([`SkillGroup`], `[[group]]`).
 
-use super::ContentError;
 use super::table::{Keyed, Table};
+use super::{Content, ContentError};
 use crate::dice::Dice;
 use crate::skills::{
     Benefit, BenefitSpec, Effect, Ladder, MarkRule, RollRules, SkillId, SkillKind,
@@ -35,8 +35,13 @@ pub struct OptionalSkill {
     pub dice: Dice,
 }
 
-/// `optional_skills` as a class or a race writes them, in skill order.
-pub(super) fn optional_skills(specs: Keyed<SkillDef, OptionalSpec>) -> Vec<OptionalSkill> {
+/// `optional_skills` as a class or a race writes them, in skill order; none past the cap.
+pub(super) fn optional_skills(
+    specs: Keyed<SkillDef, OptionalSpec>,
+    content: &Content,
+) -> Result<Vec<OptionalSkill>, String> {
+    (content.check_skill_start((specs.0.iter()).map(|(skill, o)| (*skill, o.dice))))
+        .map_err(|m| format!("optional_skills: {m}"))?;
     let mut out: Vec<_> = (specs.0.into_iter())
         .map(|(skill, o)| OptionalSkill {
             skill,
@@ -45,7 +50,7 @@ pub(super) fn optional_skills(specs: Keyed<SkillDef, OptionalSpec>) -> Vec<Optio
         })
         .collect();
     out.sort_by_key(|o| o.skill);
-    out
+    Ok(out)
 }
 
 #[derive(Deserialize)]
@@ -254,7 +259,7 @@ mod tests {
     fn skills_read_their_marks_and_benefits() {
         let book = parse(&format!(
             "[ladder]\ndice = [1, \"1d3\"]\nmarks = [0, 4]\n\
-             [rolls]\nbase = 2\nintelligence_from = 12\nintelligence_every = 3\nspend = 40\nhalving = 30\naffinity = 2\ntaught = 1\n{ONE}\
+             [rolls]\nbase = 2\nintelligence_from = 12\nintelligence_every = 3\nspend = 40\nhalving = 30\naffinity = 2\ntaught = 1\nmost = 90\n{ONE}\
              mark = [{{ on = \"sneak\", chance = 20 }}]\n\
              benefit = [{{ effect = \"quiet\", curve = [[0, 0], [100, 16]] }}]\n"
         ))
@@ -320,7 +325,7 @@ mod tests {
                 (
                     format!(
                         "[rolls]\nbase = 2\nintelligence_from = 14\nintelligence_every = 4\nspend = 50\n\
-                         halving = 8\naffinity = 2\ntaught = 1\n{ONE}"
+                         halving = 8\naffinity = 2\ntaught = 1\nmost = 90\n{ONE}"
                     ),
                     "`halving` must stay above 0 at the worst affinity",
                 ),

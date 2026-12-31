@@ -7,8 +7,8 @@ use crate::character::CharacterSpec;
 use crate::rng::Rng;
 use crate::skills::Trained;
 use crate::test_support::{
-    act, bolt_of, carried, english_of, gives, kobold_at, last, level_to, run, showcase_caster,
-    showcase_caster_of, spell_id,
+    act, bolt_of, builtin, carried, english_of, gives, kobold_at, last, level_to, run,
+    showcase_caster, showcase_caster_of, spell_id,
 };
 use crate::time::Duration;
 use crate::world::*;
@@ -51,7 +51,7 @@ fn a_deepening_is_the_learning_check_harder_by_the_value_held() {
     assert!(!odds(None).deepens);
     let frost = w.content.spell(spell_id("frost"));
     assert_eq!(difficulty, i32::from(frost.difficulty), "the spell's own");
-    for held in [10, 45, 90, 200] {
+    for held in [10, 45, 90, 99] {
         let deeper = odds(Some(held));
         assert!(deeper.deepens);
         let harder = difficulty + rules.deepening(held).1;
@@ -283,7 +283,7 @@ fn advance_spends_a_level_roll_on_a_spell() {
 #[test]
 fn advance_on_a_spell_at_the_top_or_not_known_spends_nothing() {
     let top = Trained {
-        value: 255,
+        value: builtin().skill_rolls().most,
         marks: 9,
     };
     let (mut w, rolls) = due_a_roll(top);

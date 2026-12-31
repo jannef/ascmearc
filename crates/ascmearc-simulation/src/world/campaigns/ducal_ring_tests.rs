@@ -154,7 +154,7 @@ fn held_by_the_player_it_is_never_taken_nor_parted_with() {
 
 #[test]
 fn left_on_a_forgotten_floor_it_lies_on_the_mynsters_altar_step() {
-    let mut w = World::new(CONTENT.clone(), "grundleas", Some(1)).expect("Grundlēas");
+    let mut w = World::new(CONTENT.clone(), "deathwic", Some(1)).expect("Dēaþwīc");
     run(&mut w, "wish:unique:ducal_ring drop:b");
     let here = w.player_pos();
     assert_eq!(
@@ -163,12 +163,12 @@ fn left_on_a_forgotten_floor_it_lies_on_the_mynsters_altar_step() {
             .count(),
         1
     );
-    w.travel("grundleas:2", None).expect("the next floor");
+    w.travel("deathwic:2", None).expect("the next floor");
     w.forget_floors(&[Event::LevelChanged {
         from: String::new(),
-        to: "grundleas:2".to_string(),
+        to: "deathwic:2".to_string(),
     }]);
-    assert!(!w.state.levels.contains_key("grundleas:1"), "forgotten");
+    assert!(!w.state.levels.contains_key("deathwic:1"), "forgotten");
     w.travel("ceaptun", None).expect("Cēaptūn");
     let lost = (CONTENT.campaign("ascmearc"))
         .and_then(|c| c.lost_and_found.as_ref())

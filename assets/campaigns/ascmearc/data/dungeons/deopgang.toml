@@ -1,14 +1,14 @@
 # Dēopgang, "the deep way" (the fields: data/dungeons.toml): the deep gnomes' road down from the
-# foot of Grægweall, far in the Ascmearc's south, to their town at its bottom. Its way in on
-# the overworld is open to anyone who walks there (no quest reveals it). Four floors of the gnomes'
-# old cut galleries, then seven of the wild deep they dug into, and at the bottom Gimmwīc, the deep
-# gnomes' town (levels/gimmwic.toml), a hand-made level the eleventh floor's `>` leads to
-# (`bottom`).
+# foot of Grægweall, far in the Ascmearc's south, to their town at its bottom. Its mouth is open to
+# anyone who walks there (no quest reveals it). A cut hall in the mountain, four floors of the
+# gnomes' old galleries under it, then seven of the wild deep they dug into, and at the bottom
+# Gimmwīc, the deep gnomes' town (levels/gimmwic.toml), a hand-made level the eleventh floor's `>`
+# leads to (`bottom`).
 
 [[dungeon]]
 id = "deopgang"
 name = "Dēopgang"
-arrival = "Cut steps, worn hollow, go down into still, cold air. Far below, a hammer rings."
+arrival = "Worn floors, cut long ago, run on into still, cold air. Far below, a hammer rings."
 depth = 11
 bottom = "gimmwic"
 
@@ -57,6 +57,10 @@ shops = { chance = 50, kinds = ["general_store"], keeper = "deep_gnome_trader", 
     "Jago", "Peder", "Kitto", "Locryn", "Mawgan", "Tristan",
     "Demelza", "Elowen", "Jenna", "Lowena", "Morwenna", "Tamsin",
 ] }
+
+# The hall behind the mouth, cut as the galleries are; the gnomes keep no store so near the day.
+[dungeon.entrance]
+shops = { chance = 0 }
 
 # The gnomes' old galleries: cut halls and passages.
 [[dungeon.levels]]

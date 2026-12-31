@@ -60,7 +60,8 @@ Meeting something new teaches you a little.
   the lesser, plain, greater, and elder [elementals](creature-bodies.md#elementals) of one element:
   only the first of them you kill teaches you.
 - The first time you arrive on a level, or in a place of its own on the surface (a wizard's
-  tower), you gain 5 XP for each point of its
+  tower; a dungeon whose first cave is on the land counts from the first step under its rock), you
+  gain 5 XP for each point of its
   [danger](dungeons.md#who-lives-there-and-how-many) ("You gain 10 experience for finding your way
   here."). How deep the level lies does not matter, only how dangerous it is. A safe place with no
   danger, such as a town or a crypt, pays nothing. In a [Pit](pits.md) the danger grows as you do,

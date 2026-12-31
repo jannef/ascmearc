@@ -267,10 +267,8 @@ impl LevelState {
             item_level: template.item_level,
             ground_noise_pct: template.ground_noise_pct,
             pervading: template.pervading,
-            temperature: (!template.kind.is_sky_exposed()).then(|| {
-                (template.temperature)
-                    .unwrap_or(Temperature::degrees(temperature::UNDERGROUND.into()))
-            }),
+            temperature: (!template.kind.is_sky_exposed())
+                .then(|| temperature::underground(template.temperature)),
             ice_until: crate::ice::tick_floor(now),
             spawner: None,
             frozen_at: None,

@@ -7,7 +7,7 @@ use crate::object::Stack;
 use crate::test_support::{CONTENT, Noticed, level_of, placed_cell, run, said, spawn_at};
 use crate::world::*;
 
-const BRANCH: &str = "grundleas";
+const BRANCH: &str = "deathwic";
 
 fn floor(depth: u32) -> String {
     format!("{BRANCH}:{depth}")
@@ -67,7 +67,7 @@ fn far_away(w: &mut World, name: &str, npc: Option<&str>) -> ActorId {
 
 #[test]
 fn a_dropped_letter_waits_for_the_temple_and_turns_up_on_the_altar_step() {
-    // The issue's reproduction: the letter dropped on a floor of Grundlēas, the floor left.
+    // The issue's reproduction: the letter dropped on a floor of Dēaþwīc, the floor left.
     let mut w = start(1);
     run(&mut w, "wish:sealed_letter quest_given:gnome_letter drop:b");
     assert_eq!(letters(w.state.current().objects_at(w.player_pos())), 1);

@@ -1,7 +1,7 @@
 //! Weapon skills in play: an actor's value and marks in every skill of
 //! `data/weapon_skills.toml` ([`crate::content::WeaponSkillTable`]), and how they grow.
 //!
-//! - **Values** run 0 to [`MAX_VALUE`], the regular skills' scale: 100 is a master. A
+//! - **Values** run 0 to the regular skills' cap, 100, a master. A
 //!   value's benefits are its curves' ([`WeaponSkillTable::benefit`]).
 //! - **Held or not**: a skill at value 0 is not held; it does not exist for its owner
 //!   (not listed, gives nothing). Its first mark adds it at value 1 ([`WeaponSkills::add_marks`]).
@@ -30,7 +30,7 @@ pub struct WeaponSkills(Vec<Trained>);
 
 impl WeaponSkills {
     /// Starting values: at least `value` in each skill given (the rest not held, no marks). The
-    /// order does not matter.
+    /// order does not matter; the caller holds them within the cap ([`RollRules::held`]).
     pub fn from_values(values: impl IntoIterator<Item = (WeaponSkillId, u16)>) -> Self {
         let mut skills = Self::default();
         for (id, value) in values {
@@ -82,7 +82,7 @@ impl WeaponSkills {
     }
 
     /// Whether these values fit `table` (a save made with other content): no skill it does not
-    /// have, no value past [`MAX_VALUE`], and no marks in one not held.
+    /// have, and no marks in one not held.
     pub fn is_valid_for(&self, table: &WeaponSkillTable) -> bool {
         self.trained()
             .all(|(id, t)| usize::from(id.0) < table.skills().len() && t.value > 0)
@@ -93,17 +93,17 @@ impl WeaponSkills {
         *self.entry(id) = trained;
     }
 
-    /// Skill `id` reaches `value` (capped at [`MAX_VALUE`]), its marks starting again from 0.
-    pub fn raise(&mut self, id: WeaponSkillId, value: u16) {
-        let value = value.min(MAX_VALUE) as u8;
+    /// Skill `id` reaches `value` (held within the cap by the caller, [`RollRules::held`]), its
+    /// marks starting again from 0.
+    pub fn raise(&mut self, id: WeaponSkillId, value: u8) {
         self.set(id, Trained { value, marks: 0 });
     }
 
     /// Skill `id` raised to `value` if it holds less ([`WeaponSkills::raise`]: marks start
     /// again); a value held already is untouched (a floor, never a raise). Returns whether it
     /// rose (a talent's hand-out, Jack of all trades).
-    pub fn raise_to(&mut self, id: WeaponSkillId, value: u16) -> bool {
-        if self.value(id) >= value.min(MAX_VALUE) {
+    pub fn raise_to(&mut self, id: WeaponSkillId, value: u8) -> bool {
+        if self.get(id).value >= value {
             return false;
         }
         self.raise(id, value);
@@ -129,7 +129,7 @@ impl WeaponSkills {
 }
 
 /// Starting values as data gives them: a fixed number or dice per skill (`{ long_blades = 20,
-/// shield_bash = "1d11+9" }`), every result within 0 to [`MAX_VALUE`].
+/// shield_bash = "1d11+9" }`), no result past the cap.
 pub type ValueDice = Vec<(WeaponSkillId, Dice)>;
 
 /// Rolls starting values from `rng`, in the order given (fixed numbers draw nothing); the same

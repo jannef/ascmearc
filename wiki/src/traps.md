@@ -131,7 +131,7 @@ says "You know of no trap there.", whether one is hidden there or not, and takes
 
 A try is a [check](diseases.md#checks): two twelve-sided dice, plus your
 [Dexterity](stats.md#stat-dexterity) modifier, plus what your
-[Disable device](skills.md#skill-disable-device) gives (+8 at 100, +12 at 200; see
+[Disable device](skills.md#skill-disable-device) gives (+8 at 100; see
 [Skills](skills.md)). It is rolled against the trap's **difficulty**, the same number that finding
 it takes. On a more [dangerous](dungeons.md) dungeon floor, both are harder.
 

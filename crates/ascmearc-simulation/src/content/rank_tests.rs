@@ -94,7 +94,7 @@ combat = "caster"
 range = 6
 spells = ["fear"]
 mana = 60
-skills = { spellcraft = 70 }
+skills = { spellcraft = 10 }
 natural = { defence = 1, protection = 1, name = "skin" }
 [creature.attack]
 damage = "3d6"
@@ -142,9 +142,9 @@ fn a_ranks_craft_grows_and_what_it_says_is_its_own_instead() {
         .content();
     let made = |id: &str| content.creature(content.creature_id(id).expect(id));
     let [greater, elder] = ["greater_zz_caster", "elder_zz_caster"].map(made);
-    // Twenty levels: 3 a level in a skill, 1.75 of mana, 0.1 of reach, 0.17 of a difficulty.
+    // Twenty levels: 3 a level in a skill (up to the cap), 1.75 of mana, 0.1 of reach, 0.17 of a difficulty.
     let skill = |def: &crate::content::CreatureDef| def.skills.iter().map(|s| s.1.value).max();
-    assert_eq!((skill(greater), skill(elder)), (Some(130), Some(190)));
+    assert_eq!((skill(greater), skill(elder)), (Some(70), Some(100)));
     assert_eq!((greater.base_mana, greater.range), (95, 8));
     let aura = |def: &crate::content::CreatureDef| {
         let aura = def.aura.as_ref().expect("an aura");

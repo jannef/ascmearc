@@ -93,7 +93,7 @@ pub(super) fn open_corners(land: &mut Land, crossed: &[Dir]) {
     let size = (land.width(), land.height());
     for &corner in crossed {
         for p in corner_cells(size, corner) {
-            if land.claim(p) != Claim::Fixed {
+            if !land.claim(p).is_for_good() {
                 land.set(p, land.ground);
                 land.set_claim(p, Claim::Fixed);
             }

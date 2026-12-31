@@ -76,7 +76,8 @@ pub enum Placed<'a> {
     /// A hand-made level, stamped centred: its id and its map.
     Level(&'a str, &'a LevelTemplate),
     /// A branch's first floor, stamped centred: its id. The location's way in is a gate in its wall
-    /// (a castle that climbs), or a cave's mouth or a hand-drawn place (a branch's entrance).
+    /// (a castle that climbs), or a cave's mouth or a hand-drawn place (a branch's entrance), there
+    /// before a hidden location is revealed too.
     Floor(&'a str),
     /// A location's entrance: the map's stairs there.
     Entrance(&'a StairsLink),
@@ -267,20 +268,17 @@ impl Content {
             return Some(Placed::Level(id, self.levels.named(id)?));
         }
         let own = super::local_area_id(at);
-        let on_land = |to: &str| {
-            let place = self.world_of(campaign).and_then(|w| w.place(to));
-            place.is_some_and(|p| p.z == 0)
-        };
         let stairs = (map.stairs.iter())
             .find(|s| s.pos == at && s.dir == StairsDir::Down && s.to.as_deref() != Some(&own));
-        if let Some(link) = stairs {
-            let floor = link.to.as_deref().filter(|to| on_land(to));
-            return Some(floor.map_or(Placed::Entrance(link), Placed::Floor));
-        }
-        // Hidden on the map alone: a floor on the land stands there from the start.
-        let hidden = map.hidden.get(&at)?;
-        let floor = hidden.to.as_deref().filter(|to| on_land(to));
-        Some(floor.map_or(Placed::Hidden(hidden), Placed::Floor))
+        let hidden = map.hidden.get(&at);
+        let to = stairs.map_or_else(|| hidden?.to.as_deref(), |link| link.to.as_deref());
+        let floor = to.filter(|to| {
+            let place = self.world_of(campaign).and_then(|w| w.place(to));
+            place.is_some_and(|p| p.z == 0)
+        });
+        (floor.map(Placed::Floor))
+            .or_else(|| stairs.map(Placed::Entrance))
+            .or_else(|| hidden.map(Placed::Hidden))
     }
 
     /// The way from square `c` of campaign `campaign`'s surface to the town whose outskirts it

@@ -137,7 +137,7 @@ fn the_overworld_and_a_pits_floor_refuse_it_and_the_gate_comes_alone() {
 
 #[test]
 fn a_town_and_an_endless_floor_take_it() {
-    for scenario in ["ceaptun", "grundleas"] {
+    for scenario in ["ceaptun", "deathwic"] {
         let mut w = start(scenario, 2);
         portal(&mut w, "pit");
         assert_eq!(mouths(&w).len(), 1, "{scenario}");
@@ -210,17 +210,17 @@ fn the_first_floors_way_up_leads_to_the_mouth_after_a_climb() {
 
 #[test]
 fn a_pit_opened_on_an_endless_floor_is_dropped_once_out() {
-    let mut w = start("grundleas", 5);
+    let mut w = start("deathwic", 5);
     portal(&mut w, "pit");
     let (at, s) = mouths(&w)[0];
     take(&mut w, StairsDir::Down, Some(at));
     assert!(
-        !w.state.levels.contains_key("grundleas:1"),
+        !w.state.levels.contains_key("deathwic:1"),
         "the mouth is gone"
     );
     assert!(w.state.pits.contains_key(&s), "kept while inside");
     take(&mut w, StairsDir::Up, None);
-    assert_eq!(w.state.current_level, "grundleas:1");
+    assert_eq!(w.state.current_level, "deathwic:1");
     assert!(mouths(&w).is_empty(), "made anew, with no way back");
     assert!(w.state.pits.is_empty(), "the orphan is dropped");
 }

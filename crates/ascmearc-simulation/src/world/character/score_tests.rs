@@ -82,7 +82,7 @@ fn a_danger_above_the_cap_counts_as_the_cap() {
     let mut w = world("showcase");
     let cap = rules(&w).danger_cap;
     let deep = (1..10_000)
-        .map(|d| format!("grundleas:{d}"))
+        .map(|d| format!("deathwic:{d}"))
         .find(|id| w.content().floor_danger(id, 1) > cap)
         .expect("an endless floor past the cap");
     w.discover_level(&deep);

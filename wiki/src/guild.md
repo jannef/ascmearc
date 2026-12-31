@@ -40,11 +40,11 @@ from the moment the job is given.
    loot. It leaves your [pack](objects.md#your-pack) when you hand it in. Pays 200 gold and 150 experience.
 4. **Wanted**: kill one of four wanted criminals, drawn as Wat gives it. Each has gone to ground
    at the bottom of a lair four floors deep, a [hidden place](overworld.md#hidden-locations) that
-   Wat marks on your map as he gives the job. The other three lairs stay hidden for the rest of
-   your life. The criminal is a named monster, so only their death counts, however it came and
-   whoever dealt it. Pays 500 gold and 800 experience. [Good.](alignment.md)
-5. **Eleven floors down**: reach the eleventh floor of [Grundlēas](dungeon-guide.md#grundlēas),
-   the endless stair in the grass south of Beorhtburna. You must get past the tenth floor
+   Wat marks on your map as he gives the job. He never tells of the other three. The criminal is a
+   named monster, so only their death counts, however it came, whoever dealt it, and also if it
+   came before Wat named them. Pays 500 gold and 800 experience. [Good.](alignment.md)
+5. **Six floors down**: reach the sixth floor of [Dēaþwīc](dungeon-guide.md#dēaþwīc),
+   the endless stair in the grass south of Beorhtburna. You must get past the fifth floor
    and whatever keeps it. Reaching it once is enough. Pays 600 gold and 900 experience.
    [A little good](alignment.md).
 
@@ -76,7 +76,7 @@ Being given the first job makes you a member: a **Tin** of the Gilde. After that
 
 - finishing a score and five makes you a **Pewter**;
 - bringing down your wanted criminal makes you an **Iron**;
-- standing on the eleventh floor of Grundlēas makes you a **Steel**.
+- standing on the sixth floor of Dēaþwīc makes you a **Steel**.
 
 Wat names you each time ("Wat One-Eye names you a Pewter of the Weyfarers' Gilde."), and the
 character screen ([Your character](character.md)) shows the rank in the colour of its metal.

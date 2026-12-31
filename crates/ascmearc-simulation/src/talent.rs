@@ -18,7 +18,7 @@
 use crate::character::Character;
 use crate::content::{Choice, Content, Need, Sign, StatusId, TalentDef, TalentEffect, TalentId};
 use crate::lang::{Arg, Msg};
-use crate::skills::{MAX_VALUE, Skills};
+use crate::skills::{RollRules, Skills};
 use crate::stats::Stats;
 use crate::status::Effects;
 use crate::weapon_skills::WeaponSkills;
@@ -442,12 +442,12 @@ impl TalentMods {
         }
     }
 
-    /// `value` (held) raised by `by`, never past [`MAX_VALUE`]; an untrained skill stays 0.
-    pub fn raised(value: u16, by: u16) -> u16 {
+    /// `value` (held) raised by `by`, never past the cap of `rules`; an untrained skill stays 0.
+    pub fn raised(value: u16, by: u16, rules: &RollRules) -> u16 {
         if value == 0 {
             0
         } else {
-            value.saturating_add(by).min(MAX_VALUE)
+            rules.held(i32::from(value) + i32::from(by)).into()
         }
     }
 

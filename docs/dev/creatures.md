@@ -368,5 +368,5 @@ growth), `encounter_area.rs` (where everyone stands),
   variant as a condition (Q6); the pedlar's one item, fixed price, three uniques very rarely
   (Q7); the dialog cannot be closed (Q9); a known party is met again (Q10); resting and foraging
   roll too (Q3). Bluff never talks the player out of being caught (B2); flag few entries.
-- Layer bosses past depth 70 may be "whatever level you deem suitable" (the owner), at most
+- Layer bosses past danger 70 may be "whatever level you deem suitable" (the owner), at most
   `content::MAX_LEVEL`. `bone_wyvern` walks (the owner, #3450).

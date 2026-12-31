@@ -8,7 +8,7 @@ use crate::mapgen;
 use crate::test_support::{CONTENT, Noticed, replays_and_saves, run, said, spawn_at};
 use crate::world::*;
 
-const BRANCH: &str = "grundleas";
+const BRANCH: &str = "deathwic";
 
 fn floor(depth: u32) -> String {
     format!("{BRANCH}:{depth}")
@@ -431,9 +431,9 @@ fn the_dump_of_a_floor_shows_its_danger() {
 }
 
 #[test]
-fn each_floors_danger_is_its_depth_past_anything_a_u8_holds() {
-    for depth in [1, 2, 3, 25, 255, 256, 300, 5000] {
-        assert_eq!(CONTENT.floor_danger(&floor(depth), 1), depth, "{depth}");
+fn each_floor_down_is_two_dangers_more_past_anything_a_u8_holds() {
+    for (depth, danger) in [(1, 1), (5, 9), (25, 49), (50, 99), (60, 119), (5000, 9999)] {
+        assert_eq!(CONTENT.floor_danger(&floor(depth), 1), danger, "{depth}");
     }
 }
 
@@ -444,7 +444,7 @@ fn each_floor_is_named_by_its_depth() {
         jump(&mut w, depth);
         assert_eq!(
             crate::test_support::level_name(&w),
-            format!("Grundlēas {depth}")
+            format!("Dēaþwīc {depth}")
         );
     }
 }
@@ -453,7 +453,9 @@ fn each_floor_is_named_by_its_depth() {
 fn the_spawner_reads_the_floors_danger_past_anything_a_u8_holds() {
     let mut w = start(1);
     jump(&mut w, 300);
-    assert_eq!(w.spawn_status().map(|s| s.0), Some(300));
+    let danger = CONTENT.floor_danger(&floor(300), 1);
+    assert!(danger > 300, "the premise");
+    assert_eq!(w.spawn_status().map(|s| s.0), Some(danger));
 }
 
 /// How deep the branch's roster reaches (`load_world.rs::fill_rosters`).
@@ -515,10 +517,10 @@ fn a_floor_five_thousand_deep_still_brings_creatures() {
     assert!(w.attempt(true).is_some(), "nothing comes");
 }
 
-/// The third floor, made from the first seed under which its kind's draw (`floor_kind/<id>`,
-/// at the branch's chance of caves) comes out `caves`.
+/// The second floor (no row pins it, no keeper has it), made from the first seed under which its
+/// kind's draw (`floor_kind/<id>`, at the branch's chance of caves) comes out `caves`.
 fn floor_of_kind(caves: bool) -> crate::content::LevelTemplate {
-    let id = floor(3);
+    let id = floor(2);
     let endless = CONTENT
         .dungeon(BRANCH)
         .and_then(|d| d.endless)

@@ -92,17 +92,17 @@ impl DangerRule {
 
     /// The danger of floor `depth` as it keeps rising, with no cap: an endless branch's
     /// (`Content::floor_danger`), which draws at [`DangerRule::at`] of a floor no deeper than its
-    /// roster reaches. Whatever reads a floor's number reads this.
+    /// roster reaches. Whatever reads an endless floor's danger reads this.
     pub fn rising(&self, depth: u32) -> u32 {
         let below = depth.saturating_sub(1);
         u32::from(self.base).saturating_add(below.saturating_mul(self.per_depth.into()))
     }
 
-    /// The deepest floor whose danger is still at most `danger`.
-    pub fn deepest_at(&self, danger: u8) -> u32 {
+    /// The first floor whose danger is at least `danger`.
+    pub fn first_at(&self, danger: u32) -> u32 {
         match self.per_depth {
             0 => u32::MAX,
-            per => 1 + u32::from(danger.saturating_sub(self.base)) / u32::from(per),
+            per => 1 + danger.saturating_sub(self.base.into()).div_ceil(per.into()),
         }
     }
 
@@ -684,6 +684,8 @@ mod tests {
             .unwrap()
             .unwrap();
         assert_eq!(r.at(4, 1), 11);
+        // A danger between two floors' is reached on the deeper.
+        assert_eq!((r.first_at(2), r.first_at(11), r.first_at(12)), (1, 4, 5));
     }
 
     #[test]

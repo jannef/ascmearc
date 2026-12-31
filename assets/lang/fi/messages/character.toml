@@ -119,6 +119,9 @@ rise_presence = { text = "Tunnet itsesi itsevarmemmaksi.", of = "93f7cc" }
 rise_strength = { text = "Tunnet itsesi vahvemmaksi.", of = "1a3e4f" }
 rise_toughness = { text = "Tunnet itsesi sitkeämmäksi.", of = "6f9e9b" }
 rise_willpower = { text = "Tunnet itsesi päättäväisemmäksi.", of = "7ff21d" }
+rolls_passed_over = { text = "Taitosi eivät voi enää kehittyä: taitoheitot jäävät käyttämättä.", of = "85daa3" }
+# `skill`: the skill.
+skill_at_cap = { text = "{skill:Nom_si} ei voi enää kehittyä.", of = "c3d550" }
 # `skill`: the skill.
 skill_improves = { text = "{skill:Nom_si} kehittyy.", of = "2007dd" }
 skill_rolls_to_spend = { text = "Sinulla on taitoheittoja käytettävänä.", of = "95cb8f" }

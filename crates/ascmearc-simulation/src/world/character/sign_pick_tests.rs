@@ -79,7 +79,7 @@ fn foe_at(w: &mut World, at: Pos, hp: i32) -> ActorId {
 }
 
 /// The player's weapon skill or style `name` raised to `value`.
-fn raise(w: &mut World, name: &str, value: u16) {
+fn raise(w: &mut World, name: &str, value: u8) {
     let table = w.content.weapon_skills().clone();
     let skill = table.id(name).expect(name);
     let player = w.state.player;

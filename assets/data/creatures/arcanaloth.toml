@@ -25,7 +25,7 @@ ears = -2
 weight = 70000
 stats = { strength = 26, dexterity = 22, toughness = 30, intelligence = 32, willpower = 36, presence = 32 }
 base_hp = 58
-skills = { concentration = 148, spellcraft = 153 }
+skills = { concentration = 100, spellcraft = 100 }
 natural = { defence = 3, protection = 4, name = "fur" }
 resist = { fire = 50, cold = 50, electricity = 50 }
 immune = ["acid", "poison"]

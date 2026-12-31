@@ -21,8 +21,8 @@ const CEAPTUN: Chunk = Chunk::new(22, 10);
 /// Cēaptūn's outskirts (`data/world.toml`): the squares north and south of the town's,
 /// along the north and south roads, holding its private houses.
 const OUTSKIRTS: [Chunk; 2] = [Chunk::new(22, 9), Chunk::new(22, 11)];
-/// Fyrdelf's square, a hidden location in the hills of Ascdūn.
-const FYRDELF: Chunk = Chunk::new(41, 80);
+/// Wulfeshol's square, a hidden location in Deorcholt.
+const WULFESHOL: Chunk = Chunk::new(10, 79);
 
 /// The walk anchored at chunk `c`, its focus made.
 fn walk_at(c: Chunk) -> World {
@@ -80,25 +80,26 @@ fn an_entrance_with_no_floor_under_it_stands_in_the_middle_and_leads_on() {
 
 #[test]
 fn a_hidden_locations_square_is_plain_ground_until_revealed() {
-    let mut w = ascmearc_at(world("ascmearc"), FYRDELF);
-    let at = hidden_at(&w, "fyrdelf");
-    assert_eq!(w.state.current().residency(FYRDELF), Residency::Loaded);
-    assert_ne!(id_at(&w, at), "mine");
+    let mut w = ascmearc_at(world("ascmearc"), WULFESHOL);
+    let at = hidden_at(&w, "wulfeshol");
+    assert_eq!(w.state.current().residency(WULFESHOL), Residency::Loaded);
+    assert_ne!(id_at(&w, at), "cave_mouth");
     assert!(w.state.current().stairs_at(at).is_none());
     let called = |w: &World| w.state.current().record_at(at).name;
     let land = called(&w);
-    run(&mut w, "reveal:fyrdelf");
-    assert_eq!(id_at(&w, at), "mine");
-    let place: crate::lang::Arg = crate::content::place_word::hidden("ascmearc", "fyrdelf").into();
+    run(&mut w, "reveal:wulfeshol");
+    assert_eq!(id_at(&w, at), "cave_mouth");
+    let place: crate::lang::Arg =
+        crate::content::place_word::hidden("ascmearc", "wulfeshol").into();
     let place = crate::ident::Name::new(place);
     assert_ne!(land, place, "the land's name until found");
     assert_eq!(called(&w), place);
     // Found before its square was made, too.
     let mut far = world("ascmearc");
-    run(&mut far, "reveal:fyrdelf");
-    assert_eq!(called(&ascmearc_at(far, FYRDELF)), place);
+    run(&mut far, "reveal:wulfeshol");
+    assert_eq!(called(&ascmearc_at(far, WULFESHOL)), place);
     let link = w.state.current().stairs_at(at).expect("the way down");
-    assert_eq!(link.to.as_deref(), Some("fyrdelf:1"));
+    assert_eq!(link.to.as_deref(), Some("wulfeshol:1"));
 }
 
 #[test]
