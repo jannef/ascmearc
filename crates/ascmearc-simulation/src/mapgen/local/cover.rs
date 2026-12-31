@@ -179,7 +179,7 @@ pub(super) fn grow(
     others.dedup();
     // What the courses laid, the same in every land's growth.
     let laid = land.claim.clone();
-    let open = |p: Pos| laid[p] != Claim::Fixed;
+    let open = |p: Pos| !laid[p].is_for_good();
     // One reading of the world fields for every land that grows here: the levels are the place's.
     let fields = Fields::new(land, setting);
     let mut grown = Vec::new();

@@ -1035,10 +1035,12 @@ fn hide_traps(template: &mut LevelTemplate, content: &Content, seed: u64, plan: 
     let [least, most] = plan.traps_per_level;
     let count = least + rng.below(most - least + 1);
     let patrolled = patrolled(template);
-    // A hidden way counts: it will be stairs.
+    // A hidden way counts: it will be stairs. So does the landing before an entrance's mouth.
+    let mouth = (template.player_start).filter(|_| content.is_entrance(&template.id));
     let near_stairs = |p: Pos| {
         (template.stairs.iter().map(|s| s.pos))
             .chain(template.hidden.keys().copied())
+            .chain(mouth)
             .any(|s| s.chebyshev(p) <= 1)
     };
     // A sealed room (a greater treasure room) is walled up: nothing springs in it.

@@ -29,7 +29,7 @@ The rules are in `spec/07-generation.md`; the generators' shared contract is `ma
 - **A dungeon's entrance is its level 0, on the land** (the owner): a real floor, its stairs to
   level 1 in it (`[dungeon.entrance]`, `mapgen/mouth.rs`). As at a castle's gate, the whole square
   is the floor's place (its record's id), and the cells under a roof (`LevelState::caves`) are where
-  its folk come.
+  its folk come. The player arrives in it at the first step under that roof, by `>` or on foot.
 - The way to the ducal ring uses no passage and no portal, so nothing that shuts one closes it.
 - **While the player is on a storey, the land under it is held**: loaded and frozen
   (`World::hold_land`), so its air shows the land as it stood.
@@ -158,7 +158,8 @@ the world fields. **A new land is a table there**; the loader refuses a land wit
   across the rows, so the four squares at a corner read it alike.
 - **The rim rule**: the courses (river and lake bands, streams, the road) are laid first, then
   the whole rim is sealed and only field passes write it, from world fields and hashes of the
-  world cell. A retry never changes an edge.
+  world cell. A retry never changes an edge. The rock round an entrance (`placed::crag`) is laid
+  first of all, over the rim too on a mountain's side, off that side's ports.
 - **The bands are one world function**: a lake's or river's water at a cell depends on the world
   alone, never on the square asking, so water runs on across a chunk line as one body and deep
   meets deep. A river's **course** is drawn from the map alone.

@@ -46,6 +46,12 @@ impl World {
         self.arrival_lines(place, first);
     }
 
+    /// Whether the player, come to place `place`, stands on the land before a branch's entrance:
+    /// in its square, not in it yet ([`World::cave_step`]).
+    pub(super) fn before_entrance(&self, place: &str) -> bool {
+        self.content.is_entrance(place) && !self.state.current().in_cave(self.player_pos())
+    }
+
     /// The player moved from `from` to `to` on their level: in under the rock of a branch's
     /// entrance (`LevelState::caves`), they arrive there, once: they go in and out of it at will.
     pub(in crate::world) fn cave_step(&mut self, from: Pos, to: Pos) {

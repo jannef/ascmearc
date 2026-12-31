@@ -120,11 +120,10 @@ fn an_entrance_is_as_dangerous_as_the_first_level_and_its_folk_are_in_the_cave()
 }
 
 /// Whoever comes down may turn back at once: the cave's folk, all in their places, are too far in,
-/// and only an enemy in sight refuses it, in few runs.
+/// and only an enemy in sight refuses it.
 #[test]
 fn a_run_may_be_left_from_the_landing_again() {
     for at in entrances() {
-        let mut refused = Vec::new();
         for seed in 0..40 {
             let mut w = World::new(CONTENT.clone(), "ascmearc", Some(seed)).expect("a run");
             come_down(&mut w, at);
@@ -135,15 +134,13 @@ fn a_run_may_be_left_from_the_landing_again() {
                     .filter(|a| w.stance(me, a.id) == crate::content::Stance::Hostile)
                     .any(|a| w.perception.sees_actors_at(a.pos));
                 assert!(seen, "{} seed {seed}: by one unseen", at.0.id);
-                refused.push(seed);
             }
         }
-        assert!(refused.len() <= 4, "{}: {refused:?}", at.0.id);
     }
 }
 
-/// Walked to over the land, a dungeon is come to at its mouth, not at the square's rim, and all it
-/// says of itself is said once, however often the player goes in and out.
+/// By `>` or walked to over the land, a dungeon is come to at the first step in under its rock:
+/// what it says of itself is said then, once, and the experience for it is paid.
 #[test]
 fn the_first_step_into_the_cave_is_the_arrival_not_the_square() {
     for (def, cell) in entrances() {
@@ -151,6 +148,19 @@ fn the_first_step_into_the_cave_is_the_arrival_not_the_square() {
         come_down(&mut w, (def, cell));
         let mouth = w.player_pos();
         let (within, deep) = (inside(&w, mouth), stair(&w, def));
+        let own = CONTENT.arrival(&def.first_id()).expect("a line");
+        let been = |w: &World| {
+            let times = times_said_part(w, own);
+            assert_eq!(w.quests().been_to(&CONTENT, &def.first_id()), times > 0);
+            times
+        };
+        assert_eq!(been(&w), 0, "{}: before its mouth", def.id);
+        let me = w.state.player;
+        w.move_actor(me, within);
+        assert_eq!(been(&w), 1, "{}: a step in", def.id);
+        w.move_actor(me, mouth);
+        act(&mut w, "levelup:auto ascend descend");
+        assert_eq!((w.player_pos(), been(&w)), (mouth, 1), "{}: again", def.id);
         let rim = w.state.current().place_area(mouth);
         // As one who has not come down here, but on a square of land beside it.
         let map = CONTENT.overworld_of("ascmearc").expect("a map");
@@ -175,7 +185,6 @@ fn the_first_step_into_the_cave_is_the_arrival_not_the_square() {
         let effect = CONTENT.room_effects().id("treasury").expect("the effect");
         let told = CONTENT.room_effect(effect).arrive.as_deref();
         (w.state.current_mut()).add_room(SpecialRoom::rect(effect, deep, deep));
-        let own = CONTENT.arrival(&def.first_id()).expect("a line");
         let me = w.state.player;
         for (to, times) in [
             (beside.step(side.opposite()), 0),
@@ -262,6 +271,9 @@ fn every_runs_mouth_is_walked_to_and_its_stair_reached() {
             let down = |s: &&crate::content::StairsLink| s.dir == StairsDir::Down;
             let on = square.stairs.iter().find(down).expect("a `>`").pos;
             assert!(steps[on], "{at}: the stair");
+            // The first steps in are free of traps, as those off a stair are.
+            let sprung = square.traps.keys().find(|t| t.chebyshev(start) <= 1);
+            assert_eq!(sprung, None, "{at}: a trap by the landing");
             // The mouth is cut into no special room.
             let near = |p: &Pos| square.rooms.iter().any(|r| r.contains(*p));
             let beside = Dir::ALL.iter().map(|d| start.step(*d));

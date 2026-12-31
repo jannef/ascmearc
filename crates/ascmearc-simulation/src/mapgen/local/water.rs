@@ -595,7 +595,7 @@ pub(super) fn past(land: &Land, run: &[Pos], block: (Pos, (i32, i32))) -> Vec<Po
 /// Lays `t` on `p` for good, unless it is off the map, already laid for good (a band, a pond),
 /// or on the rim and not `rim`.
 fn wet(land: &mut Land, p: Pos, t: crate::content::TerrainId, rim: bool) {
-    if !land.in_bounds(p) || (!rim && land.on_edge(p)) || land.claim(p) == Claim::Fixed {
+    if !land.in_bounds(p) || (!rim && land.on_edge(p)) || land.claim(p).is_for_good() {
         return;
     }
     land.set(p, t);
