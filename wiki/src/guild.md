@@ -64,7 +64,7 @@ Each carries a [unique item](magic-items.md#unique-items) of their own (see
 | [Mother Sallow](creatures.md#creature-sallow), the Fennhām Poisoner | sold poison to heirs; three dead at one wedding feast | Wyrtholm, the herb islet: caves under an islet | Micelfenn, east of the river | Widowmaker |
 | [Black Wystan](creatures.md#creature-wystan), the Gentleman of the Road | highwayman of the Fennhām road; killed a carter for his boots | Wulfeshol, the wolf's hole: caves | Deorcholt, south of the fen | High Toby |
 | [Brother Osrick](creatures.md#creature-osrick), the Resurrection Man | robbed graves for the anatomists, then raised the dead | Bānfeld, the bone field: grave passages under a barrow field | Hlāwdūn, south of the ford over Rīn | the Unhalwed Bedes |
-| [Sergeant Herrick](creatures.md#creature-herrick), the Deserter | killed his captain and ran; hires out to goblins | Brocenburg, the broken fort: cellars under the ruined tower | Holegnwudu, east of the deep wood | the Turncoat |
+| [Sergeant Herrick](creatures.md#creature-herrick), the Deserter | killed his captain and ran; hires out to goblins | Brocenburg, the broken fort: a ruined fort and the cellars under it | Holegnwudu, east of the deep wood | the Turncoat |
 
 Their numbers are in [Creatures](creatures.md).
 

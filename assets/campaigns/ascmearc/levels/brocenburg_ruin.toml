@@ -1,0 +1,113 @@
+# Brocenburg's ruin, the level 0 of its dungeon (`map`, data/dungeons/brocenburg.toml): the broken
+# fort in Holegnwudu, over the cellars where Sergeant Herrick keeps. A hand-made outdoor level
+# that takes its danger, folk, loot, and traps from the dungeon; they keep to the paving
+# (`ground`), and the wood round it is the land's. No road leads here: one comes down (@) on what
+# is left of the fort's own lane, in the felled field before the gatehouse.
+#
+# A square curtain wall two stones thick, a round tower at each corner, and a ditch, half full,
+# half grown over. The gatehouse stands south, its gate gone and a guardroom on each side of the
+# way. In the yard are the keep, with its north-west corner fallen (its great door is south, its
+# rooms the hall, the bedchamber, and the store with the stair to the cellars, >), the barracks
+# against the east wall, the smithy north-east, the stable west, and the well. The goblins have
+# two fires: one before the gate and one at the foot of the fallen keep. The ways in are the gate,
+# the breach in the north wall that fills the ditch (the goblins' fence has gaps), the hole in the
+# east wall, and the postern in the west, over the dry end of the ditch.
+#
+# The `>` is the cell of the `<` of the floor below: move it only to a cell four in from that
+# floor's edges (the load refuses any other).
+name = "Brocenburg"
+kind = "outdoor"
+ground = "flagstones"
+map = '''
+uuuugGGGGGggggguuuuuugguuuuuuuggggguuggggGGGGGGggggggggggguuuuuuuuuuuuuuuuuuugGGGGGG
+uETETTGGPTEggEbPTubEuuuPuPPuuEggggPuEuugbTGGGTGggggPTgbTggbTuuubuuubuuuuuuuTuggGGEbG
+ubTTEGGTGPGTTGgguuTTPuuuggggggggbuPuuuEuuTgggTggggggggGggggEbuuuuuubuEubTuEuPgTggPgg
+ubTTEGGGTGGGTGgEbuuuuuuuggGGGgggPuuuuEuuuuuTuTuPuugTbgGGTggbbuTTuuuuPuPEuuuuTEEuTuTu
+uTbTgGTTGGGGGEPTggggPubggGGGGGbggggguuuuuTggggguuuggggggPgggbuuuTuuuTgggbggggTuuuuuu
+uTPTTGGGGTGGgggggg---------rrrrr------------;;;;;;;;;;;;;;;;;------------gTggTggubuu
+uuuPgTTGGEGGggggggg--------rrrr-rr-----------;;;;;;;;;;;;----------------gggggggbbTg
+ubbPTgGGGGggGggg#####-----rrrrrrrrr-------------;;;;;;----------#####----ggggPggTTTg
+ubbbTgggPEgGGG#########---r-rrrr-rr--------------;;;----------#########---uuuTgbPgPg
+uTTEbETPETGGGG##fffff#####rrrrrrrrr#############################fffff##--;;uuuggTggg
+uuTEuTEPguGGG##fffffff####rrrrrrrrr############################fffffff##;;;ugggPEggg
+uuTTTuuuTuGGG##fffffff##....rrrrrr...........................##fffffff##;;;gGGTGbTEg
+ggTEbuEuTuGGG##fffffff'#...rrrrrrrr..........................#'fffffff##;;;GGGGgPgbg
+GTbbTTgPuuGGGG##ffffff#f...r....r.............A.A.A..########f##fffff##;;;;GggguuEuu
+GTbggEgTuuuGGG#########...F...r....F.................#Zfffwf#.#########;;;GTgguuTbPu
+GbGTgPgguuuuGGGg#####......FF....FF..................#fffaff#...#####;;;;GTgbuuuuuTu
+GGTbETgbguTuGGGg##...........F..F....................#ffffff#......##;;;;gggguPuuTbu
+uuggggTggggggggg##.FFFFFg.......rr.rgg...............#fffffW#......##----gggubuuPubu
+uPugTggPGTGGgggg##..G...g......r.rrrrr##############.##f#####......##----TuTuuuPbbbu
+ubTPEEgggGGGgggg##......g.......rrrr#r##############...............##----uuuuuuTTubu
+ggTPTTgggggggggg##.FFFFFg......r.rr.r..ffff#fWffBB##............r..##----TTuuuuuubbu
+gbEggEgggTEgGGGG##......g...q...rrrr.r.ffff#ffffff##.............rrrrrrr-uuuuubTTTPu
+gETgTgTgggggGGGG##...G..g.....i..##....ffff'fffffff=............rrrrrrrr-uuuuuugTTPg
+gPgTgTgPgTuuGGGG##.FFFFFg..Z....q##....ffff#ffffff##...........r.rrrrrrr-uuuPuggGGGg
+GTbbPGTbPuuuGGGG##.G....g........##ffffffff#fffffc##.............rrrrrrr-uuuuggPTTEG
+GbPEGGGPgTuuGGGG##..G...g........#####'#######'#####...............##----uTEuggGPGGG
+gPgbGGTTgguuGGGG##.FFFFFg........##ffffffff#fffffC##...##=###=#######----gggggggbTgg
+ggTgbbggPgggGGGG##...............##ffqfqfff#ffffff##...#fffffffffff##----gTggggggggg
+ubbTggbTggggGGGG##.......ggggggg.=fffmmmfff#flfffff=...#ffmmffBffBf##----ggggPgTgbbg
+uTbgbgEgggEgGGGG##.....gggggggggg##fffqffff+fff>ff##ggg#ffqffffffff##----GTTgTTubuPu
+ggbgggTTgTggGGgg.'.....gggggggggg##ffffffff#fffffZ##ggg#ffffffBffBf##----TgggbbuETTu
+uPggbggTGgggGGgG##.....gggggggggg##fKffffff#fKKffK##ggg#fffffffffff##----ggguTTPuubu
+uuTggbGGGGGGgggg##...............########..#########ggg'fffffffffff##----uuTuugTEgTg
+ubuEEGGGGGTGgggg##ggg............########..#########ggg#fffffffffff##----TTuuETgEEGg
+uTPTTgGGGGGGgggG##gggg...............................gg#ffffffBffBf##----uuuuEETGPTg
+uTTTugEggggPGGGG##gggg...............................gg#fffffffffff##----uuuggggGETg
+gbEuuuEgTggTGGGG##gggg........p........K.............gg#ffffffBffBf##----uubTPggggTg
+ggTEuuTuuuuuGGGG##gggg..gg...pOp.........q...q.......gg#fZZffrrffff##----uTggggTbggg
+guubuuTPuuuuGGGg##ggg......................i...Z....ggg#####rrr######----uuuuEPTgggu
+ggTuuuuuTuuugggg#####....ggg.............q...q.Z....gggg....r.r.#####----ubuuuuggggu
+gguTPuuuuTuggg#########ggggggg......................gggg......#r#######---uuuuTuTbTu
+gTEubuTbTugggG##fffff##fgggggg......................ggggg....f##fffff##---;gEguTEuuu
+gguuuTuEuuggg##fffffff'#............######...######gggggg....#'fffffff##---ggggEuuTu
+ggbTuEuuuuggg##fffffff##............######...######ggggggg...##fffffff##---gggTuubTu
+gEgguETEuTggg##fffffff################fff#...#fff##############fffffff##---ggubuTuTu
+gTgEPuTuuugggg##fffff#################fff#...#fff###############fffff##----uTTbTEuTu
+GTEbTuTETuuggg#########;;;----------#=fff'...'fff=#-----------#########---gTguTuEuuu
+GPGggTTuuuuuGGGG#####;;;;;;---------##fff#...#fff##-------------#####;---gggggggggPg
+GbbTbgguuuuuGGGggggg;;;;;;;;--------##fff#r..#fff##--------------;;;;;;--gGGGGTEbGGg
+GbGgbgbuuuuuGGGGGGG;;;;;;;;;--------######...######-------------;;;;;;;;-gggggGTPTGG
+GTggguuuuuuuuuuuuuuuuugggggggggggggg######...######uubgguuuuuuuuuuuuuuuuuuuggggGTbGG
+gTPgguPuuuuuuuuuuuuuuuuugggggggggggg######...######uuggbuuuuuuuuuuuuuuuuuuuuugbGbbPG
+ggTETgggggggguuuuuuuuuuggggggggggbgggggggg...gguuuuuuggguubuuuuuuuuuuuuuugggggTEgggg
+uTTTEPPgGGGGgguuuuuuuggggbgggggggggggggggg,g,gggguuuubuuuuuuuuuuuuuuugggggGGbgguubuu
+uuuuTgGGGGGGGgbuuuuuubggggggbgggggugggggggg,,ggggguuuuuuggggggggggggggggGGbGGgPuubbu
+uTTTEgTGGGGGGgbuuuuuugggggggggggbuuuubgggg,,,gggguuuuuuuugggggggggggggggGGGGbgTbEbuu
+uTPEgTGGGGGGGgguuuubuggggggggggggguuuuuuug,@gggguuuuuuuuuuugggggggggbgggGGGGggTPPuTu
+uuuugggGGGGGGgguuuuugggggggggggggguuuuuuuggggggguuuuuuuuuuugggggggggggggGGGggguuuuuu
+'''
+
+[legend]
+"@" = { terrain = "dirt_road", spawn = "player" }
+"," = "dirt_road"
+"." = "flagstones"
+"f" = "flagged_floor"
+"r" = "rubble"
+"g" = "grass"
+"G" = "tall_grass"
+"u" = "forest_floor"
+"b" = "bush"
+"T" = "tree"
+"E" = "spruce"
+"P" = "pine"
+"-" = "shallow_water"
+";" = "reeds"
+"O" = "water"
+"p" = "parapet"
+"=" = "window"
+"F" = "fence"
+"i" = "brazier"
+"l" = { terrain = "candles", ground = "flagged_floor" }
+"q" = "stool"
+"m" = { terrain = "table", ground = "flagged_floor" }
+"B" = { terrain = "bed", ground = "flagged_floor" }
+"A" = { terrain = "weapon_rack", ground = "flagstones" }
+"W" = { terrain = "weapon_rack", ground = "flagged_floor" }
+"a" = { terrain = "anvil", ground = "flagged_floor" }
+"w" = { terrain = "workbench", ground = "flagged_floor" }
+"K" = "barrel"
+"Z" = "sacks"
+"c" = { terrain = "chest", ground = "flagged_floor" }
+"C" = { terrain = "chest", ground = "flagged_floor", locked = true }

@@ -480,8 +480,9 @@ dark court. On the first floor, somewhere far off, pipes are playing.
 
 Four more dungeons are the lairs of the criminals the [Weyfarers' Gilde](guild.md#the-wanted) wants
 dead. Each is four floors deep, of danger 6 on the first floor and 9 on the fourth. Each is hidden
-until Wat One-Eye names its criminal and marks it on your map; the other three stay hidden for the
-rest of your life. No one trades in any of them. At the bottom of each, and nowhere else, the
+until Wat One-Eye names its criminal and marks it on your map; he never marks the other three. Only
+the map hides Brocenburg: come into its square of the wood and you have found it (see
+[Hidden locations](overworld.md#hidden-locations)). No one trades in any of them. At the bottom of each, and nowhere else, the
 criminal waits in a room of their own:
 
 - **Wyrtholm**, the herb islet, is the caves the water hollowed under an islet out in Micelfenn
@@ -500,7 +501,12 @@ criminal waits in a room of their own:
   round, eight-sided, or a cross. Its traps are arrows, spears, pits, and alarms, and rusty keys
   open its locked rooms. At the bottom is the **unhallowed chapel**: bones heaped along the walls, two zombies in the aisle,
   and Osrick at an altar he defiled.
-- **Brocenburg**, the broken fort, is the cellars under the ruined tower in Holegnwudu. **Sergeant
+- **Brocenburg**, the broken fort, is a ruined fort in Holegnwudu and the cellars under its keep.
+  The ruin is on the land: `>` on its cell brings you to the old lane before the gatehouse, and the
+  fort is already the dungeon, at danger 6, with 8 to 14 of the first floor's creatures in it. The
+  gate is gone. You can also climb in over the fallen north wall, through the hole in the east wall,
+  or by the postern in the west. The stairs down are in the store at the back of the keep. A
+  [chest](chests.md) stands in the keep's bedchamber, and a locked one in the store. **Sergeant
   Herrick** sells his axe to the goblins there. With him are goblins with their archers and chiefs,
   footpads who ran with him, bats in the broken roof, and now and then an ogre he hired, far
   stronger than the floor. Its rooms are plain and square. Its traps are arrows, spears, and alarms,

@@ -59,8 +59,9 @@ the [stairs](terrain.md#stairs) that lead back, and `<` there takes you out to t
 location. On the land, a dungeon's way in stands right above the stairs it leads down to, anywhere
 in its square, with the square's clearing round it. [Lytelscræf](dungeons.md#the-dungeons) has no
 way in to go down: its first cave is on the land, and you arrive before its mouth and walk in.
-[Fennmynster](dungeon-guide.md#fennmynster) is a ruin on the land in the same way, with the stairs
-down inside it, and you arrive in sight of it. A town, a village, a churchyard, or a wizard's
+[Fennmynster](dungeon-guide.md#fennmynster) and
+[Brocenburg](dungeon-guide.md#the-lairs-of-the-wanted) are ruins on the land in the same way, with
+the stairs down inside them, and you arrive in sight of them. A town, a village, a churchyard, or a wizard's
 clearing is a square of the land itself
 ([Local areas](#local-areas)): `>` on its cell takes you down onto the land there. In a town, a
 village, or a [steading](#steadings) you always arrive in the middle, whichever side you came from:
@@ -75,8 +76,10 @@ land, and `>` explores it like any other cell. [Searching](searching.md#how-to-s
 one.
 
 **Only a [quest](quests.md) reveals a hidden location**, or getting there another way. If you come
-into the square of a hidden tower or of [Fennmynster](dungeon-guide.md#fennmynster)'s ruin, over
-the land or with `>` on its cell, you mark it on your map: it stands there all along, and only the map
+into the square of a hidden tower or of the ruins of
+[Fennmynster](dungeon-guide.md#fennmynster) or
+[Brocenburg](dungeon-guide.md#the-lairs-of-the-wanted), over the land or with `>` on its cell, you
+mark it on your map: it stands there all along, and only the map
 hides it. Coming into a hidden dungeon marks its mouth on your map too, however you got in: through a
 tunnel from the dungeon beside it, or by [digging](digging.md#digging) ("You mark … on your map.").
 
@@ -381,7 +384,8 @@ still burns, a creature stands where it stood, and your
 another map cell, the land is left behind. What was there still waits for you when you return,
 but your footprints are gone, and you come down at the edge you walked in from. In a
 [town, village, or steading](#locations) you come down in the middle both times, and at
-[Lytelscræf](dungeons.md#the-dungeons) before the cave's mouth, and at Fennmynster before the ruin.
+[Lytelscræf](dungeons.md#the-dungeons) before the cave's mouth, and at Fennmynster and
+Brocenburg before the ruin.
 
 Underground and on the overworld itself, `<` still needs [stairs](terrain.md#stairs). Climbing up
 out of a town's cellars or a tower brings you back onto the land, on the stairs you went down.
