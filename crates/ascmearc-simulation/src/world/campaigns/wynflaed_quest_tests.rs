@@ -192,9 +192,9 @@ fn waits_is_checked_at_load() {
 
 #[test]
 fn the_asking_replays_and_saves() {
-    // Walk to her (the village replay's way), ask, and go on talking.
+    // Walk to her, between the star boys, ask, and go on talking.
     let actions = format!(
-        "move:W*19 move:NW move:W*3 ask:NW:{HAND_IN} ask:NW:{HAND_IN} \
+        "move:NW move:W*5 move:SW move:W*12 move:NW move:W*3 ask:NW:{HAND_IN} ask:NW:{HAND_IN} \
          chat:NW wait*3"
     );
     let (w, _) = replays_and_saves(quiet("holtwic"), &actions);
