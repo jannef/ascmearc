@@ -1001,7 +1001,13 @@ impl World {
         let pays = self.state.quests.pays_on_accept(def);
         let accepted = def.on_accept.as_ref().filter(|_| pays);
         let mut line = vec![self.voiced(id, given.said("offer"))];
-        if given.texts.accept.is_some() {
+        let mut told = (given.reveals.iter())
+            .filter(|r| r.when == RevealWhen::Given)
+            .map(|r| self.state.revealed.contains(&r.location))
+            .peekable();
+        if given.known.is_some() && told.peek().is_some() && told.all(|found| found) {
+            line.push(self.voiced(id, given.said("known")));
+        } else if given.texts.accept.is_some() {
             line.push(self.voiced(id, given.said("accept")));
         }
         if accepted.is_some_and(|o| o.says.is_some()) {

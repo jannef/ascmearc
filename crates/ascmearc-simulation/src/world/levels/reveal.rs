@@ -107,7 +107,7 @@ pub(super) fn apply_revealed(
 
 /// Reveals hidden location `id` on level `level_id`, if it lies there unrevealed: the cell
 /// becomes its entrance (stairs down, or up as its terrain is), linked to where it leads under
-/// the location's name, and the player remembers it. The end of a portal that leads the other way
+/// the location's name, and the player remembers what changed. The end of a portal that leads the other way
 /// goes by the level it leads to ("Lytelscræf 2").
 fn reveal_on(
     state: &mut WorldState,
@@ -119,8 +119,11 @@ fn reveal_on(
     let level = state.levels.get_mut(level_id)?;
     let at = (level.hidden.iter()).find_map(|(p, h)| (h.id == id).then_some(*p))?;
     let location = level.hidden.remove(&at)?;
-    level.set_terrain((content, lights), [(at, location.terrain)]);
-    level.terrain.remember(at, location.terrain);
+    // Before an entrance's mouth it is ground already: nothing to mark there.
+    if level.terrain.get(at) != Some(&location.terrain) {
+        level.set_terrain((content, lights), [(at, location.terrain)]);
+        level.terrain.remember(at, location.terrain);
+    }
     // Wherever it lies, it goes by the name of the place whose map has it.
     let map = (content.hidden_locations(&state.campaign))
         .find_map(|(place, _, h)| (h.id == id && h.to == location.to).then_some(place));

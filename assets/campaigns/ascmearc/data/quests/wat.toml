@@ -59,6 +59,7 @@ type = "kill"
 reward = { gold = 500, xp = 800 }
 alignment = 10
 accept = "I'll mark it on yer map. Mind 'ow you go: this one bites back."
+known = "Found the place already, 'ave yer? Saves me the ink."
 reminder = "{target:Name}, still breathin'. {where:Name}"
 
 [[quest.variant]]

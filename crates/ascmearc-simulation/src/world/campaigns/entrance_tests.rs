@@ -345,17 +345,14 @@ fn a_hidden_entrance_is_found_by_the_sight_of_its_mouth() {
         let level = w.state.current();
         let open = |p: &Pos| level.is_walkable(&w.content, *p) && !under_rock(&w, *p);
         let far = (square.cells().filter(open)).max_by_key(|p| (p.chebyshev(mouth), p.x, p.y));
-        if !w.state.revealed.contains(id) {
-            stand_and_look(&mut w, far.expect("open land"));
-        }
-        if !w.state.revealed.contains(id) {
-            assert_eq!(Some(named(&w)), land, "{id}: the land's name until found");
-            assert_eq!(times_said_part(&w, arrival), 0);
-            assert_eq!(times_said_part(&w, &marks), 0);
-            assert!(!w.state.quests.been_to(&w.content, &first));
-            let bare = CONTENT.terrain(map.terrain[cell]).walkable;
-            assert!(bare, "{id}: walked over on the map");
-        }
+        stand_and_look(&mut w, far.expect("open land"));
+        assert!(!w.state.revealed.contains(id), "{id}: out of sight");
+        assert_eq!(Some(named(&w)), land, "{id}: the land's name until found");
+        assert_eq!(times_said_part(&w, arrival), 0);
+        assert_eq!(times_said_part(&w, &marks), 0);
+        assert!(!w.state.quests.been_to(&w.content, &first));
+        let bare = CONTENT.terrain(map.terrain[cell]).walkable;
+        assert!(bare, "{id}: walked over on the map");
         stand_and_look(&mut w, mouth);
         assert!(w.state.revealed.contains(id), "{id}: seen");
         assert_eq!(times_said_part(&w, &marks), 1);

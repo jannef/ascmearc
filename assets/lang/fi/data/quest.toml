@@ -80,6 +80,7 @@ done = { text = "Se on siis tehty? Paimenet sanovat, että valot nummilla ovat s
 name = { text = "Kadonnut kuilu", of = "5985c2" }
 offer = { text = "Olette käynyt alhaalla kummussa ja palannut, kuulin. Juuri sellaista henkilöä olen odottanutkin. Vanhoja kaivoksia kutsutaan Fyrdelfiksi, ja kuilu on merkitty tilikirjoihin, jos niitä osaa lukea. Menkää kaksi tasoa alas ja kertokaa minulle, ovatko käytävät yhä pystyssä.", of = "a1d9f7" }
 accept = { text = "Erinomaista. Merkitsen sen karttaanne. Sinne ei vie tietä: seuratkaa Rīniä etelään suon läpi ja kiivetkää tuhkakukkuloille sen itäpuolella.", of = "b3ecc6" }
+known = { text = "Mainiota. Olette näemmä jo löytänyt paikan, joten minulla ei ole mitään merkittävää.", of = "b56635" }
 early = { text = "Vanhoihin kaivoksiin? Ei, en usko, ei vielä. Palasitte kummusta, mikä on totisesti teidän ansiotanne, mutta se, mikä asuu Fyrbeorgin alla, söisi teidät välipalaksi. Tulkaa tapaamaan minua, kun olette hieman karaistuneempi.", of = "4404bb" }
 reminder = { text = "Fyrdelf, kaksi tasoa alas. Se sijaitsee Ascdūnissa, Fyrbeorgin alla olevilla kukkuloilla.", of = "6decd7" }
 done = { text = "Ne ovat siis pystyssä, ja jokin kulkee niissä. Se selittää miehet, jotka eivät koskaan palanneet. Olkaa hyvä, kuten sovittiin.", of = "656b13" }
@@ -128,6 +129,7 @@ done = { text = "Mahtavaa. Toi menee hyllyyn, ja tää menee sun kukkaroon.", of
 [guild_wanted]
 name = { text = "Etsintäkuulutettu", of = "37dc4c" }
 accept = { text = "Mä merkkaan sen sun karttaan. Kato miten meet: tää puree takas.", of = "0f5de3" }
+known = { text = "Ai sä oot jo löytäny sen paikan? Säästyypä mun muste.", of = "ac20cf" }
 reminder = { text = "{target:Name}, vielä hengissä. {where:Name}", of = "cbcb8d" }
 
 [guild_wanted.variant.sallow]

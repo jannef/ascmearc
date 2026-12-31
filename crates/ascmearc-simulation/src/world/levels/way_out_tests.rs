@@ -45,6 +45,8 @@ fn climbing_out_of_a_hidden_way_in_marks_it_on_the_map() {
     assert_eq!(marked(&w), 1);
     assert_eq!(w.state.here().id, "utgang:0");
     let mouth = w.own_landing(at).expect("found, its own landing");
+    assert!(!w.perception.is_visible(mouth));
+    assert_eq!(w.state.current().terrain.remembered(mouth), None, "unseen");
     alone(&mut w);
     stand_and_look(&mut w, mouth);
     act(&mut w, "ascend");

@@ -142,8 +142,10 @@ pub(super) fn lay(
     // The mimic draw: a mimic of the floor's level
     // stands in for the chest, carrying what it would have held.
     let mimic = rng.chance(u32::from(band.mimic));
-    // Never in a room creatures shun (a sanctuary): the chest stays a chest there.
-    let shunned = template.in_room(content, at, |e| e.shunned);
+    // Never in a room creatures shun (a sanctuary), or before an entrance's mouth: the chest stays
+    // a chest there.
+    let shunned = template.in_room(content, at, |e| e.shunned)
+        || super::population::before_mouth(template, content, 0).is_some_and(|a| a.contains(at));
     if let Some(creature) = content.mimic_at(level).filter(|_| mimic && !shunned) {
         template.locks.remove(&at);
         template.traps.remove(&at);

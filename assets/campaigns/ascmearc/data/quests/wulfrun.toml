@@ -17,6 +17,7 @@ alignment = 10
 reveals = { location = "fyrdelf" }
 offer = "You have been down in the barrow and come back, I hear. Precisely the sort of person I have been waiting for. The old diggings are called Fyrdelf, and the shaft is on the ledgers if one knows how to read them. Go down two levels and tell me whether the galleries still stand."
 accept = "Splendid. I shall mark it on your map. No road goes there: follow Rīn south through the fen and climb into the ash hills east of it."
+known = "Splendid. You have found the place already, I see, so there is nothing for me to mark."
 early = "The old diggings? Oh, I think not, not yet. You came back from the barrow, which is very much to your credit, but what lives under Fyrbeorg would make a short meal of you. Come and see me when you are rather more seasoned."
 reminder = "Fyrdelf, two levels down. It lies in Ascdūn, in the hills under Fyrbeorg."
 done = "They stand, then, and something walks them. That explains the men who never came back. Here, as agreed."

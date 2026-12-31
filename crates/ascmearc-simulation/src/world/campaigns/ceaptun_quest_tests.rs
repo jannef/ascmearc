@@ -7,7 +7,7 @@
 use crate::dump::{self, Layer};
 use crate::test_support::{
     QUIET as CONTENT, ask, carried, gives, last_text, plain_marks, quest_log, quests, quests_done,
-    quiet, refused, run, texts, times_said, topics,
+    quiet, refused, run, texts, times_said, times_said_part, topics,
 };
 use crate::world::*;
 
@@ -99,6 +99,8 @@ fn the_shaft_found_first_is_done_as_it_is_given() {
         times_said(&w, "Factor Wulfrun marks Fyrdelf on your map."),
         0
     );
+    assert_eq!(times_said_part(&w, "I shall mark it"), 0);
+    assert_eq!(times_said_part(&w, "You have found the place already"), 1);
     ask(&mut w, "wulfrun", "quest-lost_shaft");
     let quest = w.state.quests.record("lost_shaft").expect("given");
     assert_eq!(quest.completed, 1);

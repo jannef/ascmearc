@@ -1330,6 +1330,8 @@ mod mines_tests;
 #[cfg(test)]
 mod minster_tests;
 #[cfg(test)]
+mod mouth_tests;
+#[cfg(test)]
 mod one_way_tests;
 #[cfg(test)]
 mod place_tests;

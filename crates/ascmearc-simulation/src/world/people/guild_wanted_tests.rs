@@ -86,6 +86,21 @@ fn each_criminal_drawn_has_their_lair_and_no_other_revealed() {
     }
 }
 
+/// The lairs found first, Wat says that he marks none.
+#[test]
+fn a_lair_found_already_is_not_marked() {
+    let mut w = town(None);
+    for (.., lair, _) in WANTED {
+        act(&mut w, &format!("reveal:{lair}"));
+    }
+    beside_wat(&mut w);
+    act(&mut w, "ask:S:quest-guild_wanted");
+    let said = |part: &str| texts(&w).iter().filter(|t| t.contains(part)).count();
+    assert_eq!(said("Saves me the ink"), 1);
+    assert_eq!(said("mark it on yer map"), 0);
+    assert_eq!(said("Wat One-Eye marks"), 0);
+}
+
 #[test]
 fn each_criminal_drawn_is_named_in_the_log() {
     for (criminal, name, ..) in WANTED {
