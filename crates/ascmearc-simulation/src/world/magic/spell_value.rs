@@ -4,7 +4,7 @@
 //! (`data/spells.toml` `cast_marks` for each own cast that goes off, `data/study.toml` `marks`
 //! for each deepening made) set the die of its rolls, a level-up's (`advance:fireball`,
 //! `world/character/skill_roll.rs`) or the free one a deepening gives, up to the skills'
-//! [`MAX_VALUE`]. A spell a class (or a race) grants that was never trained is not there and is
+//! cap. A spell a class (or a race) grants that was never trained is not there and is
 //! at value 10, no marks.
 //!
 //! **Value 0 is forgotten** (a miscast's `forget`): [`Actor::forget_spell`] removes a
@@ -21,7 +21,7 @@
 //! calling's `spells` at value 10 ([`learned`]); they grow with its levels (`rise.rs`).
 
 use crate::content::{Content, SpellData, SpellId, SpellMods};
-use crate::skills::{MAX_VALUE, Trained};
+use crate::skills::Trained;
 use crate::world::Actor;
 use std::collections::BTreeMap;
 
@@ -37,7 +37,7 @@ pub(in crate::world) fn learned(
 }
 
 impl Actor {
-    /// How well it knows `spell`: its value (10 to [`MAX_VALUE`]) and marks; `None` for a
+    /// How well it knows `spell`: its value (10 to the cap) and marks; `None` for a
     /// spell it does not know.
     pub fn spell_value(&self, content: &Content, spell: SpellId) -> Option<Trained> {
         match self.spells.get(&spell) {
@@ -63,10 +63,9 @@ impl Actor {
     }
 
     /// It knows `spell` as `trained` from now on (a learning at 10; marks, a roll, or a loss
-    /// on a spell known), its value kept within 10 and [`MAX_VALUE`].
+    /// on a spell known, held within the cap by [`Trained::grow`]), never below 10.
     pub(in crate::world) fn set_spell(&mut self, spell: SpellId, trained: Trained) {
-        let most = u8::try_from(MAX_VALUE).unwrap_or(u8::MAX);
-        let value = trained.value.clamp(LEARNED, most);
+        let value = trained.value.max(LEARNED);
         self.spells.insert(spell, Trained { value, ..trained });
     }
 

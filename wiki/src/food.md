@@ -70,7 +70,7 @@ corpse has rotted away."). A corpse does not show how old it is, so remember whe
 Eating a rotten one is as bad an idea as eating any rotten food: "Ugh! The kobold corpse was
 rotten."
 
-The corpses of the [keepers of Grundlēas](dungeon-guide.md#the-keepers-of-the-layers) never rot.
+The corpses of the [keepers of Dēaþwīc](dungeon-guide.md#the-keepers-of-the-layers) never rot.
 Each keeper always leaves its corpse where it fell: turned to stone it still leaves its corpse, not a statue. Most are far too
 heavy to carry, but the corpse waits in the lair for as long as you stay on that floor. Eating one
 is the biggest gamble in the game: see [Profane gifts](profane-gifts.md).

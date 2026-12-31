@@ -1,4 +1,4 @@
-//! Everlasting corpses: every keeper of Grundlēas
+//! Everlasting corpses: every keeper of Dēaþwīc
 //! leaves a corpse that never rots (fresh at any age, never dropped from a pile or a pack, judged
 //! fresh by a trained eye), and leaves it even when stoned. The
 //! loader's refusals are in `layer_boss_tests.rs`.

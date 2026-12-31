@@ -3,7 +3,7 @@
 //! intimidated foe flees (Intimidate), and what foraging finds.
 
 use super::util::{
-    Term, anchored, capital, factor, link, percent, percent_of, signed, signed_or_zero,
+    Term, anchored, capital, factor, link, percent, percent_of, signed, signed_or_zero, up_to_cap,
 };
 use ascmearc_simulation::burden::Burden;
 use ascmearc_simulation::check::{CONTEST_WAYS, contest_ways, ways};
@@ -190,19 +190,21 @@ fn effect_name(effect: Effect) -> &'static str {
     }
 }
 
-/// The values the benefits table shows (the skill's value as a column, few enough to read).
+/// The values the benefits table shows (the skill's value as a column, few enough to read;
+/// [`up_to_cap`]).
 const BENEFIT_VALUES: [u16; 6] = [0, 10, 20, 50, 100, 200];
 
 /// What each skill's benefits give at a range of values, from the data, a table for each heading
 /// of the Skills screen: one row per benefit, the skill named on its first row, the values as
 /// columns.
 pub(super) fn skill_benefits(content: &Content) -> String {
+    let values = up_to_cap(content, &BENEFIT_VALUES);
     let mut head = String::from("| Skill | Benefit |");
-    for value in BENEFIT_VALUES {
+    for value in &values {
         let _ = write!(head, " {value} |");
     }
     head.push_str("\n|---|---|");
-    head.push_str(&"---:|".repeat(BENEFIT_VALUES.len()));
+    head.push_str(&"---:|".repeat(values.len()));
     head.push('\n');
     by_group(content, &head, |out, skill| {
         // Knowledge's resist is read above a creature's level, not at the value: its own table.
@@ -216,7 +218,7 @@ pub(super) fn skill_benefits(content: &Content) -> String {
                 String::new()
             };
             let _ = write!(out, "| {name} | {} |", benefit_words(b.effect));
-            for value in BENEFIT_VALUES {
+            for &value in &values {
                 let _ = write!(out, " {} |", benefit_cell(b, value));
             }
             out.push('\n');
@@ -224,17 +226,14 @@ pub(super) fn skill_benefits(content: &Content) -> String {
     })
 }
 
-/// The highest value the Dodging table goes to.
-const DODGING_TO: u16 = 200;
-
-/// Every step of Dodging's benefits up to [`DODGING_TO`], in order of value: its ladders stand on
+/// Every step of Dodging's benefits up to the cap, in order of value: its ladders stand on
 /// thresholds of their own, interleaved, which the benefits table's columns skip.
 pub(super) fn skill_dodging(content: &Content) -> String {
     let skill = (content.skills().iter())
         .find(|s| s.id == "dodging")
         .expect("Dodging");
     let mut out = String::from("| Dodging | What improves | Now |\n|---:|---|---:|\n");
-    for value in 1..=DODGING_TO {
+    for value in 1..=u16::from(content.skill_rolls().most) {
         for b in &skill.benefits {
             if b.at(value) != b.at(value - 1) {
                 let _ = writeln!(
@@ -545,22 +544,21 @@ pub(super) fn feinting(content: &Content) -> String {
             .sum()
     });
     let mut out = format!(
-        "You roll 2d12 + what Bluff adds (+{} at 100, +{} at 200) + Practised feint's +{practised} \
+        "You roll 2d12 + what Bluff adds (+{} at 100) + Practised feint's +{practised} \
          against {} + the foe's Willpower modifier. Made, it is {status}.\n\n\
          The chance per attack, by your Bluff and the foe's Willpower modifier (+0 is a score of \
          10, +4 of 18, +10 of 30):\n\n\
          | You | Willpower +0 | +4 | +10 |\n|---|---:|---:|---:|\n",
         bluff(100),
-        bluff(200),
         rules.difficulty
     );
     let rows = [
         ("A new character's Bluff", 1, false),
         ("Bluff 60", 60, false),
-        ("Bluff 150", 150, false),
+        ("Bluff 100", 100, false),
         ("Practised feint, a new character's Bluff", 1, true),
         ("Practised feint, Bluff 60", 60, true),
-        ("Practised feint, Bluff 150", 150, true),
+        ("Practised feint, Bluff 100", 100, true),
     ];
     for (who, value, talent) in rows {
         let bonus = bluff(value) + if talent { practised } else { 0 };
@@ -588,7 +586,7 @@ pub(super) fn intimidating(content: &Content) -> String {
         rules.range, rules.difficulty
     );
     for &(points, degrees) in &rules.degrees {
-        let value = (0..=ascmearc_simulation::skills::MAX_VALUE)
+        let value = (0..=u16::from(content.skill_rolls().most))
             .find(|&v| benefit.is_some_and(|b| b.at(v) >= points))
             .map_or("—".to_string(), |v| format!("{v}+"));
         let plural = if degrees == 1 { "" } else { "s" };
@@ -1005,7 +1003,7 @@ fn skill_halving(content: &Content) -> String {
         "| Value | Affinity \u{2212}4 | No affinity | Affinity +3 | Affinity +6 |\n\
          |---:|---:|---:|---:|---:|\n",
     );
-    for value in (0..=100).step_by(10).chain([150, 200]) {
+    for value in (0..=rules.most).step_by(10) {
         let counted = [-4, 0, 3, 6].map(|a| rules.counted(100, value, a).to_string());
         let _ = writeln!(out, "| {value} | {} |", counted.join(" | "));
     }

@@ -217,7 +217,7 @@ fn training(w: &World, name: &str) -> Trained {
 }
 
 /// Sets the player's value in skill or style `name`.
-fn set(w: &mut World, name: &str, value: u16) {
+fn set(w: &mut World, name: &str, value: u8) {
     let skill = id(w, name);
     let player = w.state.player;
     let me = w.state.actors.get_mut(&player).expect("the player");
@@ -442,7 +442,7 @@ fn two_weapons_strike_at_penalties_twin_blades_eases() {
     assert!(penalty.main < 0 && penalty.off < penalty.main);
     for value in [0, 40, 100] {
         set(&mut w, "twin_blades", value);
-        let gives = (content.weapon_skills()).benefit(id(&w, "twin_blades"), value);
+        let gives = (content.weapon_skills()).benefit(id(&w, "twin_blades"), value.into());
         let eased = |penalty: i32, ease: u8| (penalty + i32::from(ease)).min(0) + gives.to_hit;
         let me = w.state.player();
         let main = me.melee(&content).to_hit;

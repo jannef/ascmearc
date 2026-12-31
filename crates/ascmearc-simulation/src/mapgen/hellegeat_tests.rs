@@ -49,14 +49,14 @@ fn a_pit_is_shared_and_only_its_instances_are_levels() {
         "hellegeat@x:1",
         "hellegeat@7:6",
         "hellegeat@4294967296:1",
-        "grundleas@7:1",
+        "deathwic@7:1",
         "cealdhlaw@7:1",
     ] {
         assert!(CONTENT.branch_level(id).is_none(), "{id}");
         assert!(!CONTENT.is_portal_floor(id), "{id}");
     }
-    assert!(!CONTENT.is_portal_floor("grundleas:3"));
-    assert!(CONTENT.is_endless_floor("grundleas:3"));
+    assert!(!CONTENT.is_portal_floor("deathwic:3"));
+    assert!(CONTENT.is_endless_floor("deathwic:3"));
 }
 
 #[test]

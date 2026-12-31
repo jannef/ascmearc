@@ -201,13 +201,12 @@ pub(super) fn hearing_chances(content: &Content) -> String {
         .creature_id("player")
         .map_or(60, |p| content.creature(p).footsteps);
     // Each mover: its name, its step's loudness, its Dexterity modifier, and its Quiet.
-    let movers: [(String, u16, i32, i32); 6] = [
+    let movers: [(String, u16, i32, i32); 5] = [
         (format!("Untrained ({step})"), step, 0, 0),
         (format!("Burdened ({})", step * 5 / 4), step * 5 / 4, 0, 0),
         (format!("Strained ({})", step * 3 / 2), step * 3 / 2, 0, 0),
         ("Dexterity +1, Stealth 17".into(), step, 1, quiet(17)),
         ("Dexterity +1, Stealth 100".into(), step, 1, quiet(100)),
-        ("Dexterity +1, Stealth 200".into(), step, 1, quiet(200)),
     ];
     let mut out = String::new();
     for id in ["goblin", "kobold", "skeleton"] {

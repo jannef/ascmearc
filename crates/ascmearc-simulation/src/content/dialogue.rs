@@ -33,6 +33,7 @@ use super::creature::CreatureId;
 use super::dialogue_line::{self, DialogueLine};
 use super::table::Ref;
 use super::{Content, ContentError, FaithDef};
+use crate::dice::Dice;
 use crate::geom::Pos;
 use crate::lang::template::Template;
 use serde::Deserialize;
@@ -472,7 +473,10 @@ fn parse_file(
                 (ServiceKind::TrainSkill, None) => {
                     return Err(bad("`train_skill` needs `train = { skill, value }`".into()));
                 }
-                (ServiceKind::TrainSkill, Some(_)) | (_, None) => {}
+                (ServiceKind::TrainSkill, Some(t)) => (content.skill_rolls())
+                    .check_start([(t.skill.as_str(), Dice::fixed(t.value.into()))])
+                    .map_err(bad)?,
+                (_, None) => {}
                 (_, Some(_)) => return Err(bad("only `train_skill` has `train`".into())),
             }
         }

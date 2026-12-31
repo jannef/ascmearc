@@ -49,7 +49,7 @@ fn an_unnoticed_creature_in_view_draws_nothing() {
         .replacen("dexterity = 13", "dexterity = 25", 1)
         .replacen(
             "weapon_skills = { spears = 10 }",
-            "skills = { stealth = 200 }\nweapon_skills = { spears = 10 }",
+            "skills = { stealth = 100 }\nweapon_skills = { spears = 10 }",
             1,
         );
     files.insert("data/creatures/kobold.toml", &kobold);
@@ -86,17 +86,17 @@ fn an_unnoticed_creature_in_view_draws_nothing() {
     }
 }
 
-/// Look mode over a seal gate the planner set on Grundlēas's fifth floor (the
-/// `seal_puzzle` scenario at seed 10, whose `<` sees a gate two cells north) names the gate
+/// Look mode over a seal gate the planner set on Dēaþwīc's third floor (the
+/// `seal_puzzle` scenario at seed 15, whose `<` sees a gate two cells south) names the gate
 /// and its sign.
 #[test]
 fn looking_at_a_seal_gate() {
     let case = Case {
         name: "look-seal-gate",
         scenario: "seal_puzzle",
-        seed: Some(10),
+        seed: Some(15),
         run: true,
-        keys: Some("l Up Up"),
+        keys: Some("l Down Down"),
         ..BASE
     };
     check(&case);

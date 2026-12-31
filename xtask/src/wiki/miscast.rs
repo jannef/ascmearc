@@ -2,7 +2,7 @@
 //! bonus, what Spellcraft gives it, and the whole miscast
 //! table with its exact ranges, its fizzles marked.
 
-use super::util::stat_name;
+use super::util::{stat_name, up_to_cap};
 use ascmearc_simulation::check;
 use ascmearc_simulation::content::{Content, MishapEffect, ZoneKind};
 use ascmearc_simulation::skills::Effect;
@@ -18,7 +18,7 @@ const BONUSES: [i32; 8] = [0, 3, 6, 10, 15, 20, 30, 40];
 /// The spell difficulties it shows a row for.
 const DIFFICULTIES: [u8; 10] = [8, 9, 11, 14, 19, 24, 28, 32, 38, 43];
 
-/// The Spellcraft values the skill table shows.
+/// The Spellcraft values the skill table shows ([`up_to_cap`]).
 const SKILL_VALUES: [u16; 9] = [0, 17, 20, 40, 60, 80, 100, 150, 200];
 
 /// The chance of a miscast by the spell's difficulty at each bonus; then what
@@ -54,7 +54,7 @@ pub(super) fn chances(content: &Content) -> String {
             out,
             "\n| {skill} | Added to the check | Taken off the total |\n|:---:|:---:|:---:|\n"
         );
-        for value in SKILL_VALUES {
+        for value in up_to_cap(content, &SKILL_VALUES) {
             let _ = writeln!(
                 out,
                 "| {value} | +{} | {} |",

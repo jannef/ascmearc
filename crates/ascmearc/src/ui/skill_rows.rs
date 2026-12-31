@@ -8,7 +8,6 @@ use super::paged_list::INDENT;
 use super::text::{label, skills_screen as T, ui};
 use ascmearc_simulation::content::{Section, WeaponSkillId};
 use ascmearc_simulation::perception::PerceptionView;
-use ascmearc_simulation::skills::MAX_VALUE;
 use ascmearc_simulation::world::SkillRoll;
 
 /// A skill, weapon skill, fighting style, or spell the player has.
@@ -28,7 +27,7 @@ pub struct SkillRow {
     pub in_use: bool,
     /// A skill's one-line description (empty for the rest).
     pub description: String,
-    /// The level-up roll on it; none for a spell at the top value.
+    /// The level-up roll on it; none at the cap.
     pub roll: Option<SkillRoll>,
 }
 
@@ -72,18 +71,17 @@ pub fn skill_rows(view: &PerceptionView<'_>) -> Vec<SkillRow> {
                 else {
                     continue;
                 };
-                let value = u16::from(known.value);
                 let mut path = path.clone();
                 path.push(label(content.spell_phrase(spell_def)));
                 rows.push(SkillRow {
                     path,
                     id: spell_def.id.clone(),
                     weapon_skill: None,
-                    value,
+                    value: u16::from(known.value),
                     progress: view.own_spell_progress(spell).unwrap_or(0),
                     in_use: false,
                     description: String::new(),
-                    roll: view.spell_roll(spell).filter(|_| value < MAX_VALUE),
+                    roll: view.spell_roll(spell),
                 });
             }
         }

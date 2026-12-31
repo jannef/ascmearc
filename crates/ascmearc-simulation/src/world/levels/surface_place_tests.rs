@@ -180,41 +180,41 @@ fn a_location_revealed_while_its_square_is_stored_is_there_on_coming_back() {
     let mut w = campaign();
     let content = w.content.clone();
     let (_, at, hidden) = (content.hidden_locations("ascmearc"))
-        .find(|(_, _, h)| h.id == "fyrdelf")
+        .find(|(_, _, h)| h.id == "wulfeshol")
         .expect("a hidden location of the map");
     let square = Chunk::new(at.x, at.y);
     come_down(&mut w, square);
-    let way_in = hidden_at(&w, "fyrdelf");
+    let way_in = hidden_at(&w, "wulfeshol");
     // Every square around it made, so that none is made as the player comes back.
     for _ in 0..25 {
         w.commit_queued(SURFACE);
     }
     go(&mut w, beyond(square));
     assert_eq!(w.state.current().residency(square), Residency::Stored);
-    run(&mut w, "reveal:fyrdelf");
+    run(&mut w, "reveal:wulfeshol");
     go(&mut w, square);
     let link = w.state.current().stairs_at(way_in).expect("the way in");
     assert_eq!(link.to, hidden.to);
     assert_eq!(w.state.current().terrain.get(way_in), Some(&hidden.terrain));
 }
 
-/// The player come down beside Fyrdelf's way in, revealed, and the cell it is on.
-fn at_fyrdelf() -> (World, Pos) {
+/// The player come down beside Wulfeshol's way in, revealed, and the cell it is on.
+fn at_wulfeshol() -> (World, Pos) {
     let mut w = campaign();
     let content = w.content.clone();
     let (_, at, _) = (content.hidden_locations("ascmearc"))
-        .find(|(_, _, h)| h.id == "fyrdelf")
+        .find(|(_, _, h)| h.id == "wulfeshol")
         .expect("a hidden location of the map");
     let square = Chunk::new(at.x, at.y);
     come_down(&mut w, square);
-    let way_in = hidden_at(&w, "fyrdelf");
-    run(&mut w, "reveal:fyrdelf");
+    let way_in = hidden_at(&w, "wulfeshol");
+    run(&mut w, "reveal:wulfeshol");
     (w, way_in)
 }
 
 #[test]
 fn the_ways_into_other_places_are_known_on_the_walk_as_on_the_map() {
-    let (mut w, way_in) = at_fyrdelf();
+    let (mut w, way_in) = at_wulfeshol();
     stand_and_look(&mut w, way_in);
     let known = w.perception().known_locations();
     assert!(known.iter().any(|(p, _)| *p == way_in), "{known:?}");
@@ -222,7 +222,7 @@ fn the_ways_into_other_places_are_known_on_the_walk_as_on_the_map() {
 
 #[test]
 fn a_travel_to_the_surface_with_nowhere_to_arrive_is_refused_whatever_stairs_are_made() {
-    let (mut w, _) = at_fyrdelf();
+    let (mut w, _) = at_wulfeshol();
     let map = CONTENT.overworld_of("ascmearc").expect("a map");
     w.travel(&map.id, Some(Pos::new(0, 0))).expect("up");
     assert!(w.state.levels[SURFACE].stairs().next().is_some());

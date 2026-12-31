@@ -81,7 +81,7 @@ fn rising_by_steps_comes_to_the_same_as_rising_at_once() {
 fn a_risen_creature_practises_its_natural_attack_then_what_it_knows() {
     let (mut w, id) = beside("wolf");
     let content = w.content().clone();
-    let most = u16::from(content.skill_rolls().creature.most);
+    let most = u16::from(content.skill_rolls().most);
     let me = w.state.actors.get_mut(&id).expect("it");
     let skills = me.skills.clone();
     me.grow_to(&content, me.own_level + 3);
@@ -167,7 +167,7 @@ fn a_creature_of_a_calling_rises_from_its_peoples_level_by_its_order_and_talents
     assert!(holds(&me, "iron_will") && !holds(&me, "cleaving_strike"));
     // The officer's order: the blade to mastery, and only then the shield.
     let shield = weapon(&content, &me, "sword_and_board");
-    let most = u16::from(content.skill_rolls().creature.most);
+    let most = u16::from(content.skill_rolls().most);
     me.grow_to(&content, me.own_level + 1);
     assert_eq!(weapon(&content, &me, "sword_and_board"), shield);
     me.grow_to(&content, 60);
@@ -186,7 +186,7 @@ fn a_risen_shaman_practises_its_calling_and_then_its_spells() {
     let spark = content.spell_id("spark").expect("a spell");
     let value = |me: &Actor| me.spell_value(&content, spark).expect("known").value;
     let mastered = |me: &Actor| {
-        let most = content.skill_rolls().creature.most;
+        let most = content.skill_rolls().most;
         (["concentration", "spellcraft"].iter())
             .map(|s| content.skill_id(s).expect("a skill"))
             .all(|s| me.skills.get(s).is_some_and(|t| t.value == most))
@@ -197,7 +197,7 @@ fn a_risen_shaman_practises_its_calling_and_then_its_spells() {
         me.grow_to(&content, me.own_level + 1);
     }
     me.grow_to(&content, 200);
-    assert_eq!(value(&me), content.skill_rolls().creature.most);
+    assert_eq!(value(&me), content.skill_rolls().most);
     let cast = content.spell(spark);
     assert_ne!(me.value_mods(&content, cast), Default::default());
 }
@@ -214,7 +214,7 @@ fn a_spell_a_talent_gives_is_practised_as_its_own() {
     me.take_talent(&content, "burning_hands", None);
     assert_eq!(me.spells_known(&content).collect::<Vec<_>>(), [burning]);
     me.grow_to(&content, 200);
-    let most = content.skill_rolls().creature.most;
+    let most = content.skill_rolls().most;
     assert_eq!(
         me.spell_value(&content, burning).map(|t| t.value),
         Some(most)

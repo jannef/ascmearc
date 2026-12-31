@@ -35,7 +35,7 @@ fn no_quest_leads_into_a_pit() {
         Content::load(&files).map(|_| ()).map_err(|e| e.to_string())
     };
     assert!(
-        load(quest("reach", "grundleas:3", "")).is_ok(),
+        load(quest("reach", "deathwic:3", "")).is_ok(),
         "an endless floor may be"
     );
     for bad in [

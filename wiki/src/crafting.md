@@ -43,7 +43,7 @@ The same goes for every recipe.
 ## How well a batch comes out
 
 When the time is up you make one check: 2d12, plus your [Dexterity](stats.md#stat-dexterity)
-modifier, what Woodcraft gives (+8 at 100, +12 at 200), and your [talents](talents.md) for Dexterity
+modifier, what Woodcraft gives (+8 at 100), and your [talents](talents.md) for Dexterity
 checks, against the recipe's difficulty. How far you beat it (the **margin**) says how many you get
 and how well they are made (see
 [Ammunition](ammunition.md#fine-marvellous-and-masterwork-ammunition)):

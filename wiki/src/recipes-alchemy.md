@@ -32,7 +32,7 @@ then nothing is spent but the time.
 
 When the time is up you make one check: 2d12, plus your
 [Intelligence](stats.md#stat-intelligence) [modifier](stats.md#modifiers), what Alchemy gives
-(+8 at 100, +12 at 200), and your [talents](talents.md) for Intelligence checks, against the
+(+8 at 100), and your [talents](talents.md) for Intelligence checks, against the
 recipe's difficulty.
 
 - **Made:** you have the potion, and you know it for what it is, even if you had never seen one

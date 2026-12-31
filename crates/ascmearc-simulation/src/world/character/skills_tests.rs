@@ -602,7 +602,7 @@ fn a_state_naming_a_skill_the_content_lacks_is_refused() {
         .expect("player")
         .inputs_unmade()
         .skills)
-        .add(unknown, 5);
+        .add(unknown, 5, content.skill_rolls());
     let err = World::from_state(content, odd).unwrap_err();
     assert!(err.to_string().contains("knows skills"), "{err}");
 }

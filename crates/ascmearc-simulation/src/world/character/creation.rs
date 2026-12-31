@@ -182,6 +182,7 @@ impl World {
                 talents,
                 rolls: 0,
                 free,
+                passed: false,
             };
             self.state.progress.due.insert(0, due);
             self.settle_due();

@@ -84,6 +84,7 @@ fn the_resource_talents_need_their_class_and_level() {
             talents: 1,
             rolls: 0,
             free: 0,
+            passed: false,
         });
         run(&mut w, &format!("talent:{talent}"));
         w.state.player().rare().talents.holds(talent, None)

@@ -107,7 +107,7 @@ pub(crate) use population::route_from;
 /// build with another (`save::SaveError::GeneratorMismatch`), since a stored chunk is kept as its
 /// differences from regenerated terrain (docs/design/continuous-world.md §3.3); the golden chunk
 /// hashes (`golden_tests.rs`) fail until it is bumped.
-pub const MAPGEN_VERSION: u32 = 66;
+pub const MAPGEN_VERSION: u32 = 70;
 
 /// A level's attempts with its own generator (each with its own derived stream), before the
 /// last, which cannot fail.
@@ -909,7 +909,18 @@ fn terrain_counting(
             (def.hidden_location(depth))
                 .is_none_or(|h| hidden::place(t, content, seed, h, &canvas.stamped))
         };
-        if connect::validate(&template, content).is_ok() && hides(&mut template) {
+        // An entrance's way out goes by the side its mouth opens to (`mouth.rs`).
+        let out = on_land.then(|| mouth::side(content, def));
+        let out = out.map(|side| {
+            (
+                side,
+                mouth::way(&template, content, (side, &canvas.stamped)),
+            )
+        });
+        if connect::validate(&template, content).is_ok()
+            && !matches!(out, Some((_, None)))
+            && hides(&mut template)
+        {
             // The first floor of a branch with `above` hides its end of the portal there where
             // its `<` would stand.
             if depth == 1
@@ -922,8 +933,8 @@ fn terrain_counting(
             if let (true, Some(site)) = (def.climbs && !last, &castle_site) {
                 castle::gate::clear_outside(&mut template, (content, pal), site);
             }
-            if on_land {
-                mouth::open(&mut template, (content, pal), mouth::side(content, def))
+            if let Some((side, Some(way))) = out {
+                mouth::open(&mut template, (content, pal), (side, way))
                     .map_err(GenError::Content)?;
             }
             // From its own stream, so a floor without them is exactly its old self.
@@ -1027,10 +1038,12 @@ fn hide_traps(template: &mut LevelTemplate, content: &Content, seed: u64, plan: 
     let [least, most] = plan.traps_per_level;
     let count = least + rng.below(most - least + 1);
     let patrolled = patrolled(template);
-    // A hidden way counts: it will be stairs.
+    // A hidden way counts: it will be stairs. So does the landing before an entrance's mouth.
+    let mouth = (template.player_start).filter(|_| content.is_entrance(&template.id));
     let near_stairs = |p: Pos| {
         (template.stairs.iter().map(|s| s.pos))
             .chain(template.hidden.keys().copied())
+            .chain(mouth)
             .any(|s| s.chebyshev(p) <= 1)
     };
     // A sealed room (a greater treasure room) is walled up: nothing springs in it.
@@ -1319,6 +1332,8 @@ mod leavings_tests;
 mod mines_tests;
 #[cfg(test)]
 mod minster_tests;
+#[cfg(test)]
+mod mouth_tests;
 #[cfg(test)]
 mod one_way_tests;
 #[cfg(test)]

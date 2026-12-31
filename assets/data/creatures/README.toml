@@ -24,6 +24,9 @@
 # step_noise of 100; a sound loses 10 a cell, 14 diagonally, and a closed door muffles 30; at most
 # 300; default 0: it moves silently) and hearing (the faintest loudness it hears, 1 to 300; default
 # none: it is deaf).
+# Season (gameplay): season = { from = "Darkening 10", until = "Deepwinter 25" }, two dates of one year as
+# campaign.toml's [[weather_override]] has them (until exclusive): out of it the creature is not on the map, and
+# it comes back to its post every year; default none: it is there all year.
 # Music (presentation only): performs = { instrument, loudness }: a terrain id, and how loud it plays
 # there (1 to 300; a voice is 50, a song 80, a howl 150). It plays while it stands beside (or on) the
 # instrument, or without one sings where it stands, calm and able to act, and the player hears it as any noise; music/cues.toml says which
@@ -214,7 +217,7 @@
 # strongest of a place), the rarer. A level legend's hand-placed creatures are not drawn.
 #
 # Skills (never shown to the player): skills, the skills it is trained in, by
-# skill id (skills/), with fixed values (0 to 255); every other skill is untrained. The player's
+# skill id (skills/), with fixed values (0 to the cap, 100); every other skill is untrained. The player's
 # come from their race and class, not from here. Creatures do not train (yet) and have no
 # talents. Those of surprise work for creatures as for the player, against the player and any
 # other actor alike: stealth gives its Hide (`hide`, on a watcher's noticing check for it,
@@ -407,7 +410,7 @@
 #             -200 three times the harm. An immunity that nothing lowers is named in `immune`.
 #             Never shown: the player learns it by play
 #   weapon_skills  its values in weapon skills, by skill id in
-#             weapon_skills.toml, 0 to 255 (100 a master): { spears = 10 }; fighting styles too
+#             weapon_skills.toml, 0 to the cap (100, a master): { spears = 10 }; fighting styles too
 #             ({ duelist = 20 }), and armour skills ({ heavy_armour = 40 }: a caster whose gear
 #             may put it in armour holds that armour's skill at 10 x (1 + level / 7, rounded
 #             down), easing the hindrance on its spells). Creatures do not

@@ -272,7 +272,7 @@ your [Survival](skills.md#skill-survival) earns training marks.
 
 If you are also trained in **[Herbalism](skills.md#skill-herbalism)**, a forage that finds something may find a herb
 besides: one of the land's herbs below, picked by the shares shown ("Your eye for herbs finds an
-angelica root besides."). The chance is 25 % at 0, 60 % at 100, and 80 % at 200. Land with no herbs
+angelica root besides."). The chance is 25 % at 0 and 60 % at 100. Land with no herbs
 gives none. A forage trains Herbalism, whatever it finds.
 
 {{#include generated/foraging.md}}

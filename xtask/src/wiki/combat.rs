@@ -783,7 +783,7 @@ fn bare_hands(content: &Content) -> String {
             sides => ascmearc_simulation::dice::Dice::of(1, u32::from(sides)),
         }
     };
-    let (low, high) = (die(0), die(ascmearc_simulation::skills::MAX_VALUE));
+    let (low, high) = (die(0), die(content.skill_rolls().most.into()));
     if low == high {
         return low.to_string();
     }

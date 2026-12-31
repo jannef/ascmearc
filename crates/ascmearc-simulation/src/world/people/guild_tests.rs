@@ -208,7 +208,7 @@ fn another_campaigns_guild_is_never_joined() {
 }
 
 #[test]
-fn reaching_grundleas_eleven_makes_the_player_a_steel() {
+fn reaching_deathwic_six_makes_the_player_a_steel() {
     let mut w = town();
     let chain = [
         "guild_quarry",
@@ -221,7 +221,7 @@ fn reaching_grundleas_eleven_makes_the_player_a_steel() {
     beside_wat(&mut w);
     let been_before = {
         let mut w = w.clone();
-        w.reach("grundleas:12");
+        w.reach("deathwic:7");
         act(&mut w, "ask:S:quest-guild_deep ask:S:quest-guild_deep");
         rank(&w)
     };
@@ -232,15 +232,15 @@ fn reaching_grundleas_eleven_makes_the_player_a_steel() {
     );
     act(&mut w, "ask:S:quest-guild_deep");
     assert!(promotions(&w).is_empty(), "already Iron");
-    // Floor 10 does not count, floor 11 does; the endless branch keeps no floor, the reach stays.
-    w.reach("grundleas:10");
+    // Floor 5 does not count, floor 6 does; the endless branch keeps no floor, the reach stays.
+    w.reach("deathwic:5");
     act(&mut w, "ask:S:quest-guild_deep");
-    assert!(!texts(&w).contains(&"Quest complete: Eleven floors down.".to_string()));
-    w.reach("grundleas:11");
-    w.state.levels.remove("grundleas:11");
+    assert!(!texts(&w).contains(&"Quest complete: Six floors down.".to_string()));
+    w.reach("deathwic:6");
+    w.state.levels.remove("deathwic:6");
     act(&mut w, "ask:S:quest-guild_deep");
     assert!(
-        texts(&w).contains(&"Quest complete: Eleven floors down.".to_string()),
+        texts(&w).contains(&"Quest complete: Six floors down.".to_string()),
         "{:?}",
         texts(&w)
     );

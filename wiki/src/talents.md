@@ -123,7 +123,7 @@ Some talents need a word more:
   Wild guard, Headlong, War cry, and more) need the Rage ability, whatever gave it to you. One that
   needs the [lantern's hood](lantern.md#the-hood) (Hooded light) is still to come.
 - [Skill focus](talents-mind.md#talent-skill-focus) adds 25 to the [skill](skills.md) you choose for
-  [what it gives](skill-benefits.md), past 100 too. The value you trained stays as it was.
+  [what it gives](skill-benefits.md), but nothing counts past 100. The value you trained stays as it was.
 - [Treasure hunter](talents-mind.md#talent-treasure-hunter) changes loot as it is made. A level you have
   already been to keeps what lies there, and the levels themselves never change.
 - [Breaker](talents-body.md#talent-breaker)'s kick drives a foe one cell straight back when it hits, if

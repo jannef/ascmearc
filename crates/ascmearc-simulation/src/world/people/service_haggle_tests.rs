@@ -60,7 +60,7 @@ fn prices(w: &World) -> Vec<(String, u32)> {
 
 fn negotiation(w: &mut World, value: i32) {
     let id = w.content().skill_id("negotiation").expect("Negotiation");
-    w.edit_player().skills.add(id, value);
+    w.edit_player().add_skill(id, value);
 }
 
 #[test]
