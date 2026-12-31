@@ -102,6 +102,7 @@ impl World {
         // One unseen that has fallen since is in no snapshot any more: it stays unseen.
         let fallen = (self.action.fallen.iter()).map(|a| a.id);
         (self.struck_unnoticed).extend(fallen.filter(|&id| self.perception.conceals(id)));
+        self.keep_seasons(Some(then));
         self.look_round();
         // No foe in view: the fight is over for the player.
         if !self.state.player().mind.is_empty() && self.hostiles_in_view().is_empty() {

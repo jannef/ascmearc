@@ -382,7 +382,8 @@ impl CreatureSpec {
             // The mind's.
             combat, range, mana, loot, sneak, skills, spells, powers, weapon_skills, gear,
             leavings, racial_weapon, throw, summon, steals, blinks, fades,
-            spins, gaze, aura, cry, performs, nose, first_sight, depart, dies, budge, torch, light,
+            spins, gaze, aura, cry, season, performs, nose, first_sight, depart, dies, budge, torch,
+            light,
         } = self;
         if matches!(combat, Combat::Ranged | Combat::Caster) {
             *combat = Combat::Melee;
@@ -401,7 +402,7 @@ impl CreatureSpec {
         (*throw, *summon, *steals) = (None, None, None);
         (*blinks, *fades, *spins) = (None, None, None);
         (*gaze, *aura, *cry) = (None, None, None);
-        (*performs, *nose) = (None, None);
+        (*season, *performs, *nose) = (None, None, None);
         (*first_sight, *depart, *dies) = (None, None, None);
         // It keeps no post.
         *budge = Budge::default();

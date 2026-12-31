@@ -88,9 +88,10 @@ behind their hedges, and cottars who will pass the time of day. A dog and a cat 
 three hens scratch about in a fenced pen; its gate opens like a door. It is safe, and has no
 [shop](shops.md).
 
-On the green, just west of the well, four boys sing a star play, all year round: **Herod** and **the
-King of the Sunlands** in paper crowns, **Herod's knight** with a wooden sword, and **the
-star-bearer**, who carries the star. They sing and speak in Old English: they greet the houses, Herod
+From [Darkening](time.md#the-calendar) 10 to Deepwinter 24 each year, both days included, four boys sing a
+star play on the green, just west of the well. Your adventure starts on Darkening 11, so they are there
+from your first day. They are **Herod** and **the King of the Sunlands** in paper crowns, **Herod's
+knight** with a wooden sword, and **the star-bearer**, who carries the star. They sing and speak in Old English: they greet the houses, Herod
 quarrels with the king and makes him kneel, sends his knight to Bethlehem, and at the end they thank
 you for your gifts. The play is in the game's sound, and
 you hear it as you hear [any noise](hearing.md#how-sound-travels): each boy from where he stands,
@@ -98,6 +99,11 @@ all over the green. Whenever you come to hear them, they begin with one of their
 drawn by chance, and go on from there; leave and come back within four minutes and they have only sung on.
 The boys are peaceful folk and stay at their places. If one is driven off, cannot act, or dies, his
 voice and his instruments fall silent, and the others go on without him.
+
+When Deepwinter 24 is over, the boys go home and the green is quiet until the next Darkening 10. You never
+see them leave or arrive: while you keep watching, they stay, and they go once you look away or
+rest. A boy who was hurt or angry with you is still so when he comes back. One who died does not
+come back.
 
 The dogs and cats of both places and the village's hens are
 [hounds](creatures.md#creature-hound), [cats](creatures.md#creature-cat), and

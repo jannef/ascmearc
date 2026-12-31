@@ -49,6 +49,14 @@ pub fn the_start(name: &str) -> String {
     }
 }
 
+/// A creature type's `season` as written ([`super::Dates::read`]).
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct SeasonDef {
+    pub from: String,
+    pub until: String,
+}
+
 /// How a performer makes music ([`CreatureDef::performs`]). Which piece, if any, is the music's
 /// side to say (`music/cues.toml`).
 #[derive(Clone, Copy, Debug, Deserialize)]
@@ -208,6 +216,9 @@ pub(super) struct CreatureSpec {
     /// How loud its steps are; none: it moves silently.
     #[serde(default)]
     pub footsteps: u16,
+    /// The dates it is about, `{ from = "Darkening 10", until = "Deepwinter 25" }` (`until`
+    /// exclusive); none: all year.
+    pub season: Option<SeasonDef>,
     /// The music it makes, `{ instrument = "portative_organ", loudness = 150 }`; none: it makes
     /// none.
     pub performs: Option<Performs>,
@@ -677,6 +688,7 @@ pub(super) struct Resolved {
     pub traits: super::TraitSet,
     pub fades: Option<super::Fading>,
     pub weapon_skills: WeaponSkills,
+    pub season: Option<super::Dates>,
     pub immune: Vec<StatusId>,
     pub immune_kinds: Vec<DamageTypeId>,
     pub spells: Vec<super::SpellId>,
@@ -737,6 +749,7 @@ impl CreatureSpec {
             attack_cost: self.attack_cost,
             light: self.light.map(Ref::id),
             footsteps: self.footsteps,
+            season: r.season,
             performs: self.performs,
             music: self.music,
             ears: self.ears,
@@ -902,6 +915,8 @@ pub struct CreatureDef {
     /// Gameplay: the loudness of its steps on terrain with a `step_noise` of 100
     /// ([`crate::noise::noise`]); 0 moves silently. At most [`crate::noise::MAX_LOUDNESS`].
     pub footsteps: u16,
+    /// The dates it is about each year (`world/people/season.rs`); none: all year.
+    pub season: Option<super::Dates>,
     /// The music it makes (`perception/played.rs`), if it is a performer. Presentation only: no
     /// rule reads it.
     pub performs: Option<Performs>,

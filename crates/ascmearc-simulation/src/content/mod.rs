@@ -318,7 +318,7 @@ pub use blood::BloodRules;
 pub use breath::Breath;
 pub use burial::{Burial, BurialStairs, DEPARTED_EPITAPH_ROLES, EPITAPH_ROLES, Holds};
 pub use burst::{BurstWhen, CreatureBurst};
-pub use calendar::Calendar;
+pub use calendar::{Calendar, Dates};
 pub use campaign::{CAMPAIGNS, CampaignDef, CampaignKind, LostAndFound, View};
 pub use cave_style::CaveStyle;
 pub use chest::{ChestBand, ChestLoot, ChestRules};
