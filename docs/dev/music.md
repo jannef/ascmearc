@@ -306,8 +306,8 @@ a programme: one stream of scenes over the seams of `seams.toml` (`ascmearc_musi
 patch, named or not; the performance file and the compile; the join of its halves; the score's
 voices against `channels`; `pack` (each voice's patch, the voice check, a hall); the piece's
 timed size against `piece_kib`; the cues, each naming a piece; and all the pieces together
-against `music_kib`, for the audio side may come to hold them all: a level may name any, and none
-is let go in a run; but of a programme it holds two scenes at once, so its two largest neighbours
+against `music_kib`, for the audio side may come to hold them all: a level may name any (but
+a troupe's scene, which its programme counts), and none is let go in a run; but of a programme it holds two scenes at once, so its two largest neighbours
 count, and `piece_kib` is a scene's. Every limit's ceiling lives in the crate that enforces it.
 
 **Warnings** never stop a piece: the game logs them at start-up, and `cargo xtask music

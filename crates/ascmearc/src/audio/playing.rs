@@ -5,6 +5,7 @@
 use crate::frontend::{Mark, Stream};
 use ascmearc_music::scenes::{Make, Timed};
 use ascmearc_music::{Reel, Scenes};
+use ascmearc_sfx::music::CONTROLS;
 use ascmearc_synth::Crew;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
@@ -26,7 +27,7 @@ pub(super) struct Playing<C> {
     /// Where the frames are counted that the patches make in the networks' place, and whether they do.
     pub(super) instead: Option<(Arc<AtomicU64>, bool)>,
     /// What each control was last set to.
-    controls: [Option<f32>; 3],
+    controls: [Option<f32>; CONTROLS],
 }
 
 impl<C: Crew<Timed>> Playing<C> {
@@ -39,7 +40,7 @@ impl<C: Crew<Timed>> Playing<C> {
             lost: 0,
             told: None,
             instead: None,
-            controls: [None; 3],
+            controls: [None; CONTROLS],
         }
     }
 

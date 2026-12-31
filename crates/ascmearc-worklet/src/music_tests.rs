@@ -429,7 +429,7 @@ fn a_performers_place_is_heard_at_once_and_is_the_desktops() {
 /// A troupe's parts are streams of the worker's, one in the worklet; each part's controls are the worker's to do.
 #[test]
 fn a_troupes_parts_are_the_piece_and_one_is_silenced_alone() {
-    use ascmearc_sfx::music::LEVEL;
+    use ascmearc_engine::{LEVEL, of_part};
     let heard = |silent: &[u8]| {
         let (mut worker, mut worklet) = web("fixture", 48000, 2);
         let request =
@@ -438,7 +438,7 @@ fn a_troupes_parts_are_the_piece_and_one_is_silenced_alone() {
         worker.piece(7, MUSIC);
         let level = |&part: &u8| StreamCommand::Set {
             slot: 0,
-            control: ascmearc_engine::of_part(part, LEVEL),
+            control: of_part(part, LEVEL),
             value: 0.0,
         };
         let commands = std::iter::once(play(0, 7, 0.0)).chain(silent.iter().map(level));

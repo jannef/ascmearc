@@ -147,6 +147,16 @@ impl Pieces {
             .collect()
     }
 
+    /// Whether the piece `id` is there for a troupe's programme alone: no level plays it by itself, and so `music_kib`
+    /// doesn't count it a second time.
+    pub fn scene_of_a_troupe(&self, id: &str) -> bool {
+        let mut cued = (self.cues.iter().map(|cue| &cue.piece))
+            .chain(self.performers.iter().map(|p| &p.piece));
+        let mut troupes = self.performers.iter().filter(|p| !p.voices.is_empty());
+        troupes.any(|p| p.piece.split('+').any(|scene| scene == id))
+            && cued.all(|piece| piece != id)
+    }
+
     /// Whose each voice of `piece` is, a troupe's part to every channel of every scene
     /// ([`ascmearc_music::Reel::part`]); no scene where nobody shares it.
     pub fn shares(&self, piece: &MusicPiece) -> Vec<Vec<u8>> {

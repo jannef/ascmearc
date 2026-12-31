@@ -193,7 +193,6 @@ struct Settings {
     mono: Option<bool>,
     pan: Option<f64>,
     muffle: Option<f64>,
-    level: Option<f64>,
 }
 
 /// A programme sounding: see the module's documentation.
@@ -304,12 +303,6 @@ impl<C: Crew<Timed>> Scenes<C> {
         self.all().for_each(|stream| stream.set_muffle(corner));
     }
 
-    /// See [`MusicStream::set_level`].
-    pub fn set_level(&mut self, level: f64) {
-        self.settings.level = Some(level);
-        self.all().for_each(|stream| stream.set_level(level));
-    }
-
     /// How many scenes are timed, and whether the next one is ready.
     #[cfg(test)]
     pub(crate) fn held(&self) -> (usize, bool) {
@@ -374,16 +367,10 @@ impl<C: Crew<Timed>> Scenes<C> {
             // What is not there yet is late, and nothing else waits for it.
             next.ready(0, true);
         }
-        let Settings {
-            mono,
-            pan,
-            muffle,
-            level,
-        } = self.settings;
+        let Settings { mono, pan, muffle } = self.settings;
         mono.into_iter().for_each(|mono| next.set_mono(mono));
         pan.into_iter().for_each(|pan| next.set_pan(pan));
         (muffle.into_iter()).for_each(|corner| next.set_muffle(corner));
-        (level.into_iter()).for_each(|level| next.set_level(level));
         self.before.push(core::mem::replace(&mut self.now, next));
         self.scene = after;
         Ok(())

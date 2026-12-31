@@ -11,13 +11,14 @@
 //! and it is no news (no message, no rest stopped). A performer who is gone (killed, or on
 //! another level), who has left his routine (fighting, fleeing, looking for a noise), who cannot
 //! act (asleep, flat-footed, held where he stands: [`crate::status::Effects::helpless`]),
-//! or who no longer stands beside the instrument it needs plays nothing.
+//! who no longer stands beside the instrument it needs, or who should sing and is silenced
+//! ([`crate::status::Effects::blocking`]) plays nothing.
 //!
 //! The piece's place in time is not here: the performance runs on its own clock, the client's
 //! (`crates/ascmearc/src/audio/music.rs`).
 
 use super::{Seeing, Sight, Viewing};
-use crate::content::{CreatureId, Performs};
+use crate::content::{ActionKind, CreatureId, Performs};
 use crate::geom::{Dir, Pos};
 use crate::noise::{self, Volume};
 use crate::world::Actor;
@@ -44,7 +45,8 @@ fn source(v: &Viewing, actor: &Actor, performs: &Performs) -> Option<Pos> {
         return None;
     }
     let Some(terrain) = performs.instrument else {
-        return Some(actor.pos);
+        let silenced = actor.effects.blocking(v.content, ActionKind::Song);
+        return silenced.is_none().then_some(actor.pos);
     };
     std::iter::once(actor.pos)
         .chain(Dir::ALL.into_iter().map(|d| actor.pos.step(d)))

@@ -35,7 +35,7 @@
 //!   a performance heard silences the level's for as long, and the death screen stops them all as
 //!   its own begins.
 //!   **A troupe's** (several performers of one piece) is one stream of a part each ([`Together`](crate::frontend::Together)), so that each is
-//!   heard from where they stand, by the part's own controls ([`of_part`]) under the slot's full gain; the part of one
+//!   heard from where they stand, by the part's own controls ([`of_part`]) under the slot's full gain, its level gliding as the gain does; the part of one
 //!   the player doesn't hear is silent. Heard anew, a troupe begins with a scene of its programme drawn by chance, and
 //!   goes on from there; out of hearing for less than `[music.levels].remember`, it is met where it has got to.
 //!
@@ -48,13 +48,13 @@ use super::bosses::Bosses;
 use super::levels::{AT_ONCE, Border, Levels};
 use super::makers::MUSIC;
 use super::{linear, world};
-use crate::frontend::{BUS_MUSIC, Mark, StreamCommand, of_part};
+use crate::frontend::{BUS_MUSIC, GLIDE, LEVEL, Mark, StreamCommand, of_part};
 use crate::game::GameContent;
 use crate::render::rng::Rng;
 use crate::settings::AudioSettings;
 use ascmearc_music::{Part, Quality};
 use ascmearc_sfx::files::music::{MusicPiece, Pieces, Place, SceneOf};
-use ascmearc_sfx::music::{LEVEL, MONO, MUFFLE, PAN};
+use ascmearc_sfx::music::{MONO, MUFFLE, PAN};
 use ascmearc_simulation::noise::Volume;
 use ascmearc_simulation::perception::Played;
 use std::sync::Arc;
@@ -411,6 +411,8 @@ impl Music {
                 at: Some(at),
             });
             out.push(set(MONO, f32::from(u8::from(next.mono))));
+            let parts = (0..next.spots.len()).filter(|_| wanted.troupe);
+            out.extend(parts.map(|k| set(control(k, GLIDE), placed.glide as f32)));
         }
         for (k, &(level, pan, muffle)) in next.spots.iter().enumerate() {
             let last = going.map(|sent| sent.spots[k]);

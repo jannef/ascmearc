@@ -1,11 +1,12 @@
-//! A stream placed in the world: a stereo signal's **balance**, its **level**, and its **muffle**, all moving
+//! A stream placed in the world: a stereo signal's **balance** and its **muffle**, both moving
 //! smoothly when they are changed. What a sound effect gets from its play's pan and its muffled
 //! rendering (`voice.rs`'s `Voice::muffled`), a stream that plays on gets here, live.
 //!
 //! - **The balance** is a layer's pan law (`voice::pan_gains`): constant power, exactly 1 in
 //!   both ears in the middle; the left channel times the left gain and the right times the
 //!   right, as the player places a note of two lanes. A changed pan moves its gains in a straight
-//!   line per sample, over [`GLIDE`] seconds for a full swing. The level is one more gain on both ears, and moves so too.
+//!   line per sample, over [`GLIDE`] seconds for a full swing; one asked for before the first frame is
+//!   there at once.
 //! - **The muffle** is the muffled voice's low-pass: two poles at the corner with no peak, a
 //!   state for each ear. A changed corner moves an eighth of an octave every millisecond (a
 //!   block of `rate / 1000` frames, its coefficients made at the block's start), so a door
@@ -37,15 +38,12 @@ pub struct Placer {
     block: usize,
     /// Frames left in the current block.
     left_in_block: usize,
-    /// The balance's gains, and the level's.
-    sides: [f64; 2],
-    level: f64,
     /// The ears' gains now, and where they are going.
     gains: [f64; 2],
     target: [f64; 2],
     /// How far a gain moves a frame.
     slope: f64,
-    /// Whether it has placed a frame: before the first, a balance and a level are taken at once.
+    /// Whether it has placed a frame: before the first, a balance is taken at once.
     begun: bool,
     /// The corner now, in Hz, if the filter is on; and the corner asked for, if any.
     corner: Option<f64>,
@@ -63,8 +61,6 @@ impl Placer {
             rate,
             block,
             left_in_block: 0,
-            sides: [1.0; 2],
-            level: 1.0,
             gains: [1.0; 2],
             target: [1.0; 2],
             slope: 1.0 / (GLIDE * rate).max(1.0),
@@ -76,7 +72,7 @@ impl Placer {
         }
     }
 
-    /// Back in the middle, at its full level and unmuffled, at once, the filter at rest.
+    /// Back in the middle and unmuffled, at once, the filter at rest.
     pub fn reset(&mut self) {
         *self = Placer::new(self.rate as u32);
     }
@@ -91,29 +87,13 @@ impl Placer {
         };
         let (l, r) = pan_gains(pan);
         // A side is exact silence in the other ear (`cos` of a quarter turn is not quite 0).
-        self.sides = if pan <= -1.0 {
+        self.target = if pan <= -1.0 {
             [l, 0.0]
         } else if pan >= 1.0 {
             [0.0, r]
         } else {
             [l, r]
         };
-        self.aim();
-    }
-
-    /// The level, a gain from 0 to 1; held to that range, and a number that is not finite is 1.
-    pub fn level(&mut self, level: f64) {
-        self.level = if level.is_finite() {
-            level.clamp(0.0, 1.0)
-        } else {
-            1.0
-        };
-        self.aim();
-    }
-
-    /// The gains that the balance and the level ask for: gone to, or there at once if nothing sounds yet.
-    fn aim(&mut self) {
-        self.target = self.sides.map(|side| side * self.level);
         if !self.begun {
             self.gains = self.target;
         }

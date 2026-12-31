@@ -34,7 +34,7 @@ V:Vc1 name="Cellos"
 V:CB1 name="Basses"
 [V:Froh]
 z16 | % bar 1
-!f!A,4 (G,2 A,2) (F,2 A, G,) F,4 | % bar 2
+!mf!A,4 (G,2 A,2) (F,2 A, G,) F,4 | % bar 2
 w: Gōd- ne _ ǣ- _ _ fen, |
 w: ˈɡod- nɛ _ ˈʔæ- _ _ vɛn |
 [M:3/4]!breath!E,2 F,2 (G,2 A,2) G,4 | % bar 3
@@ -84,7 +84,7 @@ w: eal- _ le _ gǣþ. |
 w: ˈʔæə̯l- _ lɛ _ ˈɡæθ |
 [V:Loge]
 z16 | % bar 1
-!f!A,4 (G,2 A,2) (F,2 A, G,) F,4 | % bar 2
+!mf!A,4 (G,2 A,2) (F,2 A, G,) F,4 | % bar 2
 w: Gōd- ne _ ǣ- _ _ fen, |
 w: ˈɡod- nɛ _ ˈʔæ- _ _ vɛn |
 [M:3/4]!breath!E,2 F,2 (G,2 A,2) G,4 | % bar 3
@@ -134,7 +134,7 @@ w: eal- _ le _ gǣþ. |
 w: ˈʔæə̯l- _ lɛ _ ˈɡæθ |
 [V:Fasolt]
 z16 | % bar 1
-!f!A,4 (G,2 A,2) (F,2 A, G,) F,4 | % bar 2
+!mf!A,4 (G,2 A,2) (F,2 A, G,) F,4 | % bar 2
 w: Gōd- ne _ ǣ- _ _ fen, |
 w: ˈɡod- nɛ _ ˈʔæ- _ _ vɛn |
 [M:3/4]!breath!E,2 F,2 (G,2 A,2) G,4 | % bar 3
@@ -184,7 +184,7 @@ w: eal- _ le _ gǣþ. |
 w: ˈʔæə̯l- _ lɛ _ ˈɡæθ |
 [V:Wotan]
 z16 | % bar 1
-!f!A,4 (G,2 A,2) (F,2 A, G,) F,4 | % bar 2
+!mf!A,4 (G,2 A,2) (F,2 A, G,) F,4 | % bar 2
 w: Gōd- ne _ ǣ- _ _ fen, |
 w: ˈɡod- nɛ _ ˈʔæ- _ _ vɛn |
 [M:3/4]!breath!E,2 F,2 (G,2 A,2) G,4 | % bar 3
@@ -233,7 +233,7 @@ w: ˈʔɔ- vɛr ˈʔus _ _ |
 w: eal- _ le _ gǣþ. |
 w: ˈʔæə̯l- _ lɛ _ ˈɡæθ |
 [V:Fag1]
-!mp!F,2A,2 C2A,2 G,2B,2 A,4 | % bar 1
+!f!F,2A,2 C2A,2 G,2B,2 A,4 | % bar 1
 A,4 (G,2 A,2) (F,2 A, G,) F,4 | % bar 2
 [M:3/4]E,2 F,2 (G,2 A,2) G,4 | % bar 3
 F,2 A, A, C4 B,3 C | % bar 4
@@ -251,7 +251,7 @@ F,2 A,2 C4 (B,3 C) | % bar 8
 F,2 A,2 (C4 B,3 C) | % bar 16
 (A, G,) (A, B,) G,4 z4 |] % bar 17
 [V:Hrp]
-!mf!F,2[FA]2 C2F2 C,2[EG]2 C2F2 | % bar 1
+!ff!F,2[FA]2 C2F2 C,2[EG]2 C2F2 | % bar 1
 F,2[FA]2 C2F2 F,2[FA]2 C2F2 | % bar 2
 [M:3/4]C,2[EG]2 C2E2 C,2[EG]2 | % bar 3
 F,2[FA]2 C2F2 B,,2[FB]2 | % bar 4
@@ -269,7 +269,7 @@ F,2[FA]2 C2E2 C,2[EG]2 | % bar 13
 F,2[FA]2 C2F2 C,2[EG]2 | % bar 16
 F,2[FA]2 C2E2 C,2[EG]2 |] % bar 17
 [V:Vc1]
-!p!!tenuto!C,16 | % bar 1
+!mf!!tenuto!C,16 | % bar 1
 !tenuto!C,16 | % bar 2
 [M:3/4]!tenuto!C,12 | % bar 3
 !tenuto!C,12 | % bar 4
@@ -287,7 +287,7 @@ F,2[FA]2 C2E2 C,2[EG]2 |] % bar 17
 !tenuto!C,12 | % bar 16
 !tenuto!C,12 |] % bar 17
 [V:CB1]
-!mp!!tenuto!F,,8 !tenuto!C,,4 !tenuto!F,,4 | % bar 1
+!f!!tenuto!F,,8 !tenuto!C,,4 !tenuto!F,,4 | % bar 1
 !tenuto!F,,16 | % bar 2
 [M:3/4]!tenuto!C,,12 | % bar 3
 !tenuto!F,,8 !tenuto!B,,,4 | % bar 4

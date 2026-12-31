@@ -375,36 +375,36 @@ siegfried_horn_call high 48000 1440000 b93c6f0c5a3465c1 -24.00LUFS 0.18566403
 siegfried_horn_call max 48000 1440000 b93c6f0c5a3465c1 -24.00LUFS 0.18566403
 
 # star_boys_farewell
-star_boys_farewell low 44100 1084251 eb3c932a4fbf647d -23.37LUFS 0.25351566
-star_boys_farewell low 48000 1180137 923ab67633f7d3e0 -23.36LUFS 0.24930151
-star_boys_farewell low 96000 2360275 d54a9830bbb48328 -23.36LUFS 0.25448602
-star_boys_farewell medium 48000 1440000 0ddcca8a9e2bc0ba -23.22LUFS 0.26980585
-star_boys_farewell high 48000 1440000 8d05a1532c81f5d0 -23.21LUFS 0.26747
-star_boys_farewell max 48000 1440000 d2236f1d48abca67 -23.23LUFS 0.26137218
+star_boys_farewell low 44100 1084251 5b1920ae37201fee -23.16LUFS 0.2511978
+star_boys_farewell low 48000 1180137 f8c49b7c813263ab -23.15LUFS 0.25253382
+star_boys_farewell low 96000 2360275 05078ce79f48ea16 -23.15LUFS 0.25206473
+star_boys_farewell medium 48000 1440000 822aa861f458f77f -23.02LUFS 0.26793092
+star_boys_farewell high 48000 1440000 9c9a484113fe5a2f -23.01LUFS 0.2656414
+star_boys_farewell max 48000 1440000 4bfb677aadae6d5a -23.03LUFS 0.25948414
 
 # star_boys_greeting
-star_boys_greeting low 44100 1631700 c79cd28ed67360a7 -22.78LUFS 0.25848114
-star_boys_greeting low 48000 1776000 d1e74e092ae7c13b -22.78LUFS 0.2637888
-star_boys_greeting low 96000 3552000 5fe25583adca6a4f -22.77LUFS 0.26502034
-star_boys_greeting medium 48000 1440000 c5788c85f22abd2d -22.60LUFS 0.26884195
-star_boys_greeting high 48000 1440000 e3ad168c6458357f -22.59LUFS 0.27007693
-star_boys_greeting max 48000 1440000 72c40aae95dd362e -22.59LUFS 0.27451625
+star_boys_greeting low 44100 1631700 8bbc05eda7a9504c -22.57LUFS 0.27824914
+star_boys_greeting low 48000 1776000 e3a4032987877658 -22.56LUFS 0.28040507
+star_boys_greeting low 96000 3552000 0fd9da184989d93d -22.56LUFS 0.2842169
+star_boys_greeting medium 48000 1440000 fe3a260aafa85ec2 -22.39LUFS 0.2853652
+star_boys_greeting high 48000 1440000 bfc61fdb443d1ecd -22.38LUFS 0.28558087
+star_boys_greeting max 48000 1440000 9e4cdc641b8df873 -22.38LUFS 0.28984043
 
 # star_boys_herod
-star_boys_herod low 44100 1300950 037c13b64f84048f -25.26LUFS 0.2271656
-star_boys_herod low 48000 1416000 af76cb38f3f6472f -25.24LUFS 0.23685598
-star_boys_herod low 96000 2832000 49daff183bd35606 -25.22LUFS 0.23672433
-star_boys_herod medium 48000 1440000 66b5e4b1820c0a84 -24.85LUFS 0.23458812
-star_boys_herod high 48000 1440000 6d608a9c12ea0250 -24.84LUFS 0.23730788
-star_boys_herod max 48000 1440000 58ce8b103189421e -24.88LUFS 0.24114248
+star_boys_herod low 44100 1300950 2979cce01b8018dc -25.11LUFS 0.24730898
+star_boys_herod low 48000 1416000 06f89c3a1d9f0658 -25.08LUFS 0.2409907
+star_boys_herod low 96000 2832000 897448b6ba422b69 -25.06LUFS 0.24237669
+star_boys_herod medium 48000 1440000 6bc81067bde4526d -24.70LUFS 0.24628358
+star_boys_herod high 48000 1440000 10167fa394dd8360 -24.70LUFS 0.24695942
+star_boys_herod max 48000 1440000 a2dfe4d76e9f7119 -24.74LUFS 0.24824955
 
 # star_boys_star
-star_boys_star low 44100 1860862 cfae4929557f6239 -22.90LUFS 0.24808049
-star_boys_star low 48000 2025428 12f41bb8fc693e38 -22.90LUFS 0.25176042
-star_boys_star low 96000 4050857 74d3660becd420b6 -22.90LUFS 0.24498771
-star_boys_star medium 48000 1440000 cbdaef2e67fa095d -22.77LUFS 0.24928182
-star_boys_star high 48000 1440000 1513bf490bc7da6f -22.78LUFS 0.24948601
-star_boys_star max 48000 1440000 7f7f317c5649032d -22.76LUFS 0.25200725
+star_boys_star low 44100 1860862 0265468e6865bce0 -22.70LUFS 0.2530831
+star_boys_star low 48000 2025428 cecc8dfd2a685cff -22.70LUFS 0.25327706
+star_boys_star low 96000 4050857 f5ba831ecdbbf042 -22.69LUFS 0.2615649
+star_boys_star medium 48000 1440000 396da4ca2d339327 -22.57LUFS 0.25935197
+star_boys_star high 48000 1440000 10d58fe4c83bc693 -22.59LUFS 0.25954163
+star_boys_star max 48000 1440000 9c7ce54dbb7217f2 -22.57LUFS 0.2619155
 
 # tavern_set
 tavern_set low 44100 15018515 be9f92f9cddbcbc2 -23.90LUFS 0.1722679

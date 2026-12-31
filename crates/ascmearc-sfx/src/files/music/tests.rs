@@ -248,6 +248,33 @@ fn a_programme_is_one_piece_more_of_its_pieces_scenes() {
     assert_eq!(scenes, [(7, 3), (6, 3)]);
 }
 
+/// What only a troupe's programme plays counts once against `music_kib`.
+#[test]
+fn a_troupes_scenes_are_not_counted_again_as_pieces() {
+    let mut files = programme("leave = \"end\"\nenter = \"1\"\ntied = [\"B\"]");
+    let whole = loaded(&files)
+        .expect("loads")
+        .get("t+u")
+        .expect("the programme")
+        .timed_size;
+    let limits = LIMITS.replace(
+        "music_kib = 32768",
+        &format!("music_kib = {}", whole.div_ceil(1024)),
+    );
+    insert(&mut files, "music/limits.toml", &limits);
+    assert!(refusal(&files).1.contains("`music_kib`"), "a place's");
+    let troupe =
+        "[[cue]]\nperformers = { king = [\"A\", \"A'\"], knight = [\"B\"] }\npiece = \"t+u\"\n";
+    insert(&mut files, "music/cues.toml", troupe);
+    loaded(&files).expect("a troupe's");
+    let alone = format!("{troupe}[[cue]]\nplace = \"title\"\npiece = \"t\"\n");
+    insert(&mut files, "music/cues.toml", &alone);
+    assert!(
+        refusal(&files).1.contains("`music_kib`"),
+        "one that is played alone too"
+    );
+}
+
 #[test]
 fn a_seam_names_what_is_in_its_pieces() {
     let end = "leave = \"end\"\nenter = \"1\"\n";
@@ -453,6 +480,11 @@ fn a_troupes_cue_gives_each_voice_to_one_performer() {
             "[\"B\"]",
             "[]",
             "each of the `performers` of `t` has a voice",
+        ),
+        (
+            " king = [\"A\"], knight = [\"B\"] ",
+            "",
+            "the `performers` of `t` are nobody",
         ),
         (
             "piece",

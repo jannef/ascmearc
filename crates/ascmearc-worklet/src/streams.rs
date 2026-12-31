@@ -307,14 +307,17 @@ impl Streams {
         // Words no mark has are the start.
         let at = at.and_then(|mark| ascmearc_sfx::music::scene_mark(mark.0));
         let make = |timed, mark| MusicStream::with_crew(timed, mark, InTurn(1));
-        let begin = |at| {
+        let begin = |at: Option<(usize, _)>| {
+            // The scene it begins with is timed once for all the parts.
+            let mut reel = reel.clone();
+            reel.take(at.map_or(0, |(scene, _)| scene))?;
             let part = |part| Scenes::new(reel.part(shares, part), at, Box::new(make)).map(Tune);
             (0..(*parts).max(1)).map(part).collect::<Result<_, _>>()
         };
         let stream = at.and_then(|mark| begin(Some(mark)).ok());
         let stream = stream.map_or_else(|| begin(None), Ok);
         let stream = stream.map_err(|e| format!("piece {piece}: {e}"))?;
-        let stream = Together::new(stream);
+        let stream = Together::new(stream, self.rate);
         let mut stream = stream.ok_or_else(|| format!("piece {piece} has no part"))?;
         for command in self.slots[slot].waiting.iter().skip(1) {
             if let Some((control, value)) = rendered(command) {

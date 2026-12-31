@@ -215,15 +215,16 @@ fn the_organ_stops_while_the_organist_cannot_act() {
         world.perceive(&mut Vec::new());
         assert_eq!(played(&world).len(), 1, "free of {name}");
     }
-    // A status that leaves him able to act (Frightened only shakes his hands) keeps him playing.
-    let frightened = content.status_id("frightened").expect("a status");
-    let actor = world.state.actors.get_mut(&id).expect("organist");
-    actor
-        .edit(&content)
-        .effects
-        .add(frightened, content.status(frightened), 1, None);
-    world.perceive(&mut Vec::new());
-    assert_eq!(played(&world).len(), 1);
+    // A status that leaves him able to act (Frightened only shakes his hands, and Silenced leaves him them)
+    // keeps him playing.
+    for name in ["frightened", "silenced"] {
+        let status = content.status_id(name).expect("a status");
+        let actor = world.state.actors.get_mut(&id).expect("organist");
+        let def = content.status(status);
+        actor.edit(&content).effects.add(status, def, 1, None);
+        world.perceive(&mut Vec::new());
+        assert_eq!(played(&world).len(), 1, "{name}");
+    }
 }
 
 #[test]

@@ -34,7 +34,7 @@ V:Vc1 name="Cellos"
 V:CB1 name="Basses"
 V:Pk name="Timpani"
 [V:Froh]
-!f!z14 C,2 | % bar 1
+!mf!z14 C,2 | % bar 1
 w: Se |
 w: sɛ |
 C,4 (A,2 G,2) (F,2 E,2) (D,2 C,2) | % bar 2
@@ -83,7 +83,7 @@ w: ˈmʏ- _ rɑn ʔɑnd |
 w: myr- _ ran. |
 w: ˈmʏ- _ rɑn |
 [V:Loge]
-!f!z14 C,2 | % bar 1
+!mf!z14 C,2 | % bar 1
 w: Se |
 w: sɛ |
 C,4 (A,2 G,2) (F,2 E,2) (D,2 C,2) | % bar 2
@@ -132,7 +132,7 @@ w: ˈmʏ- _ rɑn ʔɑnd |
 w: myr- _ ran. |
 w: ˈmʏ- _ rɑn |
 [V:Fasolt]
-!f!z14 C,2 | % bar 1
+!mf!z14 C,2 | % bar 1
 w: Se |
 w: sɛ |
 C,4 (A,2 G,2) (F,2 E,2) (D,2 C,2) | % bar 2
@@ -181,7 +181,7 @@ w: ˈmʏ- _ rɑn ʔɑnd |
 w: myr- _ ran. |
 w: ˈmʏ- _ rɑn |
 [V:Wotan]
-z14 !f!C,2 | % bar 1
+z14 !mf!C,2 | % bar 1
 w: Se |
 w: sɛ |
 C,4 (A,2 G,2) (F,2 E,2) (D,2 C,2) | % bar 2
@@ -230,7 +230,7 @@ w: ˈmʏ- _ rɑn ʔɑnd |
 w: myr- _ ran. |
 w: ˈmʏ- _ rɑn |
 [V:Hr1]
-!mp!!tenuto!C4 F8 z4 | % bar 1
+!f!!tenuto!C4 F8 z4 | % bar 1
 C,4 (A,2 G,2) (F,2 E,2) (D,2 C,2) | % bar 2
 (F,4 G,2 B,2) A,4 A,2 G,2 | % bar 3
 (F,4 G,2 B,2) A,2 A,2 A,2 B,2 | % bar 4
@@ -247,7 +247,7 @@ C4 C4 C2 A,2 (F,2 G,2) | % bar 14
 (A,4 G,4) F,4 G,4 | % bar 15
 (A,4 G,4) F,4 z4 |] % bar 16
 [V:Hrp]
-!mf!cfaf Bfbf cfaf cfaf | % bar 1
+!ff!cfaf Bfbf cfaf cfaf | % bar 1
 F,2[FA]2 C2F2 F,2[FA]2 C2F2 | % bar 2
 B,,2[FB]2 B,2F2 F,2[FA]2 C2F2 | % bar 3
 B,,2[FB]2 B,2F2 F,2[FA]2 C2F2 | % bar 4
@@ -264,7 +264,7 @@ F,2[FA]2 C2F2 F,2[FA]2 B,2F2 | % bar 14
 F,2[FA]2 C2E2 F,2[FA]2 C2E2 | % bar 15
 F,2[FA]2 C2E2 F,2[FA]2 C2F2 |] % bar 16
 [V:Vc1]
-!p!!tenuto!C,16 | % bar 1
+!mf!!tenuto!C,16 | % bar 1
 !tenuto!C,16 | % bar 2
 !tenuto!C,16 | % bar 3
 !tenuto!C,16 | % bar 4
@@ -281,7 +281,7 @@ F,2[FA]2 C2E2 F,2[FA]2 C2F2 |] % bar 16
 !tenuto!C,16 | % bar 15
 !tenuto!C,16 |] % bar 16
 [V:CB1]
-!mp!!tenuto!F,,4 !tenuto!B,,,4 !tenuto!F,,8 | % bar 1
+!f!!tenuto!F,,4 !tenuto!B,,,4 !tenuto!F,,8 | % bar 1
 !tenuto!F,,16 | % bar 2
 !tenuto!B,,,8 !tenuto!F,,8 | % bar 3
 !tenuto!B,,,8 !tenuto!F,,8 | % bar 4
@@ -313,4 +313,4 @@ z16 | % bar 12
 z16 | % bar 13
 z16 | % bar 14
 z16 | % bar 15
-!mp!z4 z4 F,,4 z4 |] % bar 16
+!f!z4 z4 F,,4 z4 |] % bar 16

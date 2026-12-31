@@ -165,31 +165,14 @@ fn with_a_halls_rears_only_the_front_is_placed_and_neutral_touches_nothing() {
 }
 
 #[test]
-fn the_level_is_a_gain_on_both_ears_beside_the_balance_and_glides() {
+fn a_balance_asked_for_before_the_first_frame_is_there_at_once() {
     let mut placer = Placer::new(RATE);
-    placer.level(0.5);
-    // There at once before the first frame, and gone to after it.
-    let mut first = [1.0; 2];
-    placer.process(&mut first);
-    assert_eq!(first, [0.5; 2]);
-    placer.level(0.0);
+    placer.pan(1.0);
+    let mut frame = [1.0; 2];
+    placer.process(&mut frame);
+    assert!(frame[0] == 0.0 && frame[1] > 1.0, "{frame:?}");
+    placer.pan(-1.0);
     let mut next = [1.0; 2];
     placer.process(&mut next);
-    assert!(next[0] > 0.49 && next[0] < 0.5, "{next:?}");
-    placer.level(0.5);
-    let plain = power(&sine(440.0, RATE as usize / 2, 4800))[0];
-    let [l, r] = power(&settled(&mut placer, 440.0, 4800));
-    assert!(
-        (l / plain - 0.25).abs() < 1e-3 && l == r,
-        "{l} {r} against {plain}"
-    );
-    placer.pan(1.0);
-    let [l, r] = power(&settled(&mut placer, 440.0, 4800));
-    assert!(l < 1e-12 && (r / plain - 0.5).abs() < 1e-3, "{l} {r}");
-    placer.level(0.0);
-    assert_eq!(power(&settled(&mut placer, 440.0, 4800)), [0.0; 2]);
-    placer.pan(0.0);
-    placer.level(f64::NAN);
-    settled(&mut placer, 440.0, 4800);
-    assert!(placer.neutral());
+    assert!(next[1] > 0.9 * frame[1], "it glides: {next:?}");
 }

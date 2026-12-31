@@ -2,11 +2,10 @@
 //! nothing performed anew, and that the patches take over where the machine does not keep up.
 
 use super::*;
-use crate::frontend::{Step, Stream, StreamMaker, of_part};
+use crate::frontend::{LEVEL, Step, Stream, StreamMaker, of_part};
 use crate::test_support::GAME;
 use ascmearc_music::Quality;
 use ascmearc_sfx::files::music::{MusicPiece, Pieces};
-use ascmearc_sfx::music::LEVEL;
 use std::iter;
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::time::Duration;
@@ -284,4 +283,27 @@ fn a_troupes_parts_sound_together_and_a_silent_one_is_left_out() {
         .iter()
         .fold(0.0_f32, |m, x| m.max(x.abs()));
     assert!(left == 0.0, "{left}");
+}
+
+#[test]
+fn a_silent_one_is_silent_when_the_patches_take_over() {
+    static HELD: AtomicBool = AtomicBool::new(true);
+    let mut slow = maker(3, || Held::wait(&HELD));
+    let held = Held(&HELD);
+    let request = music::request(&piece(), Quality::Auto, &[vec![0, 1]]);
+    let mut stream = begun(&mut slow, &request);
+    for part in 0..2 {
+        stream.set(of_part(part, LEVEL), 0.0);
+    }
+    stream.ready(2400, true);
+    for tenth in 0..200 {
+        let loudest = tenths(&mut *stream, 1)
+            .into_iter()
+            .fold(0.0, |m: f32, x| m.max(x.abs()));
+        assert_eq!(loudest, 0.0, "after {tenth} tenths of a second");
+    }
+    // Nobody makes a breath, so what sounds now is the patches.
+    stream.set(of_part(1, LEVEL), 1.0);
+    assert!(tenths(&mut *stream, 40).iter().any(|x| x.abs() > 0.01));
+    drop(held);
 }

@@ -8,9 +8,9 @@
 use super::music::{Music, Placed, Spot};
 use super::*;
 use crate::client::watch::Tracked;
-use crate::frontend::{StreamCommand, of_part};
+use crate::frontend::{GLIDE, LEVEL, StreamCommand, of_part};
 use crate::test_support::GAME;
-use ascmearc_sfx::music::{LEVEL, MONO, MUFFLE, PAN};
+use ascmearc_sfx::music::{MONO, MUFFLE, PAN};
 use ascmearc_simulation::noise::Volume;
 use ascmearc_simulation::{Action, Dir};
 
@@ -478,6 +478,8 @@ fn each_of_a_troupe_is_heard_from_their_place_and_one_who_is_gone_is_silent() {
     assert_eq!(told(&streams, of_part(1, LEVEL)), away(4.0));
     assert!(told(&streams, of_part(1, PAN)) > told(&streams, of_part(0, PAN)));
     assert_eq!(told(&streams, MONO), Some(1.0), "each is one place");
+    let glide = mix.music.placed.glide as f32;
+    assert_eq!(told(&streams, of_part(3, GLIDE)), Some(glide));
     // The first is killed: his part alone falls silent, and nothing begins anew.
     let mut left = placed;
     left.spots[0] = None;
