@@ -73,7 +73,7 @@ done = "Mother Sallow, done for. Fennhām'll sleep easier, an' so will every ric
 id = "wystan"
 target = "wystan"
 reveals = { location = "wulfeshol", when = "given" }
-where = "His den, Wulfeshol, lies in Deorcholt, deep in Lindwudu."
+where = "His den, Wulfeshol, lies deep in Deorcholt, south of the fen."
 offer = "Black Wystan. Worked the Fennhām road six year, all 'stand an' deliver' an' lovely manners, till 'e done a carter for 'is boots. Reeve's lads won't go into the Deorcholt after 'im. Will you?"
 done = "Black Wystan! All them lovely manners, an' 'e still 'ad to be put down. The road's safe, the Gilde pays, an' you're Iron now."
 

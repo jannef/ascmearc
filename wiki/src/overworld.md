@@ -91,7 +91,7 @@ Every cell you would have seen walking that way from the town [by day](time.md#d
 map as you would remember it. That is every cell within 9 cells of the way and in
 [line of sight](sight.md#line-of-sight) from it, so hills and mountains still hide what lies behind
 them. Asking again adds nothing. Each way is a line through its waypoints, starting at the town's
-cell, (18, 28):
+cell, (22, 10):
 
 {{#include generated/rumoured-ways.md}}
 

@@ -27,8 +27,9 @@
 #   hidden until she sends the player to him. On the downs stands Mistress Ælfswīð's, Wedertorr (W),
 #   hidden until Ordgar's quarrel names it.
 # - Micelfenn, on both banks, with firm ground along the western wall.
-# - Deorcholt, the dark wood, in the west and Ascdūn, the ash hills, in the east under Fyrbeorg (^),
-#   the volcano; a ford between them. The dukes' old road begins again on the west bank and runs on
+# - Deorcholt, the dark wood, against the western wall; Lindwudu, the lime wood, in groves along the
+#   road between it and Rīn; and Ascdūn, the ash hills, in the east under Fyrbeorg (^), the volcano,
+#   across a ford. The dukes' old road begins again on the west bank and runs on
 #   to the causeway. Dēopgang (D, "the deep way") is open to anyone who walks there: neat steps cut
 #   into the foot of Grægweall beyond the wood, the deep gnomes' way down to their town, Gimmwīc
 #   (levels/gimmwic.toml), at the bottom of its eleven floors. Where the plain of Ēastmearc runs
@@ -131,22 +132,22 @@ MMMMFFFFFFFF"sssssssssssss↑↑sssssss"shhhhhhh"hhMMMMMMMMMMMMM
 MMMMFFFFFFFFFfssssssssssss↑↑ssssssshhhhhhhhhhhMMMMMMMMMMMMMM
 MMMMFFFFFFFFFfssssss""""ss↑↑ssssssshhhhhhhhhhhMMMMMMMMMMMMMM
 MMMMFFFFFFFFFfss""s.."=fff↑↑ssssshhhhhhhhhhh"hhMM^^MMMMMMMMM
-MMMMFFFFFFFFFfs.ss....="ff↑↑ssssf""hfhhhhhhh"hhMM^^MMMMMMMMM
-MMMMFFFFFFfffff.......="ss↑↑.shh""ffhhhhhhhh"hhMMMMMMMMMMMMM
-MMMMfFFFFFFFffff.....=."""↑↑.shhhfffhhhhhhhhh"hMMMMMMMMMMMMM
-MMMMfFFFFF5Ffffff...=.."""↑↑.hhh"fffhhhhhhhhh"hhMMMMMMMMMMMM
-MMMMfffFFFFFffFFff..=.."""↑↑.h"""fffhhhhh30hh"hhMMMMMMMMMMMM
-MMMMfffFFFffFFFFff..=.."""↑↑.."""fff..hhhhhhhhhhMMMMMMMMMMMM
+MMMMFFFFFFFFFfsfssff..="ff↑↑ssssf""hfhhhhhhh"hhMM^^MMMMMMMMM
+MMMMFFFFFFffffffffff..="ss↑↑.shh""ffhhhhhhhh"hhMMMMMMMMMMMMM
+MMMMfFFFFFFFfffffff..=."ff↑↑.shhhfffhhhhhhhhh"hMMMMMMMMMMMMM
+MMMMfFFFFF5Ffffff...=..fff↑↑.hhh"fffhhhhhhhhh"hhMMMMMMMMMMMM
+MMMMfffFFFFFffFFfff.=..fff↑↑.h"""fffhhhhh30hh"hhMMMMMMMMMMMM
+MMMMfffFFFffFFFFfff.=.."""↑↑.."""fff..hhhhhhhhhhMMMMMMMMMMMM
 MMMMffFFFFFFFFFFff..=======%%==""fh....hhh""hhhhhMMMMMMMMMMM
-MMMMMfFFFFFFFFFFff..=...."""↖↖.hffh......""""hhhhMMMMMMMMMMM
-MMMMMfFFFFFFFFFFff..=....."".↖↖hh"hh...."""""hhhhMMMMMMMMMMM
-MMMMMMFFFFFFFFFfff..=....."".↑↑........"""""hhhhhhMMMMMMMMMM
-MMMMMMMFFFFFFFFFff..=......"..↖↖...."""""""wwhhhhhhMMMMMMMMM
-MMMMMMMFFFFFFFFF.f..=.........↑↑.."""""""wwwwwwhhhhhMMMMMMMM
-MMMMMMFFFFFFffFfff..=..........↖↖."""...wwwwwwwwhhhhhMMMMMMM
-MMMMMMDFFFFFfff.f...=...........↖↖""".S.wwwwwwwwhhhhhMMMMMMM
-MMMMMMMfFFFFFFf.....=..."."""....↖↖""..wwwwwwwwwhhhhMMMMMMMM
-MMMMMMMMffFFFf.""ff.=..""s"ww.""s↑↑""""wwwwwwwwwwhhhMMMMMMMM
+MMMMMfFFFFFFFFFFfff.=...."""↖↖.hffh......""""hhhhMMMMMMMMMMM
+MMMMMfFFFFFFFFFFfff.=.....""f↖↖hh"hh...."""""hhhhMMMMMMMMMMM
+MMMMMMFFFFFFFFFffff.=...fff"f↑↑........"""""hhhhhhMMMMMMMMMM
+MMMMMMMFFFFFFFFFfff.=..fffffff↖↖...."""""""wwhhhhhhMMMMMMMMM
+MMMMMMMFFFFFFFFF.f..=....ff..f↑↑.."""""""wwwwwwhhhhhMMMMMMMM
+MMMMMMFFFFFFffFfff..=..fff.ffff↖↖."""...wwwwwwwwhhhhhMMMMMMM
+MMMMMMDFFFFFfffffff.=..fffffffff↖↖""".S.wwwwwwwwhhhhhMMMMMMM
+MMMMMMMfFFFFFFfffff.=..fffff"ff..↖↖""..wwwwwwwwwhhhhMMMMMMMM
+MMMMMMMMffFFFf."fff.=..""sfww.""s↑↑""""wwwwwwwwwwhhhMMMMMMMM
 MMMMMMMMffFFFff"..f.="ssswwwws""wwwww""wwwwwwwwwhhhhhMMMMMMM
 MMMMMMMMMhhfFFFFf.".="s"fwws""swwwwww"."wwwwwwwwhhhhhMMMMMMM
 MMMMMMMMMMhhfFFFFf..="s"wwws"swwwwwwww"wwwwwwwwwhhhhhhMMMMMM

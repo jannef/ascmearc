@@ -136,7 +136,7 @@ offer = { text = "Äiti Sallow. Myi yrttejä Fennhāmissa kakskyt vuotta, ja vä
 done = { text = "Äiti Sallow, loppu. Fennhām nukkuu paremmin, ja niin nukkuu jokainen rikas setä siellä. Tässä Killan kukkaro, ja sä oot nyt Rautaa.", of = "55d3b4" }
 
 [guild_wanted.variant.wystan]
-where = { text = "Sen luola, Wulfeshol, on Deorcholtissa, syvällä Lindwudussa.", of = "38c531" }
+where = { text = "Sen luola, Wulfeshol, on syvällä Deorcholtissa, suosta etelään.", of = "af9433" }
 offer = { text = "Musta Wystan. Ryösti Fennhāmin tiellä kuus vuotta, aina 'rahat tai henki' ja hienot käytöstavat, kunnes se tappo kuskin saappaiden takia. Voudin pojat ei mee Deorcholtiin sen perään. Meetsä?", of = "7e2915" }
 done = { text = "Musta Wystan! Kaikki ne hienot käytöstavat, ja silti se piti panna maahan. Tie on turvallinen, Kilta maksaa, ja sä oot nyt Rautaa.", of = "b09710" }
 

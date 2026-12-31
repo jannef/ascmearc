@@ -28,7 +28,7 @@ walk, and in sight from the pass by day. From the town, roads lead on:
 - south past Līctūn, over the bridge on Beorhtburna, and along Rīn to the edge of the great fen;
 - west and then south to Holtwīc, at the edge of the holly wood.
 
-The march is 150 cells long and up to about 45 wide. From the pass to the lake is a journey of about
+The march is 150 cells long and up to 48 wide. From the pass to the lake is a journey of about
 a day and a night without rest. The road keeps to Rīn's west bank and stops at the fen. South of the
 fen an old road begins again and runs to the lake. The east bank is wilder.
 

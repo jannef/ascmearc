@@ -9,8 +9,9 @@ use crate::chunk::{CHUNK, Chunk};
 use crate::content::{Content, SURFACE};
 use crate::geom::{Dir, Pos};
 use crate::test_support::walk::{anchor, cell, middle, turns};
-use crate::test_support::{run, scene, stand_at, world};
+use crate::test_support::{alone, run, scene, stand_at, world};
 use crate::world::World;
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 /// The map's named place the Ascmearc's run starts on and its endings are at.
@@ -63,7 +64,7 @@ fn a_step_south_off_a_square_lands_in_the_next_with_no_level_change() {
 }
 
 #[test]
-fn depart_at_the_pass_west_end_offers_beorggeats_endings() {
+fn depart_at_the_pass_s_far_end_offers_beorggeats_endings() {
     let mut w = world("ascmearc");
     let (map, p) = map_place(&w, BEORGGEAT);
     assert_eq!(w.state.current_level, map);
@@ -93,6 +94,57 @@ fn depart_at_the_pass_west_end_offers_beorggeats_endings() {
     // Inside the pass, off its north end, nothing is met.
     stand_at(&mut w, Pos::new(o.x + CHUNK / 2, o.y + CHUNK / 2));
     assert!(w.ending_here().is_empty());
+}
+
+/// Rīn leaves the land by the gorge, and a swimmer can follow it to the map's northern edge. The
+/// land ends there as it does anywhere but at Beorggeat: no step goes on, no ending is met, the
+/// map above gives back the cell they left it from, and the water leads back to the valley.
+#[test]
+fn rin_carries_a_swimmer_to_the_map_s_edge_and_no_further() {
+    let mut w = world("ascmearc");
+    assert_eq!(turns(&mut w, "descend"), [true]);
+    // The gorge from the valley's first meadows down, each square of the river's made as the
+    // anchor comes: where one can stand or swim.
+    let mut open = BTreeSet::new();
+    for square in [(32, 9), (32, 7), (29, 5), (29, 3), (29, 1)] {
+        stand_at(&mut w, middle(Chunk::new(square.0, square.1)));
+        alone(&mut w);
+        run(&mut w, "wait");
+        for (p, t) in w.state.current().terrain.iter() {
+            let t = w.content.terrain(*t);
+            if t.walkable || t.swim {
+                open.insert(p);
+            }
+        }
+    }
+    let meadow = (open.iter())
+        .find(|p| Chunk::of(**p) == Chunk::new(31, 9))
+        .copied()
+        .expect("a meadow by the river");
+    let (mut reached, mut next) = (BTreeSet::from([meadow]), vec![meadow]);
+    while let Some(p) = next.pop() {
+        let on = Dir::ALL.map(|d| p.step(d));
+        next.extend(
+            on.into_iter()
+                .filter(|q| open.contains(q) && reached.insert(*q)),
+        );
+    }
+    let edge: Vec<Pos> = reached.into_iter().filter(|p| p.y == 0).collect();
+    assert!(!edge.is_empty(), "the water leads to the edge");
+    for at in edge {
+        stand_at(&mut w, at);
+        for out in ["move:NW", "move:N", "move:NE"] {
+            assert_eq!(turns(&mut w, out), [false], "{out} at {at:?}");
+            assert_eq!(w.player_pos(), at);
+        }
+        assert!(w.ending_here().is_empty() && !w.run_over(), "at {at:?}");
+    }
+    let at = w.player_pos();
+    assert_eq!(turns(&mut w, "ascend descend"), [true, true]);
+    assert_eq!(
+        (w.state.current_level.as_str(), w.player_pos()),
+        (SURFACE, at)
+    );
 }
 
 /// The built-in content with a scenario of the Ascmearc that starts on the walk at its place
