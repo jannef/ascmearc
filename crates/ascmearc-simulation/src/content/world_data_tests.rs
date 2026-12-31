@@ -1,11 +1,11 @@
 //! The world's data (`content/world_data.rs`): the surface's levels placed in their chunks, and
 //! the load checks (docs/design/continuous-world.md §4).
 
-use super::{Content, ContentFiles, MARGIN, SurfaceChunk, local_area_id};
+use super::{Content, ContentFiles, MARGIN, Placed, SurfaceChunk, local_area_id};
 use crate::chunk::{CHUNK, Chunk};
 use crate::geom::Pos;
 use crate::mapgen::local::CRAG;
-use crate::test_support::builtin;
+use crate::test_support::{CONTENT, builtin};
 
 const WORLD: &str = "campaigns/ascmearc/data/world.toml";
 
@@ -99,18 +99,45 @@ fn a_climbing_castle_or_an_entrance_off_the_land_or_too_wide_for_it_is_refused()
     }
 }
 
-/// The land round a hidden entrance would show the rock of a place nobody has found.
+/// A hidden entrance is hidden on the map alone: its square holds it from the start.
 #[test]
-fn an_entrance_on_a_hidden_location_is_refused() {
+fn a_hidden_location_that_leads_to_an_entrance_holds_it() {
+    let map = CONTENT.overworld_of("ascmearc").expect("a map");
+    let entrances = (map.hidden.iter()).filter_map(|(at, h)| Some((at, h.to.as_deref()?)));
+    let mut held = 0;
+    for (at, to) in entrances.filter(|(_, to)| CONTENT.is_entrance(to)) {
+        let holds = CONTENT.placed_at("ascmearc", Chunk::new(at.x, at.y));
+        assert!(
+            matches!(holds, Some(Placed::Floor(id)) if id == to),
+            "{to}: {holds:?}"
+        );
+        held += 1;
+    }
+    assert!(held > 0, "no hidden entrance");
+}
+
+#[test]
+fn an_entrances_map_that_is_none_is_refused() {
     let files = ContentFiles::builtin();
-    let map = "campaigns/ascmearc/levels/ascmearc.toml";
-    let branch = "campaigns/ascmearc/data/dungeons/banfeld.toml";
-    let [there, at] = [map, branch].map(|f| files.get(f).expect(f));
-    assert!(there.contains("banfeld:1"));
-    let there = there.replace("banfeld:1", "banfeld:0");
-    let own = at.replace("[dungeon.level]", "[dungeon.entrance]\n[dungeon.level]");
-    let err = edited(str::to_owned, &[(map, &there), (branch, &own)]).expect_err("hidden");
-    assert!(err.contains("lies on a hidden location"), "{err}");
+    let path = "campaigns/ascmearc/levels/fennmynster_ruin.toml";
+    let own = files.get(path).expect(path);
+    for (from, to, why) in [
+        (r#"kind = "outdoor""#, "", "is not `outdoor`"),
+        (r#"ground = "flagstones""#, "", "names no `ground`"),
+        (r#", spawn = "player""#, "", "has no player start"),
+        ("offff>", "offfff", "has not one `>`"),
+        (
+            "[legend]",
+            "[legend]\n\">\" = { terrain = \"stairs_down\", to = \"holtwic\" }",
+            "without `to`",
+        ),
+        ("map = ", "arrival = \"Here.\"\nmap = ", "are the branch's"),
+    ] {
+        let text = own.replacen(from, to, 1);
+        assert_ne!(text, own, "{from}");
+        let err = edited(str::to_owned, &[(path, &text)]).expect_err(why);
+        assert!(err.contains(why), "{why}: {err}");
+    }
 }
 
 #[test]

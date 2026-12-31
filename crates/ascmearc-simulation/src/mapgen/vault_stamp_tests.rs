@@ -113,7 +113,7 @@ fn hosts() -> Vec<Host> {
             continue;
         };
         let size = (CONTENT.dungeons().flat_map(|d| d.plans()))
-            .find(|p| kind_name(p.generator.kind()) == *kind)
+            .find(|p| p.map.is_none() && kind_name(p.generator.kind()) == *kind)
             .map(|p| (p.width, p.height))
             .unwrap_or_else(|| panic!("no branch's floor is a {kind} floor"));
         let generator = format!("kind = \"{kind}\", {forced}");

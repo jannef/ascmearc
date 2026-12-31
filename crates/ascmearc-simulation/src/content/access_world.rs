@@ -1,12 +1,13 @@
 //! Content's accessors for the world: terrain, light and sight, levels, dungeon branches,
 //! scenarios, time and sky, and the places that offer something.
 
-use super::Placement;
 use super::{
     Content, DangerRule, DungeonDef, LevelTemplate, LightPreset, MoonDef, Offer, OutcomeTable,
     OutcomeTables, RoomEffectDef, RoomEffectId, RoomEffects, ScenarioDef, SkyDef, Spawning,
     TerrainId, Vault, VisionProfile, danger, parse_branch_level, parse_instance,
 };
+use super::{Placement, centred};
+use crate::chunk::{CHUNK, Chunk};
 use crate::geom::Pos;
 use crate::light::Area;
 use crate::temperature::{self, Temperature};
@@ -232,9 +233,27 @@ impl Content {
         matches!(self.branch_level(id), Some((_, 0)))
     }
 
+    /// The hand-made level that level `id` is, if it is a branch's entrance drawn by hand
+    /// (`[dungeon.entrance] map`).
+    pub(crate) fn drawn(&self, id: &str) -> Option<&LevelTemplate> {
+        let (def, depth) = self.branch_level(id)?;
+        self.level(def.plan(depth)?.map.as_deref()?)
+    }
+
+    /// Whether cell `p` of the land's square of level `id` is one its map paves (its `ground`), if
+    /// it is an entrance drawn by hand.
+    pub(crate) fn is_paved(&self, id: &str, p: Pos) -> bool {
+        self.drawn(id).is_some_and(|map| {
+            let size = (map.terrain.width(), map.terrain.height());
+            let (o, at) = (Chunk::of(p).origin(), centred((CHUNK, CHUNK), size));
+            let own = Pos::new(p.x - o.x - at.x, p.y - o.y - at.y);
+            map.floor.is_some() && map.terrain.get(own).copied() == map.floor
+        })
+    }
+
     /// The cave of level `id` of a run of `campaign` and the temperature it keeps, if it is a
-    /// branch's entrance, in the cells of the square it lies in, or of the floor alone, whichever
-    /// has `size` ([`LevelState::caves`]).
+    /// branch's entrance in the rock, in the cells of the square it lies in, or of the floor alone,
+    /// whichever has `size` ([`LevelState::caves`]).
     ///
     /// [`LevelState::caves`]: crate::world::LevelState::caves
     pub(crate) fn cave_of(
@@ -243,7 +262,8 @@ impl Content {
         size: (i32, i32),
     ) -> Option<(Area, Temperature)> {
         let (def, depth) = self.branch_level(id)?;
-        let place = (self.world_of(campaign)?.place(id)).filter(|_| self.is_entrance(id))?;
+        let place = (self.world_of(campaign)?.place(id))
+            .filter(|_| self.is_entrance(id) && self.drawn(id).is_none())?;
         let cells = match size == (place.cells.w, place.cells.h) {
             true => Placement::alone(size).cells,
             false => place.in_chunk().cells,

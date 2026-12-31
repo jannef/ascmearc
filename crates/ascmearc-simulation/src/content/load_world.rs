@@ -5,8 +5,8 @@ use super::table::{Ref, Table};
 use super::terrain::{Form, FormSpec, Pieces, PiecesSpec, ShadowShape};
 use super::{
     Breakable, Burn, Content, ContentError, ContentFiles, CreatureId, DungeonDef, Landscape,
-    LightPreset, TerrainDef, TerrainId, VisionProfile, campaign, danger, dungeon, terrain,
-    validate::check_glow,
+    LevelKind, LightPreset, StairsDir, StairsLink, TerrainDef, TerrainId, VisionProfile, campaign,
+    danger, dungeon, terrain, validate::check_glow,
 };
 use crate::noise::MAX_LOUDNESS;
 
@@ -443,6 +443,7 @@ impl Content {
                     .and_then(|()| self.fit_tower(&mut def))
                     .and_then(|()| self.pin_vaults(&def))
                     .and_then(|()| self.check_castle(&def))
+                    .and_then(|()| self.check_drawn(&def))
                     .and_then(|()| crate::mapgen::stairs::check(self, &def))
                     .and_then(|()| self.pin_lairs(&def))
                     .map_err(|m| ContentError::new(path, format!("dungeon `{}`: {m}", def.id)))?;
@@ -595,6 +596,42 @@ impl Content {
             }
         }
         Ok(())
+    }
+
+    /// Checks the hand-made level the entrance of `def` is, if it is drawn by hand.
+    fn check_drawn(&self, def: &DungeonDef) -> Result<(), String> {
+        let id = def.first_id();
+        let Some(name) = def.plan(def.first()).and_then(|p| p.map.as_deref()) else {
+            return Ok(());
+        };
+        let Some(map) = self.levels.named(name) else {
+            return Ok(());
+        };
+        let down = |s: &StairsLink| s.dir == StairsDir::Down && s.to.is_none();
+        let wrong = [
+            (
+                self.level_campaign(name) != def.campaign.as_deref(),
+                "is not its campaign's",
+            ),
+            (map.kind != LevelKind::Outdoor, "is not `outdoor`"),
+            (
+                map.floor.is_none(),
+                "names no `ground`, which its folk and loot keep to",
+            ),
+            (map.player_start.is_none(), "has no player start"),
+            (
+                map.stairs.len() != 1 || !map.stairs.iter().all(down),
+                "has not one `>`, without `to`",
+            ),
+            (
+                map.arrival.is_some() || map.spawning.is_some(),
+                "has an `arrival` or a `danger`, which are the branch's",
+            ),
+        ];
+        match wrong.into_iter().find(|(wrong, _)| *wrong) {
+            Some((_, why)) => Err(format!("`{id}`: the `map` `{name}` {why}")),
+            None => Ok(()),
+        }
     }
 
     /// Checks the vaults branch `def`'s levels name (dungeon vaults, shared or of its campaign)

@@ -1,0 +1,106 @@
+# Fennmynster's ruin, the level 0 of its dungeon (`map`, data/dungeons/fennmynster.toml): what stands
+# above the water of Micelfenn of the drowned mother house. A hand-made outdoor level that takes its
+# danger, folk, loot, and traps from the dungeon; they keep to the paving (`ground`), and the fen
+# round it is the land's. No path leads here: one comes down (@) on a hump of grass south-west
+# of it, in sight of the west front, the fallen side of the tower, and the cloister's wall.
+#
+# The church stands from west to east: its steps, going down into the water; the stump of the tower,
+# its south side fallen and a fire kept in it; the nave, open to the sky, with its aisles and two
+# transepts; and the choir, the last of it still roofed, with the altar gone cold, the abbots in
+# stone, and the stair to the crypt (>). North of the choir is the sacristy, and in its wall the
+# monks' strongroom (a secret door, $). South of the nave are the cloister round its flooded garth,
+# the chapter house under water, and the end of the dorter; east of them the orchard, dead and half
+# sunk. The ways in are the west front, the fallen tower, the fallen north aisle, the north
+# transept's broken corner, the sacristy's door, the cloister's west and south walls, and the holes
+# in the chapter house and the dorter.
+#
+# The `>` is the cell of the `<` of the floor below: move it only to a cell a minster keeps free
+# (mapgen/minster.rs `takes`; the load refuses any other).
+name = "Fennmynster"
+kind = "outdoor"
+ground = "flagstones"
+map = '''
+""";;gggggggggggggggg;"ggg""""""gggggggggggggggg";;;;;"""""""""""""""""""";;;ggggggggg""
+"-----gggggggggg-----------------------ggggggggg"";;"------"""""""""""""""";;ggggggggggg
+"-~~---ggggtggg--~~~~~~~~~~~~~~~~~~~~--""""gggggg""""""""""""---""""""""""";;ggggggggg-g
+"----"ggg""""gg--~~~~~~~~~~~~~~~~~~~~~-""""""""""""""""""""""---""""""""""""";gggtg;;;-;
+"""""""g"""""""-~~~~~~~~~~~~~~~~~~~~~~-"""";;""""""""""""""""gggggggggggggg"""gggg;;;;;;
+"""""""""""""""-~~~~~~~~~~~~~~~~~~~~~~--";;"""""""""""""""gggggggggggggggggg"ggggg"";;;;
+""""""""""";;;"-~~~~~~~~~~~~~~~~~~~~--;;;;""""##########ggggggggggggggggggggggggggg----;
+""""""""""";;;;-~~~~~~~~~~~~~~~~~~~~-;;;;"""""#........#gggggggggggggggggggggggtgg---~-"
+"""""""""";;;;;;--~~~~~~~~~~~~~~~~~~--;;;;""gg#........,g,gggggggggggggggggggggtgg-----"
+g"""""""";;;;;"""""-~~~~~~~~~~~~~~~~~~-;;;"ggg#.......,,,gg###=#########gggggggggg---"""
+g---"""";;;;;;"""""-~~~~~~~~~~~~~~~~~~--;;"ggg#....,.,.#ggg#hhhffff#fff#gggggggggg---"""
+"---"";;;;;;"";""""--~~~~~~~~~~~~~~~~~,-;;""gg#........#ggg'fffffff#fff#gggggggtg----"""
+"---""""""""";;;""""---~~~~~~~~~~~,,~,---;;;;"#........#ggg#fffffff$ffC#ggggggg;-----"""
+"--"""""""gg;;;;------~~######=###=,,,=###=####..o..o..##gg#fffffhf#fff#gggggg----""""""
+"--"""""gggg------------#...........,.,.................#gg#ffffcff#fff#ggggg"---"""""""
+;---"gggg--------#########.....,.....,..................######+#########ggg"";"""-----""
+"-~---gg------.--#f,,ffff#..o...o...o...,...o...o...o...#ffffffffffffff##""""""";--~~--"
+"-~~~---------..-#ffIfff##...............,.,............#ffSSfiSffffffff#"""""""""-----;
+"-~ggggg------...#ffffff..------..........,.............offff>ffffifffff=""""""""""";--;
+"-ggggggg-----....ffffff.-----------.....................fffffffffffffff#;"""""""""""--;
+"gggggggg-----....ffffff..------------..........,........fffffffff_fffff=;;;;;;"""""---"
+"-ggggggg-----....ffffff..---------......................fffffffffffffff#;;;;;;""""----"
+"--ggggg------...#ffffff...----...,.....................offfffffffifffff=;;;;;""-----~-"
+"""--"g-------..-#ffffff##.........,....................#ffSffffffffffff#"""""-----~~~-"
+""""""""------.--#ff,f,ff#..o...o...,...o...o...o...o...#ffffffffffffff##""""-------~~-g
+"""""""""--------###,,,###............------.,..........####=###=###=###g"-----------~-g
+"""""""""""--------,-,-,#.,.,..........------...........#~---------"""""""-------"""---g
+"";;;;gggggg"--------,;;###,,,=###'###=###=####..o..o..##-""""t""---;;t;;;-------------"
+;;;;;ggggggggg""""";;;;;;;;,;,,;;;..gggg;;"--~#........#-ggtgt;ggg--;;;;;;------t"""w"""
+;--gggggggggggg"""";;;;;;;;;,";;;;..gggg--gggg#........#-ggggggtggggg;;t;;;;;;;t"""gw"""
+g--gggggg@gggggg"";;;;;;;;;;"""gggggggtggggggg#...,....#g--ggggtggg;;;;;;;;;;;""""""w"""
+g--"gggggggggggg";;;;"""""########'############.....,..#gggggggggg;""""""";;;;;"""""""""
+;;;""ggggggggggg"";;;;;"""#..................##........#gggggg;t;""t;;";;;;t;;;t""""""""
+;;;""""gggggtggg""";;;;;;"#..................#####'########ggg"""""""""";;---;;"""""w"";
+;;""ggggggggggg"""""""";;;#...oppop..ppopo...#------------#gggg--"""""""-------"";;t"";;
+;;""ggggggggg""""""gg"""""#...pggggggggggp...#---o----o---#ggggt--"t""-t--~~~~-t"";;;;;;
+;-;"ggtgggggg"""""""g";;;;#...pggggggggggp...#--~~~~~~~~--#gggggg-----""-~~~~~~--";;w;;;
+"---ggggtgggg""""""""""",",...ogg;----;ggo.....-~~~~~~~~-,,,gggg--~~--""-~~~~~~~-"";;;;"
+""""ggggggggg"""""""""""",,,..pgg-~~~~-ggp.....-~~~~~~~~--,,gggt---t---t-~~~~~~~-"""w;;"
+""""ggtgggggg""""---""";;,,....gg-~~~~-gg....#--~~~~~~~~--#g,ggggg-------~~~~~~~-gg;;;;"
+"""""gggggggg"""----~~--;;#,...gg-~~~~-gg....#---o----o---#ggggggg------~~~~~~~~-gg"""""
+;""""tgg---gg""----~~~~--"#...pgg-~~~~-ggp...#------------#ggggtgggtg--t-~~~~~~~~-gg;"""
+;"""ggg------------~~~~~-"#...pgg;----;ggp...##############gggggg";""----~~~~~~~~-tgwggg
+;;"";gg----gg"""---~~~~~~-#...oggggggggggo...#fffff.......#gggggg"""----~~~~~~~~~--ttggg
+"""""""----"""""--~~~~~~~~#...pggggggggggp...#fbfbf.......#gggggg"""--~~~~~~~~~~----gggg
+"""""""--~--""-----~~~~~~~#...oppop..ppopo...#fffff.......#gggggg-""--~~~~~~~~~~--ggwtgg
+;;;ggg--~~~--------~~~~~~~#..................'fffff.......#gggggg----~~~~~~~~~~~-ggggggg
+""ggtg--~~~-----~~~~~~~~~~#...........,......#fcfff.......,,gggg--""-~~~~~~-----gg;;wggg
+g-gg-----------~~~~~~~~~~~############,,######fffff......,,,gg---"""--~~~----gggt"""w;;;
+gggg-----------~~~~~~~~~~~~--;"""""gg,g,,gggg#fbfbf...,.,.#ggg--;;""--~~----gg;"""""w;;;
+gggg----------~~~~~~~~~~~~~-;;;"""""ggggggggg#fffff....,,.#g;;;;;---------gg;;;"""""""""
+ggggg------------------~~~~-"""""""""gggggggg###########,,#";;;;;--------ggggg""""""w";;
+ggggggggt-----------;;;;;;;""""""""""-gggggggggggggggggg,--;""";;;--------gggg""""""w"""
+"""gt""""gggg""ggggggtg;;;;;;""""""""--""";;ggggggggggg~~~---"";""gg----------""""""""""
+""""";""""ggwtww-gttwwggww;www"w;ww""ww"ww;w;w-ww-~~~~~~~---;ww;;wwggww---ggw"ww""ww""""
+""""";;;;"tg"""----gggtggggggg;;;;";;;"""""""""";;;;-------;;;;;;;gggggggggggg""""""""""
+""""";;;--------------gggggggg;;;;;;;;;;"""""""";;;;"";;;;;;;;gggggggggggggggg"""""""""g
+""""";ggg;"""gggggggggggg;;;;;;;;;;;;;;;;""""g"";;;;;"";;;;;;ggggggggggggg""""""""""""""
+'''
+
+[legend]
+"@" = { terrain = "grass", spawn = "player" }
+'"' = "marsh"
+";" = "reeds"
+"g" = "grass"
+"t" = "dead_tree"
+"-" = "shallow_water"
+"~" = "deep_water"
+"." = "flagstones"
+"f" = "flagged_floor"
+"," = "rubble"
+"=" = "window"
+"o" = "column"
+"p" = "parapet"
+"_" = { terrain = "spent_altar", ground = "flagged_floor", faith = "mynster" }
+"i" = { terrain = "candles", ground = "flagged_floor" }
+"I" = { terrain = "brazier", ground = "flagged_floor" }
+"S" = { terrain = "statue", ground = "flagged_floor" }
+"h" = { terrain = "shelves", ground = "flagged_floor" }
+"b" = { terrain = "bed", ground = "flagged_floor" }
+"c" = { terrain = "chest", ground = "flagged_floor" }
+"C" = { terrain = "chest", ground = "flagged_floor", locked = true }
+"$" = { terrain = "door_closed", ground = "flagged_floor", secret = true }
+"w" = "drystone_wall"

@@ -369,10 +369,14 @@ impl LevelState {
 
     /// Whether the cell at `p`, of place `place` of the level `on` it lies on, is one what comes to
     /// that place comes to, and its cap is counted by (`world/creatures/spawn.rs`): on a branch's
-    /// floor that stands on the land, a castle's gate, one under its roof; any other anywhere (a
-    /// storey has nothing to stand on outside its walls).
+    /// floor that stands on the land (a castle's gate, an entrance), one under its roof or paved
+    /// ([`Content::is_paved`]); any other anywhere (a storey has nothing to stand on outside its
+    /// walls).
     pub(crate) fn comes_to(&self, content: &Content, (on, place): (&str, &str), p: Pos) -> bool {
-        on != SURFACE || content.branch_level(place).is_none() || self.roofed_at(content, p)
+        on != SURFACE
+            || content.branch_level(place).is_none()
+            || self.roofed_at(content, p)
+            || content.is_paved(place, p)
     }
 
     /// The background of the cell at `p` as it is now, fully lit: its terrain's, or under a

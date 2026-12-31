@@ -1,6 +1,5 @@
-# A dev scenario of the Ascmearc: straight into Fennmynster, the
-# cellars of the drowned minster. Its first level's `<` leads nowhere here (the run did not come
-# down from the overworld); come in from the overworld, it leads back to Micelfenn.
+# A dev scenario of the Ascmearc: straight into Fennmynster, the cellars of the drowned minster. The
+# first level's `<` climbs into its ruin in Micelfenn.
 name = "Fennmynster"
 description = "Straight into Fennmynster, the drowned minster in the fen: eight levels of flooded cellars and crypts."
 start_level = "fennmynster:1"

@@ -3,11 +3,19 @@
 //! mouth is on the side of the map's square away from the mountains, the way out near it
 //! (`stairs.rs`), and the land raises the rock on round the floor (`local/placed.rs`), out to a
 //! mountain beside the square. `>` on the map comes down in front of it.
+//!
+//! Or its `map` is a hand-made level ([`drawn`]), laid in its square as any (`local/placed.rs`), and
+//! only what a floor draws besides its terrain is drawn: its traps, folk, and loot, on the level's
+//! `ground` alone. `>` comes down on its start.
 
-use super::Palette;
 use super::castle::gate::face;
-use crate::content::{Content, DungeonDef, Fill, Landscape, LevelTemplate, TerrainId};
+use super::{Palette, Terrain, hide_traps};
+use crate::content::{
+    Content, DungeonDef, Fill, Landscape, LevelPlan, LevelTemplate, StairsLink, TerrainId,
+};
 use crate::geom::{Dir, Pos};
+use crate::grid::Grid;
+use crate::ident::Ident;
 use ascmearc_floors::Rect;
 
 /// How far to each side of the road at the mouth the land comes up to the rock.
@@ -89,4 +97,30 @@ pub(super) fn open(
     level.player_start = Some(p);
     face(level, (content, pal));
     Ok(())
+}
+
+/// The entrance of `def`, of plan `plan`, that is the hand-made level `map`.
+pub(super) fn drawn(
+    content: &Content,
+    seed: u64,
+    (def, plan): (&DungeonDef, &LevelPlan),
+    map: &LevelTemplate,
+) -> Terrain {
+    let id = def.first_id();
+    let on = def.down_to(&id, 0);
+    let stairs = map.stairs.iter().map(|s| StairsLink {
+        to: on.as_deref().map(Ident::new),
+        ..s.clone()
+    });
+    let mut level = LevelTemplate {
+        name: def.level_name(0),
+        stairs: stairs.collect(),
+        id,
+        ..map.clone()
+    };
+    // As a vault, it stays as it was drawn.
+    let stamped = Grid::new(plan.width, plan.height, true);
+    hide_traps(&mut level, content, seed, plan);
+    super::shallows::grade(&mut level.terrain, content);
+    Terrain::floor(seed, level, Vec::new(), (stamped, None, false))
 }

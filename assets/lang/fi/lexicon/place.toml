@@ -60,6 +60,7 @@
 "level.drytorr" = { word = "Drȳtorr", proper = true }
 "level.drytorr.legend.Q" = "messinki|laatta/9*C"
 "level.drytorr_top" = "Drȳtorrin huippu/1*B"
+"level.fennmynster_ruin" = { word = "Fennmynster", proper = true }
 "level.gimmwic" = { word = "Gimmwīc", proper = true }
 "level.gimmwic.hidden.meyn_bew" = { word = "Meyn Bew", proper = true }
 "level.gimmwic.hidden.skeul_hir" = { word = "Skeul Hir", proper = true }

@@ -1,7 +1,7 @@
 # The dungeons one by one
 
 Most dungeons follow the rules on [Dungeons and danger](dungeons.md). The ones here have something
-of their own: Grundlēas never ends, Fennmynster and Fyrdelf hide their ways in until a quest names
+of their own: Grundlēas never ends, Fennmynster and Fyrdelf stay off your map until a quest names
 them, Ūtgang is found only from below, Ælfhām lies in the fey's own country, Dēopgang ends in a
 town, the Skeul Hir and Meyn Bew open only for a quest, and the four lairs each hold a criminal the Gilde wants
 dead. Hellegeat, the fiends' own dungeon that a miscast tears open, has a page of its own:
@@ -91,11 +91,25 @@ gifts drawn at random, and a hard pull toward evil (see [Profane gifts](profane-
 ## Fennmynster
 
 **Fennmynster**, the fen minster, is what is left of a minster that sank into the marsh of
-Micelfenn: eight floors of its cellars and crypts, at 6 °C. No road leads there, and its way in
-cannot be found by looking. Sister Hild marks it on your map as you take up her
-[quest](quests.md) **The fen minster**, the one after she has her chalice back.
+Micelfenn: its ruin above the water, and under it eight floors of cellars and crypts, at 6 °C. No
+road leads there. Sister Hild marks it on your map as you take up her [quest](quests.md) **The fen
+minster**, the one after she has her chalice back. The ruin stands there before that too: walk into
+its square of the fen and you have found it (see
+[Hidden locations](overworld.md#hidden-locations)).
 
-Every floor is built round one central room, round or square, near the middle of the floor. It
+Press `>` on its cell and you stand on a hump of grass in the fen, with the west front of the church
+and its broken tower before you. A fire burns in the tower by day and by night. The ruin is already
+the dungeon, at [danger](dungeons.md#who-lives-there-and-how-many) 3: 10 to 16 of the first floor's
+creatures keep to its paving, and its loot lies there. The stairs to the first floor are in the
+choir, at the east end, the one part of the church that still has its roof.
+
+You need not go in by the front. The tower, both aisles, the north transept, the cloister, the
+chapter house, and the sleeping house are all broken open somewhere, though the chapter house is
+[deep water](terrain.md#deep-water) in the middle. There is a [chest](chests.md) in the sacristy and
+one in the sleeping house, and the monks kept a third, locked, behind a
+[secret door](searching.md) in the sacristy's wall.
+
+Every floor below is built round one central room, round or square, near the middle of the floor. It
 holds the floor's [altar](altars-springs.md#altars): on the first four floors a hallowed
 altar of the Mynster, from the fifth down an unhallowed altar of the Dark. Four corridors, three
 cells wide, run straight from it to the north, east, south, and west, almost to the edge of the

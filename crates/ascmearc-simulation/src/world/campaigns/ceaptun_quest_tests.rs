@@ -190,9 +190,11 @@ fn kills_on_any_floor_of_cealdhlaw_count_for_the_reeve() {
 #[test]
 fn a_branch_says_its_arrival_line_on_its_first_floor_alone() {
     for branch in ["cealdhlaw", "fennmynster", "fyrdelf"] {
-        let line = CONTENT.arrival(&format!("{branch}:1")).expect("a line");
+        let def = CONTENT.dungeons().find(|d| d.id == branch);
+        let first = def.expect("a branch").first_id();
+        let line = CONTENT.arrival(&first).expect("a line");
         let mut w = quiet("ceaptun");
-        w.travel(&format!("{branch}:1"), None).expect("travels");
+        w.travel(&first, None).expect("travels");
         assert!(texts(&w).iter().any(|t| t == line), "{branch}: {line}");
         assert_eq!(CONTENT.arrival(&format!("{branch}:2")), None, "{branch}");
     }

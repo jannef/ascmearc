@@ -285,8 +285,8 @@ pub(super) fn branch_odds(content: &Content) -> String {
     branches.sort_by(|a, b| a.name.cmp(&b.name));
     for def in branches {
         let odds = |depth| (def.room_odds(depth), def.shop_odds(depth));
-        let mut from = def.first();
-        for depth in def.depths() {
+        let mut from = def.first_generated();
+        for depth in def.first_generated()..=def.depth {
             if depth < def.depth && odds(depth + 1) == odds(depth) {
                 continue;
             }

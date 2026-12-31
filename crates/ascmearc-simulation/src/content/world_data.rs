@@ -76,7 +76,7 @@ pub enum Placed<'a> {
     /// A hand-made level, stamped centred: its id and its map.
     Level(&'a str, &'a LevelTemplate),
     /// A branch's first floor, stamped centred: its id. The location's way in is a gate in its wall
-    /// (a castle that climbs), or a cave's mouth (a branch's entrance).
+    /// (a castle that climbs), or a cave's mouth or a hand-drawn place (a branch's entrance).
     Floor(&'a str),
     /// A location's entrance: the map's stairs there.
     Entrance(&'a StairsLink),
@@ -267,16 +267,20 @@ impl Content {
             return Some(Placed::Level(id, self.levels.named(id)?));
         }
         let own = super::local_area_id(at);
+        let on_land = |to: &str| {
+            let place = self.world_of(campaign).and_then(|w| w.place(to));
+            place.is_some_and(|p| p.z == 0)
+        };
         let stairs = (map.stairs.iter())
             .find(|s| s.pos == at && s.dir == StairsDir::Down && s.to.as_deref() != Some(&own));
         if let Some(link) = stairs {
-            let floor = link.to.as_deref().filter(|to| {
-                let place = self.world_of(campaign).and_then(|w| w.place(to));
-                place.is_some_and(|p| p.z == 0)
-            });
+            let floor = link.to.as_deref().filter(|to| on_land(to));
             return Some(floor.map_or(Placed::Entrance(link), Placed::Floor));
         }
-        map.hidden.get(&at).map(Placed::Hidden)
+        // Hidden on the map alone: a floor on the land stands there from the start.
+        let hidden = map.hidden.get(&at)?;
+        let floor = hidden.to.as_deref().filter(|to| on_land(to));
+        Some(floor.map_or(Placed::Hidden(hidden), Placed::Floor))
     }
 
     /// The way from square `c` of campaign `campaign`'s surface to the town whose outskirts it
@@ -382,28 +386,33 @@ impl Content {
         // Nor is there a way into a castle that climbs but over the land, by its gate, or into an
         // entrance but by its mouth.
         for def in self.dungeons.iter().filter(|d| d.climbs || d.entrance) {
+            let first = def.first_id();
+            let drawn = self.drawn(&first);
             let (field, rock) = match def.entrance {
+                true if drawn.is_some() => ("[dungeon.entrance]", 0),
                 true => ("[dungeon.entrance]", crate::mapgen::local::CRAG),
                 false => ("climbs", 0),
             };
             let world = self.world_of(def.campaign.as_deref().unwrap_or_default());
-            let place = world.and_then(|w| w.place(&def.first_id()));
+            let place = world.and_then(|w| w.place(&first));
             let Some(place) = place.filter(|p| p.z == 0) else {
                 let m = format!(
                     "`{field}` needs a place on the land of its campaign's `data/world.toml`"
                 );
                 return Err(self.dungeons.err(&def.id, m));
             };
-            let map = def.campaign.as_deref().and_then(|c| self.overworld_of(c));
-            let hides = |h: &HiddenLocation| h.to.as_deref() == Some(def.first_id().as_str());
-            if map.is_some_and(|map| map.hidden.values().any(hides)) {
-                let m = format!("`{field}` lies on a hidden location, which holds none yet");
-                return Err(self.dungeons.err(&def.id, m));
-            }
             let most = CHUNK - 2 * (MARGIN + rock);
             if place.cells.w > most || place.cells.h > most {
                 let m = format!("`{field}`: a floor on the land is at most {most} × {most}");
                 return Err(self.dungeons.err(&def.id, m));
+            }
+            // The land grows round a hand-drawn one as round any hand-made level.
+            let map = def.campaign.as_deref().and_then(|c| self.overworld_of(c));
+            if let Some((drawn, map)) = drawn.zip(map) {
+                let c = place.chunk();
+                self.check_road_ends(map, &drawn.id, drawn, Pos::new(c.x, c.y))
+                    .and_then(|()| self.watercourse(&drawn.id, drawn))
+                    .map_err(|m| self.dungeons.err(&def.id, m))?;
             }
         }
         Ok(())
