@@ -460,15 +460,15 @@ At the bottom, the fourth floor holds the **crystal hollow**, where the
 mound is [hidden](overworld.md#hidden-locations) on your map until Gammer Wynflæd marks it, but it
 stands there all the same: walk into its square of the wood and you have found it.
 
-Press `>` on its cell and you stand in the widest of three gaps in a ring of trees. Inside the ring
-are a lawn, a ring of [glowing fungus](terrain.md#terrain-fungus), and the mound. It has three doors,
-north-east, west, and south, and violet light shines out of the nearest. The mound is already the
-dungeon, at [danger](dungeons.md#who-lives-there-and-how-many) 4: 7 of the first floor's fey live in
-it, and where both courts are among them, they may have killed some of each other before you come.
-You have arrived, and gain the [experience](experience.md#earning-experience) for finding it, with
-your first step inside. A passage runs most of the way round the hall in the middle, and a
-[chest](chests.md) stands in it, in the south. In the hall are the stairs down, and a table laid with
-bread, berries, and apples.
+Press `>` on its cell and you stand in the wood east of it, before the widest of three gaps in a
+ring of trees. Inside the ring are a lawn, a ring of [glowing fungus](terrain.md#terrain-fungus),
+and the mound. It has three doors, north-east, west, and south, and violet light shines out of the
+nearest. The mound is already the dungeon, at [danger](dungeons.md#who-lives-there-and-how-many) 4:
+7 of the first floor's fey live in it, and where both courts are among them, they may have killed
+some of each other before you come. You have arrived, and gain the
+[experience](experience.md#earning-experience) for finding it, with your first step inside. A
+passage runs most of the way round the hall in the middle, and a [chest](chests.md) stands in it, in
+the south. In the hall are the stairs down, and a table laid with bread, berries, and apples.
 
 Below the stairs is not the inside of a hill but the fey's own country: three floors of narrow ways
 that wind and cross, with a few wide hollows among them, at 4 °C. It has no sun or moon. A dim
@@ -488,7 +488,7 @@ Its [traps](traps.md) are [pits](traps.md#trap-pit) and [alarms](traps.md#trap-a
 On its third floor there is always the **moss bower**: a ring of
 [glowing fungus](terrain.md#terrain-fungus) with a bed of moss in its middle, kept by a
 [quickling](creatures.md#creature-quickling) and a [boggle](creatures.md#creature-boggle) of the
-dark court. As you step into the mound, pipes are playing somewhere far off.
+dark court. Pipes are playing somewhere far off.
 
 ## The lairs of the wanted
 

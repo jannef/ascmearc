@@ -144,7 +144,7 @@ fn the_prayers_words_read_as_the_data_writes_them() {
 #[test]
 fn a_levels_and_a_branchs_arrival_read_as_the_data_writes_them() {
     let content = &*CONTENT;
-    for level in ["ceaptun", "cealdhlaw:0"] {
+    for level in ["ceaptun", "cealdhlaw:0", "aelfham:0", "aelfham:1"] {
         let key = arrival(content, level).expect("an arrival line");
         assert_eq!(Some(&*read(key)), content.arrival(level));
     }
@@ -153,6 +153,11 @@ fn a_levels_and_a_branchs_arrival_read_as_the_data_writes_them() {
         arrival(content, "cealdhlaw:1"),
         None,
         "the first level only"
+    );
+    assert_eq!(
+        arrival(content, "aelfham:0"),
+        Some(level_arrival("aelfham_mound")),
+        "the entrance's own, and the branch's under it"
     );
 }
 

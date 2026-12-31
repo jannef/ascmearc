@@ -36,7 +36,7 @@ ddgggggGGGggggggGGGGGGGGGgggggdd,oEoEoooooEEEEEEEEEEEEEEEEEEEEEEEOgddggggggggggg
 ddggggggggggggggGGGGGGGGoEEoEoE,,EEEEEEEEE######EEEE#####EEEEEEEEggggggggggggggggGGGGGGGgggg
 ggg*gggggggggGGEooEoEEoEEEEEEEE,,,EEEEEEEE#K..K#EEEE#s.s#EEEEEEEEOdggggggggggggggggGGGGggggg
 gggggggggoEEoooEEEEEEEEEEEEEEEEE,,EEEEEEEE#....#EEEE#...#EEEEEEEEgggddgggggggggggggggbgggggg
-ggggggggoEEEEEEEEEEEEEEEE.....EE,,EEEEEEEE#s..h#EEEE#...#EEEEEEEEOggddgggOgggOgggOgggggggggg
+ggggggggoEEEEEEEEEEEEEEEE.....EE,,EEEEEEEE#s..K#EEEE#...#EEEEEEEEOggddgggOgggOgggOgggggggggg
 gggggggEEEEEEEEEEEEEEEEE.......,,,EEEEEEEE##.###EEEE##.##EEEEEEEEOdggdggggggggggggggggggggGG
 gggggggoEEEE,,,EE#####E....S...,,EEEEEEEEEE#.#EEEEEEE#.#EEEEEEEOOdddgddgggggggggggggggggggGG
 gggggggEEEE,,g,,E#.C.#E.................Q.................Q...i..dggggggggggggggggggg*ggggGG
@@ -49,9 +49,9 @@ ddddgggggoEE,oEEEEEEEEEEEEEEEEEEEEEEEEEEE#c..Z#EEEEE#..,#EEEEEEEEddggggddgggbGGg
 dddddggggggggGGEooEEEoEEEEEEEEEEEEEEEEEEE#K..s#EEEEE#s.,#EEEEEEEEOdggggddgggGGGgggggggggggGG
 ddddd*gggggggGGGGgggggggEooooEoEEEEEEEEEE##.###EEEEE#####EEEEEEEEdgdggddggggGGGGgggggggggGGG
 dddddddggggggGGGGggggggggggggggggoEEEEoEoo.EEEEEEEEEEEEEEEEEEEEEEOddgggdbggGGGGGGgggggggGGGG
-ddddddddggggggGGGggggggggggggggggggggggggg.ooooooooEEEEEEEEEEEEEEdgggggggggGGGGGGGGGGGGGGGGG
-ddddddddggggg*GGGGGGGbGggggddddddgggggggg.ggggdddddEooEEoEEoEEEEEOddgggggggGGGGGGGGGGGGGGGGG
-dddddddddggggggGGGGGGGGgggddddddddddddddd.ddddddddddddddddddooEoodOdggggggGGGGgGGGGGGGGGbGGG
+ddddddddggggggGGGggggggggggggggggggggggggg,ooooooooEEEEEEEEEEEEEEdgggggggggGGGGGGGGGGGGGGGGG
+ddddddddggggg*GGGGGGGbGggggddddddgggggggg,ggggdddddEooEEoEEoEEEEEOddgggggggGGGGGGGGGGGGGGGGG
+dddddddddggggggGGGGGGGGgggddddddddddddddd,ddddddddddddddddddooEoodOdggggggGGGGgGGGGGGGGGbGGG
 dddddddddgggggggGGGGGGGgggddddddddddddddd,,dddddddddddddddddddddddddOgOgggGGGEdEGGGGGGGGGGGG
 dddddddddgggggggGGGGGGGgggddddddddddddddddddddddddddddddddddddddddddgggggggGEE,EEGGGbGGGGGGG
 ggggdddddgggggggggGGGGGgggdddddddgg*ggdddddddddddddddgggggdddddddddddggggggEEEdEEEGGGGGGGGGG
@@ -79,7 +79,6 @@ Gggggdddddgg*gggggbgggggggdddddggggggggggdddggggggggggGGGGgggggddggggggggggggggg
 "c" = { terrain = "chest", ground = "flagged_floor" }
 "C" = { terrain = "chest", ground = "flagged_floor", locked = true }
 "$" = { terrain = "door_closed", ground = "flagged_floor", secret = true }
-"h" = { terrain = "shelves", ground = "flagged_floor" }
 "K" = { terrain = "barrel", ground = "flagged_floor" }
 "Z" = { terrain = "sacks", ground = "flagged_floor" }
 ">" = "stairs_down"

@@ -601,11 +601,11 @@ impl Content {
     /// Checks the hand-made level the entrance of `def` is, if it is drawn by hand.
     fn check_drawn(&self, def: &DungeonDef) -> Result<(), String> {
         let id = def.first_id();
-        let drawn = def.plan(def.first()).and_then(|p| p.map.as_deref());
-        let Some((name, map)) = drawn.and_then(|name| Some((name, self.levels.named(name)?)))
-        else {
+        let Some(name) = def.plan(def.first()).and_then(|p| p.map.as_deref()) else {
             return Ok(());
         };
+        // `resolve` refused an unknown one.
+        let map = self.levels.named(name).expect("a level");
         let down = |s: &StairsLink| s.dir == StairsDir::Down && s.to.is_none();
         let wrong = [
             (
@@ -623,8 +623,8 @@ impl Content {
                 "has not one `>`, without `to`",
             ),
             (
-                map.arrival.is_some() || map.spawning.is_some(),
-                "has an `arrival` or a `danger`, which are the branch's",
+                map.spawning.is_some(),
+                "has a `danger`, which is the branch's",
             ),
         ];
         match wrong.into_iter().find(|(wrong, _)| *wrong) {
