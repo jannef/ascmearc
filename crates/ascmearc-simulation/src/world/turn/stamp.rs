@@ -90,6 +90,7 @@ impl LevelState {
                 max: shifted(cave.area.max, by),
             },
             landing: shifted(cave.landing, by),
+            temperature: cave.temperature,
         }));
         self.risings
             .extend(part.risings.into_iter().map(|mut rising| {

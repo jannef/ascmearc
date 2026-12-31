@@ -169,6 +169,45 @@ fn the_land_before_the_mouth_is_land_and_the_cave_is_not() {
     assert_eq!(at(stair(&w)), None);
 }
 
+/// Under the rock is the dungeon's own air, whatever the weather: in a frost its water stays open
+/// while the land's freezes, as the square is made and as the days go by.
+#[test]
+fn the_cave_keeps_its_own_air_and_its_water_open_in_a_frost() {
+    let floor = CONTENT
+        .branch_level(FLOOR)
+        .and_then(|(def, depth)| def.plan(depth));
+    let own = floor.and_then(|plan| plan.temperature).expect("its own");
+    let mut open = 0;
+    for seed in 0..6 {
+        let mut w = World::new(CONTENT.clone(), "ascmearc", Some(seed)).expect("a run");
+        come_down(&mut w);
+        for days in [0, 3] {
+            if days > 0 {
+                act(&mut w, "skip:72h");
+            }
+            assert_eq!(w.temperature_at(stair(&w)), own, "seed {seed}");
+            assert!(w.temperature() < crate::temperature::Temperature::ZERO);
+            let level = w.state.current();
+            let square = level.place_area(stair(&w));
+            let iced = |p: &Pos| level.ice.contains_key(p);
+            let (cave, land): (Vec<_>, Vec<_>) = (square.cells())
+                .filter(|p| level.is_open_water(&w.content, *p) || iced(p))
+                .partition(|p| under_rock(&w, *p));
+            open += cave.len();
+            assert_eq!(
+                cave.iter().find(|p| iced(p)),
+                None,
+                "seed {seed}, day {days}"
+            );
+            assert!(
+                land.iter().all(iced) || days == 0,
+                "seed {seed}, day {days}"
+            );
+        }
+    }
+    assert!(open > 0, "no cave had water");
+}
+
 /// In every run the way leads from each side the land leaves open to the mouth, and on to the
 /// stair.
 #[test]

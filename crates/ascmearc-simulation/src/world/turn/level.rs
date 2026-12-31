@@ -227,6 +227,8 @@ pub(crate) struct Cave {
     pub(crate) area: Area,
     /// Where `>` on the map comes down, before its mouth ([`crate::World::own_landing`]).
     pub(crate) landing: Pos,
+    /// The temperature it keeps, its floor's.
+    pub(crate) temperature: Temperature,
 }
 
 impl LevelState {
@@ -299,7 +301,11 @@ impl LevelState {
             caves: (content
                 .cave_of((campaign, &template.id), size)
                 .zip(template.player_start))
-            .map(|(area, landing)| Cave { area, landing })
+            .map(|((area, temperature), landing)| Cave {
+                area,
+                landing,
+                temperature,
+            })
             .into_iter()
             .collect(),
             ..Self::empty(record, terrain)

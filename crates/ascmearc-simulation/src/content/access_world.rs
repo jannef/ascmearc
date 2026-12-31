@@ -9,6 +9,7 @@ use super::{
 };
 use crate::geom::Pos;
 use crate::light::Area;
+use crate::temperature::{self, Temperature};
 use std::collections::BTreeSet;
 
 impl Content {
@@ -231,21 +232,30 @@ impl Content {
         matches!(self.branch_level(id), Some((_, 0)))
     }
 
-    /// The cave of level `id` of a run of `campaign`, if it is a branch's entrance, in the cells of
-    /// the square it lies in, or of the floor alone, whichever has `size` ([`LevelState::caves`]).
+    /// The cave of level `id` of a run of `campaign` and the temperature it keeps, if it is a
+    /// branch's entrance, in the cells of the square it lies in, or of the floor alone, whichever
+    /// has `size` ([`LevelState::caves`]).
     ///
     /// [`LevelState::caves`]: crate::world::LevelState::caves
-    pub(crate) fn cave_of(&self, (campaign, id): (&str, &str), size: (i32, i32)) -> Option<Area> {
+    pub(crate) fn cave_of(
+        &self,
+        (campaign, id): (&str, &str),
+        size: (i32, i32),
+    ) -> Option<(Area, Temperature)> {
+        let (def, depth) = self.branch_level(id)?;
         let place = (self.world_of(campaign)?.place(id)).filter(|_| self.is_entrance(id))?;
         let cells = match size == (place.cells.w, place.cells.h) {
             true => Placement::alone(size).cells,
             false => place.in_chunk().cells,
         };
         let far = Pos::new(cells.x + cells.w - 2, cells.y + cells.h - 2);
-        Some(Area {
+        let area = Area {
             min: Pos::new(cells.x + 1, cells.y + 1),
             max: far,
-        })
+        };
+        let own = def.plan(depth)?.temperature;
+        let usual = Temperature::degrees(temperature::UNDERGROUND.into());
+        Some((area, own.unwrap_or(usual)))
     }
 
     /// Whether `id` is a floor that is gone when it is left (`world/levels/endless.rs`): an endless
