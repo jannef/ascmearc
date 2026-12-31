@@ -34,6 +34,7 @@
 //! [`Action::Forage`]: crate::action::Action::Forage
 
 use crate::action::Event;
+use crate::chunk::Chunk;
 use crate::content::{
     ActionKind, Content, ForageGround, Landscape, LevelKind, ObjectId, parse_local_area,
 };
@@ -66,8 +67,8 @@ pub(crate) fn forage_ground<'a>(
 /// The landscape of the wild at `at` on `level` of the run of campaign `campaign` with `seed`:
 /// the overworld's cell; on the walk, the land of the cell in a land square (its record a local
 /// area's, `local:x,y`, `mapgen::local::land_at`), and so in a local area of its own; `None`
-/// anywhere else (a dungeon, a town, a
-/// hand-made level's square). What a forage searches, and where wood is free for arrows
+/// anywhere else (a dungeon, a town, a hand-made level's square), but the land round a branch's
+/// entrance is land like any other. What a forage searches, and where wood is free for arrows
 /// (`world/crafting/fletch.rs`).
 pub(crate) fn landscape_at(
     content: &Content,
@@ -79,7 +80,14 @@ pub(crate) fn landscape_at(
         return content.terrain(level.terrain_at(at)?).landscape;
     }
     // On the walk `at` is the world's cell; in a local area of its own, the square's.
-    let cell = parse_local_area(&level.record_at(at).id)?;
+    let id = level.record_at(at).id;
+    let round_a_cave = || {
+        (content.is_entrance(&id) && !level.roofed_at(content, at)).then(|| {
+            let c = Chunk::of(at);
+            Pos::new(c.x, c.y)
+        })
+    };
+    let cell = parse_local_area(&id).or_else(round_a_cave)?;
     let (w, h) = crate::mapgen::local::SIZE;
     let at = Pos::new(
         cell.x * w + at.x.rem_euclid(w),

@@ -303,8 +303,8 @@ weather, the town, the roads, and the dungeons nearby.
 ### The dungeons
 
 A little cave, **[Lytelscræf](dungeons.md#the-dungeons)**, opens two cells from the pass where you
-come in. It has three short floors of rats, bats, and kobolds, with a chest at the bottom: the
-easiest dungeon there is.
+come in. You walk into the cave from the grass, and three short floors lie under it. Rats, bats,
+and kobolds live there, and a chest waits at the bottom: the easiest dungeon there is.
 
 Three dungeons lie nearest the town, each deeper and more dangerous than the last (see
 [Dungeons and danger](dungeons.md)):

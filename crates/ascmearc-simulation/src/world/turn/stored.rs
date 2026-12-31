@@ -132,6 +132,7 @@ impl LevelState {
             start: _,
             below: _,
             storey: _,
+            caves: _,
             // The level's lists stay in it (module docs); a stamp moves them (`stamp.rs`).
             rooms: _,
             room_index: _,

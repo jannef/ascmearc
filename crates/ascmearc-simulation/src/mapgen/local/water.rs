@@ -474,7 +474,7 @@ pub(super) fn streams(
     }
     let (w, h) = (land.width(), land.height());
     let meet = Pos::new(rng.range(w / 4, 3 * w / 4), rng.range(h / 3, 2 * h / 3));
-    let meet = (keep_out.or(way_in)).map_or(meet, |block| beside(meet, block));
+    let meet = (keep_out.or(way_in)).map_or(meet, |block| beside(meet, block, (w, h)));
     let shallow = land.kit.shallow_water;
     let joins = river && (land.cells()).any(|p| land.is_water(p) && !land.on_edge(p));
     // The pond first: the streams run into it.
@@ -548,8 +548,8 @@ fn near((at, (bw, bh)): (Pos, (i32, i32)), p: Pos, by: i32) -> bool {
 }
 
 /// `meet`, or, inside a placed level `block` or within two cells of it, the cell three cells off
-/// its nearest side.
-fn beside(meet: Pos, block: (Pos, (i32, i32))) -> Pos {
+/// its nearest side that has room for it in the `size` square.
+fn beside(meet: Pos, block: (Pos, (i32, i32)), (w, h): (i32, i32)) -> Pos {
     if !near(block, meet, 2) {
         return meet;
     }
@@ -560,7 +560,9 @@ fn beside(meet: Pos, block: (Pos, (i32, i32))) -> Pos {
         (meet.y - at.y, Pos::new(meet.x, at.y - 3)),
         (at.y + bh - 1 - meet.y, Pos::new(meet.x, at.y + bh + 2)),
     ];
+    let room = |p: Pos| (4..w - 4).contains(&p.x) && (4..h - 4).contains(&p.y);
     (sides.into_iter())
+        .filter(|(_, p)| room(*p))
         .min_by_key(|(d, _)| *d)
         .map_or(meet, |(_, p)| p)
 }

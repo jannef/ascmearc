@@ -94,7 +94,7 @@ pub(super) fn lock_picking(content: &Content) -> String {
         .into_iter()
         .filter(|d| d.plans().any(|p| p.locks_danger_percent > 0))
     {
-        for depth in 1..=def.depth {
+        for depth in def.depths() {
             let (place, danger) = (def.level_name(depth), floor_danger(content, def, depth));
             rows.push((
                 format!("Usual, on {place} (danger {danger})"),

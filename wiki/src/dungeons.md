@@ -136,19 +136,23 @@ off each next arrival twice as long.
 
 **Lytelscræf**, the little cave, is the easiest place to start. Its mouth opens in the foot of the
 mountains two cells from Beorggeat, where you come into the Ascmearc, and you see it from your
-first step. It has three short floors of cave at [danger](#who-lives-there-and-how-many) 1, 2, and
-3, thinly peopled by the weakest things in the land and nothing else:
-[giant rats](creatures.md#creature-rat), [cave bats](creatures.md#creature-bat),
-[cave beetles](creatures.md#creature-beetle), [grave worms](creatures.md#creature-grave-worm), and
-[kobolds](creatures.md#creature-kobold). No [stray](#who-lives-there-and-how-many) from elsewhere
-comes in, and none from [deeper down](#who-lives-there-and-how-many). Its [traps](traps.md) are a few
-[pits](traps.md#trap-pit) and [arrows](traps.md#trap-arrow). It has no [shop](shops.md) and no
-[special rooms](special-rooms.md).
+first step. Press `>` on it and you stand on the grass before the mouth. Walk in: the cave behind
+it is already the dungeon, at [danger](#who-lives-there-and-how-many) 1, and the
+[stairs](terrain.md#stairs) down are inside, some way from the mouth. Daylight reaches only a few
+steps in, so bring a [light](light.md). Its loot and creatures are those of the first floor. Below
+it are three short floors of cave at danger 1, 2, and 3. All of it is thinly peopled by the
+weakest things in the land and nothing else: [giant rats](creatures.md#creature-rat), [cave
+bats](creatures.md#creature-bat), [cave beetles](creatures.md#creature-beetle), [grave
+worms](creatures.md#creature-grave-worm), and [kobolds](creatures.md#creature-kobold). No
+[stray](#who-lives-there-and-how-many) from elsewhere comes in, and none from [deeper
+down](#who-lives-there-and-how-many). Its [traps](traps.md) are a few [pits](traps.md#trap-pit)
+and [arrows](traps.md#trap-arrow). It has no [shop](shops.md) and no [special
+rooms](special-rooms.md).
 
 On its third floor there is always the **kobolds' cache**: two
 [kobolds](creatures.md#creature-kobold) keeping a [chest](chests.md) that is neither
 [locked](chests.md#locked-chests) nor [trapped](chests.md#trapped-chests), filled as any chest of
-that floor would be. On the first floor the cave smells of wet stone and rats.
+that floor would be. At the mouth the cave smells of wet stone and rats.
 
 Somewhere on its second floor, on a spot of plain cave floor, a crystal portal will open to the
 deep gnomes' **[Skeul Hir](dungeon-guide.md#skeul-hir)**, the short way to

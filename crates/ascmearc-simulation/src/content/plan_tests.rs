@@ -79,7 +79,7 @@ fn a_world_whose_places_do_not_fit_together_is_refused() {
             "lies outside the world",
         ),
         (bottom, "from = 3\nz = 7", "floors lie at even depths"),
-        (cave, "size = [60, 30]\nchunk = [-30, 0]", "off the map"),
+        (out, "size = [80, 30]\nchunk = [-90, 0]", "off the map"),
         (
             bottom,
             "from = 3\nsize = [130, 130]",
@@ -87,12 +87,12 @@ fn a_world_whose_places_do_not_fit_together_is_refused() {
         ),
         (
             cave,
-            "size = [60, 30]\nchunk = [1, 0]",
-            "does not lie under its entrance's square",
+            "size = [60, 30]\nchunk = [-3, 29]",
+            "entrance: lies on the land, no `chunk` or `z`",
         ),
         (
-            cave,
-            "size = [60, 30]\nchunk = [-3, 29]",
+            out,
+            "size = [80, 30]\nchunk = [-24, -45]",
             "under the entrance of an endless branch",
         ),
         (

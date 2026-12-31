@@ -35,6 +35,7 @@ use crate::temperature::Temperature;
 use crate::time::{GameTime, HOUR};
 use crate::weather::Override;
 use crate::world::World;
+use crate::world::levels::ice::Air;
 use crate::world::turn::freeze::of_chunk;
 
 /// The ice of each kind of water that freezes under the open sky at one warmth (module docs),
@@ -288,36 +289,35 @@ impl World {
         let Some(record) = level.chunks.get(&c) else {
             return;
         };
-        let fixed = record.temperature;
         let over = self.state.weather_over(&content, &record.id);
         let o = c.origin();
-        // With no special room on the level every cell has the level's own warmth.
-        let flat = (level.rooms().is_empty()).then(|| level.warmth_at(&content, o).tenths());
+        // With no special room and no cave on the level every cell has the chunk's own air.
+        let flat = level.rooms().is_empty() && level.caves.is_empty();
+        let flat = flat.then(|| level.air_at(&content, o));
         let cells = level.terrain.chunk(c).unwrap_or_default();
-        let water: Vec<(Pos, TerrainId, i32)> = (cells.iter().enumerate())
+        let water: Vec<(Pos, TerrainId, Air)> = (cells.iter().enumerate())
             .filter(|(_, t)| content.terrain(**t).freeze.is_some())
             .map(|(i, t)| {
                 let p = c.cell(i);
-                let warmth = flat.unwrap_or_else(|| level.warmth_at(&content, p).tenths());
-                (p, *t, warmth)
+                (p, *t, flat.unwrap_or_else(|| level.air_at(&content, p)))
             })
             .filter(|(p, _, _)| !level.ice.contains_key(p))
             .collect();
-        // Each water at each warmth gets the same ice: worked out once for the chunk, by
-        // (water, warmth), not again for each cell.
+        // Each water in each air gets the same ice: worked out once for the chunk, by (water,
+        // air), not again for each cell.
         // With the tick it formed, under the open sky (where the temperature is fixed, forever).
-        let mut known: Vec<((TerrainId, i32), _)> = Vec::new();
+        let mut known: Vec<((TerrainId, Air), _)> = Vec::new();
         let mut iced = Vec::with_capacity(water.len());
-        for (p, w, warmth) in water {
-            let (um, formed) = match known.iter().find(|(key, _)| *key == (w, warmth)) {
+        for (p, w, air) in water {
+            let (um, formed) = match known.iter().find(|(key, _)| *key == (w, air)) {
                 Some(&(_, ice)) => ice,
                 None => {
+                    let (fixed, warmth) = air;
                     let ice = match (fixed, content.terrain(w).freeze) {
                         (_, None) => (0, None),
-                        (Some(t), Some(f)) => (
-                            ice::settled(Temperature::from_tenths(t.tenths() + warmth), &f),
-                            None,
-                        ),
+                        (Some(t), Some(f)) => {
+                            (ice::settled(Temperature::from_tenths(t + warmth), &f), None)
+                        }
                         (None, Some(_)) => (self.ice_curves).outdoors(
                             &content,
                             (seed, climate),
@@ -326,7 +326,7 @@ impl World {
                             k,
                         ),
                     };
-                    known.push(((w, warmth), ice));
+                    known.push(((w, air), ice));
                     ice
                 }
             };

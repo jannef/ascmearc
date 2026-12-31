@@ -16,7 +16,8 @@ only with Particles on in [Settings](settings.md).
 
 [Dungeons](dungeons.md) are cool and steady: 10 °C unless a place is colder or warmer, the same day
 and night, whatever the weather outside. Deeper levels may be a little colder, and some places are
-below freezing.
+below freezing. Where a dungeon begins as a cave in the land, it has that steady air as soon as you
+are under the rock, and its water does not freeze with the weather outside.
 
 A wizard's [hearth-warmed rooms](special-rooms.md#room-hearth) are warmer than the air outside.
 The pause menu tells the temperature where you stand, so it changes as you step in.

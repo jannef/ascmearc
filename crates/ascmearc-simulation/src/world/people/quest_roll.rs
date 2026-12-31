@@ -35,7 +35,8 @@ impl World {
     pub(super) fn branch_open(&self, branch: &str) -> bool {
         let way_in = |to: &str| {
             to == branch
-                || (self.content.branch_level(to)).is_some_and(|(d, n)| d.id == branch && n == 1)
+                || (self.content.branch_level(to))
+                    .is_some_and(|(d, n)| d.id == branch && n == d.first())
         };
         (self.content.hidden_locations(&self.state.campaign)).all(|(_, _, h)| {
             let into = h.to.as_deref().is_some_and(way_in);

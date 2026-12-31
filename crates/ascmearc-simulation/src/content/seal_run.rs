@@ -200,7 +200,7 @@ pub(super) fn check(content: &Content) -> Result<(), ContentError> {
         if def.endless.is_some() || def.portal.is_some() {
             continue;
         }
-        for depth in 1..=def.depth {
+        for depth in def.depths() {
             for v in def.vaults(depth) {
                 let at = named
                     .entry((def.campaign.as_deref(), v.as_str()))
@@ -353,8 +353,8 @@ fn drawn_on(content: &Content, vault: &Vault) -> Vec<String> {
     for def in branches.filter(|d| d.campaign == vault.campaign) {
         let every = vault.dungeons.is_empty() || vault.dungeons.contains(&def.id);
         match def.endless.is_some() {
-            true if every => on.push(def.level_id(1)),
-            false if every => on.extend((1..=def.depth).map(|d| def.level_id(d))),
+            true if every => on.push(def.first_id()),
+            false if every => on.extend(def.depths().map(|d| def.level_id(d))),
             _ => {}
         }
         let levels = vault
