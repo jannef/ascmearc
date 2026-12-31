@@ -22,6 +22,7 @@
 //! longer bleeding.").
 
 use crate::action::Event;
+use crate::combat::Blow;
 use crate::content::{StatusId, Trait};
 use crate::damage::Damage;
 use crate::lang::Msg;
@@ -45,7 +46,7 @@ impl World {
             return 0;
         }
         if self.healing_wounds(id) {
-            let (harm, of) = match self.has_trait(id, Trait::Undead) {
+            let (blow, of) = match self.has_trait(id, Trait::Undead) {
                 true => {
                     let sears = Damage::new(back, self.content.damage_type_id("fire"));
                     let of = if by == id {
@@ -53,18 +54,19 @@ impl World {
                     } else {
                         Harm::Actor(by)
                     };
-                    (self.taken_or_absorbed(id, sears, events), of)
+                    let harm = self.taken_or_absorbed(id, sears, events);
+                    (Blow::plain(harm, sears.kind), of)
                 }
-                false => (back.max(0), Harm::Healing),
+                false => (Blow::plain(back, None), Harm::Healing),
             };
             // One immune to fire takes nothing, and nothing is said.
-            if harm > 0 {
+            if blow.damage > 0 {
                 if id == self.state.player {
                     self.say(msg::health::HEALING_WOUNDS_YOU);
                 } else if let Some(who) = self.seen_phrase(&self.state.actors[&id]) {
                     self.say(Msg::new(msg::health::HEALING_SEARS).role("who", who));
                 }
-                self.hurt(id, harm, of, events);
+                self.hurt_by(id, &blow, of, events);
             }
             if by == self.state.player {
                 self.provoke(id);

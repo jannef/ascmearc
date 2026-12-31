@@ -529,11 +529,15 @@ mod tests {
         for (percent, sure) in [(0, 10), (100, 0), (250, 0), (-100, 20), (-200, 30)] {
             assert_eq!(dose(10, percent, &mut rng), sure, "{percent} %");
         }
-        for (percent, mean) in [(50, 500), (75, 250), (-50, 1500), (-150, 2500)] {
-            let taken = (0..1000)
-                .map(|_| i32::from(dose(1, percent, &mut rng)))
-                .sum::<i32>();
-            assert!((taken - mean).abs() < 60, "{percent} %: {taken} of 1000");
+        // On both sides of the chance.
+        for (percent, chance, sure) in [(50, 50, 0), (75, 25, 0), (-50, 50, 1), (-150, 50, 2)] {
+            for (draw, taken) in [(chance - 1, sure + 1), (chance, sure)] {
+                let mut rng = (0..)
+                    .map(|seed| Rng::stream(seed, "dose"))
+                    .find(|rng| rng.clone().below(100) == draw)
+                    .expect("a stream");
+                assert_eq!(dose(1, percent, &mut rng), taken, "{percent} %, {draw}");
+            }
         }
     }
 

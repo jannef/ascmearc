@@ -11,8 +11,8 @@ use crate::damage::{Damage, Protection, ResistanceWord};
 use crate::magic::{Affix, Rarity};
 use crate::object::Stack;
 use crate::test_support::{
-    CONTENT, Rolled, enchanted, outfit, replays_and_saves, rig, rig_blow, run, said, scene,
-    severity,
+    CONTENT, Rolled, at_the_edge, enchanted, outfit, replays_and_saves, rig, rig_all, rig_blow,
+    run, said, scene, severity,
 };
 use crate::world::*;
 
@@ -488,40 +488,71 @@ fn every_hit_that_does_poison_damage_gives_a_degree_of_poisoned() {
 #[test]
 fn a_resistance_keeps_degrees_of_poison_from_taking() {
     let status = CONTENT.status_id("poisoned").expect("poisoned");
-    for (percent, few, most) in [(50, 30, 70), (75, 10, 40), (-50, 130, 170), (100, 0, 0)] {
-        let (mut w, id) = poisonable(percent);
-        let taken: u16 = (0..100)
-            .map(|_| {
-                w.edit_actor(id).expect("there").effects.remove(status);
-                w.afflict(id, status, 1, None, &mut Vec::new());
-                poisoned(&w, id)
-            })
-            .sum();
-        assert!((few..=most).contains(&taken), "{percent} %: {taken} of 100");
+    let dosed = |w: &mut World, id| {
+        w.afflict(id, status, 1, None, &mut Vec::new());
+        poisoned(w, id)
+    };
+    for (percent, chance, degrees) in [(50, 50, (1, 0)), (75, 25, (1, 0)), (-50, 50, (2, 1))] {
+        let (w, id) = poisonable(percent);
+        let label = format!("status/dose/{}/poisoned", w.state.actors.key(id));
+        at_the_edge(&w, &label, chance, |w| dosed(w, id), degrees);
     }
+    let (mut w, id) = poisonable(100);
+    assert_eq!(dosed(&mut w, id), 0, "immune");
 }
 
-/// Four degrees of poison: the hit points they cost, to a fraction of one, and the seconds they
-/// last.
+/// Doses of poison on one of a resistance: the hit points they cost, the share of one more left
+/// as they wear off, in three-thousandths (a tick is 30 s at 100 %), decided by one draw, and the
+/// seconds they last.
 #[test]
 fn a_resistance_lessens_poison_and_sheds_it_sooner() {
     let status = CONTENT.status_id("poisoned").expect("poisoned");
-    for (percent, cost, lasts) in [(0, 10, 120), (50, 3, 80), (-50, 22, 180), (100, 0, 1)] {
+    for (percent, degrees, cost, share, lasts) in [
+        (0, 1, 1, 0_u32, 30),
+        (1, 1, 0, 2871, 29),
+        (50, 1, 0, 1000, 20),
+        (-50, 1, 2, 750, 45),
+        (0, 4, 10, 0, 120),
+        (50, 4, 3, 1000, 80),
+        (-50, 4, 22, 1500, 180),
+    ] {
         let (mut w, id) = poisonable(percent);
-        let def = CONTENT.status(status);
         let mut frostling = w.edit_actor(id).expect("there");
         frostling.hp_base = 1000;
-        frostling.effects.add(status, def, 4, None);
+        (frostling.effects).add(status, CONTENT.status(status), degrees, None);
         drop(frostling);
         w.state.actors.get_mut(&id).expect("there").hp = 1000;
-        let start = w.state.time;
-        w.pass_time([id].into_iter(), start, lasts - 1, &mut Vec::new());
-        assert!(poisoned(&w, id) > 0, "{percent} %");
-        let start = start + crate::time::Duration::seconds(lasts - 1);
-        w.pass_time([id].into_iter(), start, 1, &mut Vec::new());
-        assert_eq!(poisoned(&w, id), 0, "{percent} %");
-        assert_eq!(1000 - w.state.actors[&id].hp, cost, "{percent} %");
+        let label = format!("status/last/{}/poisoned", w.state.actors.key(id));
+        // The draw one under the share costs a hit point more, the draw on it none.
+        let edge = [
+            share.checked_sub(1).map(|d| (d, cost + 1)),
+            Some((share, cost)),
+        ];
+        for (draw, cost) in edge.into_iter().flatten() {
+            let mut w = w.clone();
+            rig_all(&mut w, [&label], |[mut r]| r.below(3000) == draw);
+            let start = w.state.time;
+            w.pass_time([id].into_iter(), start, lasts - 1, &mut Vec::new());
+            assert!(poisoned(&w, id) > 0, "{percent} %, {degrees}");
+            let start = start + crate::time::Duration::seconds(lasts - 1);
+            w.pass_time([id].into_iter(), start, 1, &mut Vec::new());
+            assert_eq!(poisoned(&w, id), 0, "{percent} %, {degrees}");
+            let lost = 1000 - w.state.actors[&id].hp;
+            assert_eq!(lost, cost, "{percent} %, {degrees}: a draw of {draw}");
+        }
     }
+}
+
+#[test]
+fn one_come_to_be_immune_is_rid_of_its_poison() {
+    let status = CONTENT.status_id("poisoned").expect("poisoned");
+    let (mut w, id) = poisonable(100);
+    let def = CONTENT.status(status);
+    (w.edit_actor(id).expect("there").effects).add(status, def, 4, None);
+    assert_eq!(poisoned(&w, id), 4);
+    let start = w.state.time;
+    w.pass_time([id].into_iter(), start, 1, &mut Vec::new());
+    assert_eq!(poisoned(&w, id), 0);
 }
 
 #[test]

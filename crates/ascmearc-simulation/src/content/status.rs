@@ -833,6 +833,12 @@ fn check(def: &mut StatusDef) -> Result<(), String> {
     if def.mana_damage > 0 && def.tick.is_none() {
         return Err("`mana_damage` needs a `tick`".into());
     }
+    if def.harm_gives > 0 && def.damage_type.is_none() {
+        return Err("harm_gives: needs a `damage_type`".into());
+    }
+    if def.harm_gives > def.max {
+        return Err(format!("harm_gives: at most {} (max)", def.max));
+    }
     // One from past the status's max would never count.
     if let Some(p) = def.penalty
         && p.from > def.max
@@ -982,6 +988,14 @@ mod tests {
                 "unknown variant `stack`",
             ),
             (format!("{BLEEDING}colour = 1\n"), "unknown field `colour`"),
+            (
+                format!("{BLEEDING}harm_gives = 1\n"),
+                "harm_gives: needs a `damage_type`",
+            ),
+            (
+                format!("{BLEEDING}damage_type = \"poison\"\nharm_gives = 6\n"),
+                "harm_gives: at most 5 (max)",
+            ),
         ] {
             let e = parse("status.toml", &text).unwrap_err();
             assert!(e.message.contains(why), "{why}: {}", e.message);

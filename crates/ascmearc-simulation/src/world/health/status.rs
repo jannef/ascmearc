@@ -695,10 +695,21 @@ impl World {
             // Holy wrath's turns, each paid for below (`holy_wrath.rs`).
             let mut wrath_turns = 0;
             // Only an actor with a status has one to tick (an edit makes its numbers again).
+            let who = actor.key;
             if !actor.effects.is_empty() {
                 for e in actor.edit(&content).effects.iter_mut() {
                     let (def, pace) = (content.status(e.status), pace(e.status));
-                    let (ticks, eased) = e.advance_every(def, pace, step);
+                    let (mut ticks, eased) = e.advance_every(def, pace, step);
+                    let eased = u16::try_from(eased).unwrap_or(u16::MAX);
+                    e.severity = e.severity.saturating_sub(eased);
+                    if let Some((banked, every)) = e.left_over(def) {
+                        let mut rng = state.draws.keyed(
+                            state.seed,
+                            state.time.seconds(),
+                            format_args!("status/last/{who}/{}", def.id),
+                        );
+                        ticks += u64::from(rng.below(every) < banked);
+                    }
                     if Some(e.status) == wrath {
                         wrath_turns += ticks;
                     }
@@ -720,9 +731,6 @@ impl World {
                             moment.by.get_or_insert((e.status, e.by));
                         }
                     }
-                    e.severity = e
-                        .severity
-                        .saturating_sub(u16::try_from(eased).unwrap_or(u16::MAX));
                 }
             }
             if mended > 0 {

@@ -10,7 +10,8 @@
 //!   as often at `n` degrees: the effect banks `seconds × severity` "degree-seconds" ([`Effect::
 //!   tick`]) and ticks for every `tick` of them, so a change of severity changes the pace at
 //!   once and nothing is lost or gained by splitting time. A tick costs the status's `damage` in
-//!   hit points. A resistance to its damage type makes each second count less ([`Pace`]).
+//!   hit points. A resistance to its damage type makes each second count less ([`Pace`]), and
+//!   what is banked as it eases away is one tick more by that chance ([`Effect::left_over`]).
 //! - **Easing**: a status with `eases` loses a degree every `eases` seconds ([`Effect::wear`]),
 //!   sooner on one who resists its damage type;
 //!   at none it is gone. Without, it lasts until cured.
@@ -114,6 +115,13 @@ impl Effect {
             worn / u64::from(every)
         });
         (ticks, eased)
+    }
+
+    /// What one of a damage type that has eased away left banked, of what a tick takes: the
+    /// chance of its last tick, so that a resistance costs its share on the mean.
+    pub fn left_over(&self, def: &StatusDef) -> Option<(u32, u32)> {
+        let every = def.tick.filter(|_| def.damage_type.is_some())?;
+        (self.severity == 0 && self.tick > 0).then_some((self.tick, every.saturating_mul(100)))
     }
 }
 

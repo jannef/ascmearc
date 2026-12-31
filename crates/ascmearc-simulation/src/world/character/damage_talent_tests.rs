@@ -7,7 +7,7 @@ use crate::character::CharacterSpec;
 use crate::damage::{Damage, ResistanceWord};
 use crate::object::Stack;
 use crate::stats::{PerStat, Stats};
-use crate::test_support::{CONTENT as BUILTIN, last, level_to, object, run, wear};
+use crate::test_support::{CONTENT as BUILTIN, at_the_edge, last, level_to, object, run, wear};
 use crate::world::*;
 
 /// A human warrior in the showcase, every score 14, holding nothing.
@@ -72,14 +72,12 @@ fn a_ward_against_poison_lessens_its_damage_and_keeps_degrees_off() {
     let poisoned = content.status_id("poisoned").expect("poisoned");
     give(&mut w, "elemental_ward", Some("poison"));
     assert_eq!(taken(&w, poison), 5, "25 %, rounded half up");
-    let mut events = Vec::new();
-    let mut taken = 0;
-    for _ in 0..100 {
-        w.edit_player().effects.remove(poisoned);
-        w.afflict(me, poisoned, 1, None, &mut events);
-        taken += u32::from(w.state.player().effects.has(poisoned));
-    }
-    assert!((60..=90).contains(&taken), "a quarter kept off: {taken}");
+    let has = |w: &mut World| {
+        w.afflict(me, poisoned, 1, None, &mut Vec::new());
+        w.state.player().effects.has(poisoned)
+    };
+    let label = "status/dose/player/poisoned";
+    at_the_edge(&w, label, 75, has, (true, false));
 }
 
 #[test]

@@ -55,7 +55,7 @@
 #   damage_type the kind of damage the status is (poison): a target immune to it never suffers
 #              it and is rid of it, and a resistance of R % keeps each degree from taking by
 #              that chance, takes R % off its ticks, and eases it R % faster (a vulnerability
-#              the other way)
+#              the other way); part of a tick left as it ends is one more by that chance
 #   harm_gives the degrees of it that every hit doing harm of its damage_type gives, with no
 #              check (Poisoned: 1; default none)
 #   cured_by   what cures it at once (an antidote, a potion of clear head's
