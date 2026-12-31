@@ -326,8 +326,8 @@ fn a_healing_draught_that_sears_cures_nothing() {
         let (mut w, them, ..) = healed(letter, "bystander");
         let poisoned = w.content.status_id("poisoned").expect("poisoned");
         let content = w.content.clone();
-        let effects = &mut w.edit_actor(them).expect("there").effects;
-        effects.add(poisoned, content.status(poisoned), 2, None);
+        let def = content.status(poisoned);
+        (w.edit_actor(them).expect("there").effects).add(poisoned, def, 2, None);
         let by = w.state.player;
         w.healing_draught((by, them), None, (&dice, &cures), &mut Vec::new());
         assert_eq!(severity(&w, them, "poisoned"), left, "{letter}");
