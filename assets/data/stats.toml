@@ -33,7 +33,7 @@
 # only the rules of the stats the cast spell's `[spell.scales]` name (damage's, else
 # Intelligence; reach's; duration's), `resisted` (a check won against a disease, a creature's
 # rider, aura, or drain, fear) only the rule of the stat the check was made with, and `crafted`
-# (long craft work done to its end) only the rule of the stat the work is made with: its check's
+# (long craft work done to its end, a recipe's only if it used something up) only the rule of the stat the work is made with: its check's
 # (recipes.toml's professions: Dexterity for ammunition and gems, Intelligence for a brew; a rig
 # Dexterity, making out a scroll Intelligence). The chances are first guesses.
 

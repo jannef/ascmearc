@@ -789,8 +789,8 @@ impl Stack {
             && self.rare().worked == other.rare().worked
     }
 
-    /// `count` of these goods, without magic or age: the object, what it is made of, and what an
-    /// anvil has done to it.
+    /// `count` of these goods, without magic or age: the object, what it is made of, and its
+    /// make.
     pub(crate) fn goods(&self, count: u32) -> Stack {
         let mut goods = Stack::new(self.object, count);
         if self.rare().parts.is_some() || self.worked().is_some() {

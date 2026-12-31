@@ -8,9 +8,12 @@
 //!   comes into view; you put down your work."); the time is spent and nothing else happens.
 //! - **Done**: the stacks the task works on ([`Job::on`]) are found again ([`World::worked_on`])
 //!   and handed to it ([`Job::found`]); any gone ends the work on nothing
-//!   ([`Job::nothing_left`]). Then the task finishes ([`Job::done`]): its own checks, what comes
-//!   of them, its skill marks.
-//! - **The stat**: work done to its end, whatever came of it, trains the stat it is made
+//!   ([`Job::nothing_left`]). Then the task finishes ([`Job::done`]): its own checks and what
+//!   comes of them.
+//! - **Used up**: a recipe that used up nothing (stones for a sling, arrows cut in the woods, a
+//!   spoiled batch) gives no mark and is no deed: what costs nothing would give without end.
+//! - **The skill**: a recipe ([`Job::recipe`]) may mark its skill ([`Use::Craft`]).
+//! - **The stat**: work done to its end, whatever its check came to, trains the stat it is made
 //!   with ([`Job::stat`], asked of the stacks found before the task finishes), through the
 //!   `crafted` rules of that stat (`data/stats.toml`, [`World::train_craft`]), and is its deed
 //!   ([`Job::deed`]: a recipe made, a gem cut or set, a trap rigged).
@@ -18,9 +21,10 @@
 //! A new rule for every long work (an interruption) goes here once.
 
 use crate::action::Event;
-use crate::content::{ActionKind, Content};
+use crate::content::{ActionKind, Content, RecipeId};
 use crate::lang::Msg;
 use crate::msg;
+use crate::skills::Use;
 use crate::stats::Stat;
 use crate::time::Duration;
 use crate::world::turn::rest::Ended;
@@ -71,10 +75,16 @@ pub(in crate::world) trait Job {
         None
     }
 
-    /// The time is up and the stacks are found: the work's own end.
-    fn done(&self, w: &mut World, events: &mut Vec<Event>);
+    /// The time is up and the stacks are found: the work's own end. For a recipe, whether it
+    /// used anything up (module docs); nothing asks it of other work.
+    fn done(&self, w: &mut World, events: &mut Vec<Event>) -> bool;
 
-    /// The deed work done to its end is, whatever came of it (a god may notice it:
+    /// The recipe worked on, whose skill its end may mark; `None` for work that is none.
+    fn recipe(&self) -> Option<RecipeId> {
+        None
+    }
+
+    /// The deed work done to its end is, whatever its check came to (a god may notice it:
     /// `world/faith/piety.rs`). `None`: nothing.
     fn deed(&self) -> Option<Deed> {
         None
@@ -151,7 +161,16 @@ impl World {
                 Some(now) => self.end_seen(events, |w, events| {
                     job.found(&now);
                     let stat = job.stat(w);
-                    job.done(w, events);
+                    let used = job.done(w, events);
+                    if let Some(recipe) = job.recipe() {
+                        if !used {
+                            return;
+                        }
+                        if w.trains(Use::Craft) {
+                            let skill = w.content.recipe(recipe).skill;
+                            w.train_skill(Use::Craft, skill);
+                        }
+                    }
                     if let Some(stat) = stat {
                         w.train_craft(stat);
                     }

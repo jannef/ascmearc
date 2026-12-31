@@ -18,8 +18,8 @@
 //!   with neither to lose. Failed by `set_shatters_by` or more, the gem shatters
 //!   ([`crate::check::fumbled`]).
 //! - **What a set gem does**: nothing but its worth, as a found one.
-//! - **Marks**: [`Use::Craft`] on the recipe's skill alone ([`World::train_skill`]), whatever came
-//!   of it. No noise, no alignment.
+//! - **Marks**: `world/turn/work.rs`'s, whatever came of it: the gem is always worked. No noise,
+//!   no alignment.
 //!
 //! [`Action::Craft`]: crate::action::Action::Craft
 //! [`Effect::Craft`]: crate::skills::Effect::Craft
@@ -38,7 +38,6 @@ use crate::msg;
 use crate::object::Stack;
 use crate::rng::draw;
 use crate::scroll_label::Lore;
-use crate::skills::Use;
 use crate::stats::Stat;
 use crate::world::turn::work::{Begun, Job, Task, Work};
 use crate::world::{Actor, World};
@@ -239,8 +238,12 @@ impl Job for Setting {
         Some(crate::world::Deed::GemSet)
     }
 
-    fn done(&self, w: &mut World, _: &mut Vec<Event>) {
-        w.gem_set(*self);
+    fn recipe(&self) -> Option<RecipeId> {
+        Some(self.recipe)
+    }
+
+    fn done(&self, w: &mut World, _: &mut Vec<Event>) -> bool {
+        w.gem_set(*self)
     }
 }
 
@@ -277,14 +280,15 @@ impl World {
         Ok((said, Work::spent(Task::Set(work), def.seconds)))
     }
 
-    /// The setting of `work` is done: the check, the item and the gem after it, the mark.
-    fn gem_set(&mut self, work: Setting) {
+    /// The setting of `work` is done: the check, the item and the gem after it. Whether
+    /// the gem was worked.
+    fn gem_set(&mut self, work: Setting) -> bool {
         let content = self.content.clone();
         let def = content.recipe(work.recipe);
         let picks = [Some(work.item), Some(work.gem)];
         let Ok((_, _, gem, cutting, made)) = resolve(&content, self.state.player(), &picks) else {
             self.say(msg::crafting::NOTHING_LEFT_TO_WORK_ON);
-            return;
+            return false;
         };
         let (modifier, against) = self.gem_check(def, gem);
         let natural = combat::roll_natural(&mut draw!(self, "set/player"));
@@ -294,9 +298,7 @@ impl World {
             shatters_by,
         );
         self.set_out(work, gem, cutting, made, band);
-        if self.trains(Use::Craft) {
-            self.train_skill(Use::Craft, def.skill);
-        }
+        true
     }
 
     /// What came of band `band` on `work`: the item `made` replaces one of the item and the gem

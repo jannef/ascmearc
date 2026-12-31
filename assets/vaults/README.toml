@@ -39,8 +39,9 @@
 #    carried within reach of an entrance without unlocking a door, and every walkable cell is
 #    reached from an entrance: the loader does not check either. A chest is the keyless
 #    lock. `locked = true` on a door is not used.
-# 13. An altar, anvil, or spring in a vault works as it does anywhere (its room effect in
-#    `data/room_effects/` names the terrain), so it is part of what the vault offers. An altar
+# 13. An altar or a spring in a vault works as it does anywhere (its room effect in
+#    `data/room_effects/` names the terrain), so it is part of what the vault offers; an anvil
+#    is only furniture. An altar
 #    names its `side` or `faith` (`data/altars.toml`): the loader refuses a bare one.
 # 14. Campaign lore stays in campaign vaults. A shared vault names no place, people, god, or
 #    event; its names are kinds of place (a mead-hall, a cairn).

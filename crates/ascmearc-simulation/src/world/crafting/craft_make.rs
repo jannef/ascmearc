@@ -26,11 +26,11 @@
 //!   `failure`, or its `fumble` when failed by `fumble_by` or more ([`crate::check::fumbled`]);
 //!   the inputs are spent either way. What is made of a labelled type (a potion) is named truly
 //!   beforehand and its type learned when made: the maker knows their work.
-//! - Either way the skill may earn a mark ([`Use::Craft`]).
+//! - What it used up, if anything, makes the work count for the skill, the stat, and the gods
+//!   (`world/turn/work.rs`).
 //!
 //! [`PerceptionView::craft_steps`]: crate::perception::PerceptionView::craft_steps
 //! [`ActionKind::Craft`]: crate::content::ActionKind::Craft
-//! [`Use::Craft`]: crate::skills::Use::Craft
 
 use super::craft::{RecipeLack, known_object, lack, object};
 use super::fletch;
@@ -46,7 +46,6 @@ use crate::msg;
 use crate::object::Stack;
 use crate::rng::draw;
 use crate::scroll_label::Lore;
-use crate::skills::Use;
 use crate::stats::Stat;
 use crate::time::Duration;
 use crate::world::turn::work::{Begun, Job, Task, Work};
@@ -376,8 +375,12 @@ impl Job for Crafting {
         Some(crate::world::Deed::Crafted)
     }
 
-    fn done(&self, w: &mut World, _: &mut Vec<Event>) {
-        w.crafted(*self);
+    fn recipe(&self) -> Option<RecipeId> {
+        Some(self.recipe)
+    }
+
+    fn done(&self, w: &mut World, _: &mut Vec<Event>) -> bool {
+        w.crafted(*self)
     }
 }
 
@@ -433,25 +436,24 @@ impl World {
             + fletch::fletcher_check(content, self.state.player(), def)
     }
 
-    /// The work of `work` is done: the plan again, the check, what comes of it, the mark.
-    fn crafted(&mut self, work: Crafting) {
+    /// The work of `work` is done: the plan again, the check, what comes of it. Whether
+    /// anything was used up.
+    fn crafted(&mut self, work: Crafting) -> bool {
         let content = self.content.clone();
         let def = content.recipe(work.recipe);
         let picks = &[work.pick][..usize::from(work.pick.is_some())];
         let Ok(resolved) = self.makes(def, picks) else {
             self.say(msg::crafting::NOTHING_LEFT_TO_WORK_WITH);
-            return;
+            return false;
         };
         let natural = combat::roll_natural(&mut draw!(self, "craft/check/player"));
         let margin = crate::check::margin(natural, self.craft_modifier(def), def.difficulty);
-        self.make_out(def, resolved, margin);
-        if self.trains(Use::Craft) {
-            self.train_skill(Use::Craft, def.skill);
-        }
+        self.make_out(def, resolved, margin)
     }
 
-    /// What came of a check made by `margin` on `resolved` (the module docs).
-    fn make_out(&mut self, def: &RecipeDef, resolved: Resolved, margin: i32) {
+    /// What came of a check made by `margin` on `resolved` (the module docs). Whether anything
+    /// was used up.
+    fn make_out(&mut self, def: &RecipeDef, resolved: Resolved, margin: i32) -> bool {
         match def.spoils {
             Some(spoils) => self.brew_out(def, spoils, resolved, margin),
             None => self.batch_out(def, resolved, margin),
@@ -460,14 +462,16 @@ impl World {
 
     /// Gives up what `spends` take for `made` made, highest position
     /// first, so a stack used up leaves the others where they were; what is worn and wielded
-    /// follows the stacks after it up a place.
-    fn spend_out(&mut self, mut spends: Vec<Spend>, made: u32) {
+    /// follows the stacks after it up a place. Whether there was anything to give up.
+    fn spend_out(&mut self, mut spends: Vec<Spend>, made: u32) -> bool {
+        let used = !spends.is_empty();
         let content = self.content.clone();
         spends.sort_by_key(|s| std::cmp::Reverse(s.at));
         for spend in spends {
             let gone = spend.count * if spend.each { made } else { 1 };
             self.edit_player().inventory.spend(spend.at, gone, &content);
         }
+        used
     }
 
     /// `made` into the player's pack, known for what it is. Returns its name.
@@ -481,8 +485,8 @@ impl World {
     }
 
     /// A counted recipe's outcome: the count rolled and scaled, at most what the chosen stack
-    /// covers.
-    fn batch_out(&mut self, def: &RecipeDef, resolved: Resolved, margin: i32) {
+    /// covers. Whether anything was used up.
+    fn batch_out(&mut self, def: &RecipeDef, resolved: Resolved, margin: i32) -> bool {
         let content = self.content.clone();
         let me = self.state.player();
         let share = fletch::share(&content, me, def);
@@ -499,9 +503,9 @@ impl World {
         let made = made.max(0).unsigned_abs().min(resolved.most);
         if made == 0 {
             self.say(msg::crafting::SPOIL_BATCH);
-            return;
+            return false;
         }
-        self.spend_out(resolved.spends, made);
+        let used = self.spend_out(resolved.spends, made);
         let mut stack = resolved.made;
         stack.count = made;
         let improved = grade(settings, margin).improvements();
@@ -511,29 +515,31 @@ impl World {
         }
         let name = self.hand_made(stack);
         self.say(Msg::new(msg::crafting::YOU_MAKE).role("what", name));
+        used
     }
 
     /// A brew's outcome: the thing made, or what it spoils into (`spoils`), with the
-    /// profession's line.
+    /// profession's line. Whether anything was used up.
     fn brew_out(
         &mut self,
         def: &RecipeDef,
         [failure, fumble]: [crate::content::ObjectId; 2],
         resolved: Resolved,
         margin: i32,
-    ) {
+    ) -> bool {
         let content = self.content.clone();
-        self.spend_out(resolved.spends, 1);
+        let used = self.spend_out(resolved.spends, 1);
         if margin >= 0 {
             let name = self.hand_made(resolved.made);
             self.say(Msg::new(msg::crafting::MADE_PLAIN).role("what", name));
-            return;
+            return used;
         }
         let fumbled = crate::check::fumbled(margin, content.recipes().settings().fumble_by);
         let skill = &content.skill(def.skill).id;
         self.say(data_line::said(data_line::profession(skill, fumbled)));
         let name = self.hand_made(Stack::one(if fumbled { fumble } else { failure }));
         self.say(Msg::new(msg::crafting::LEFT_WITH).role("what", name));
+        used
     }
 }
 

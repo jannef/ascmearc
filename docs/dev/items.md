@@ -266,7 +266,8 @@ identified and its type learned (#1357: the recipe names it, so making it teache
 
 Every long craft and Decipher goes through `World::work` (`world/turn/work.rs`): a `Task`
 variant and its `Job`. **A rule for every craft goes in `work.rs` once.** The stacks are found
-again at the end (`World::worked_on`), never trusted by position. A craft draws its check as the
+again at the end (`World::worked_on`), never trusted by position. A recipe that used nothing up
+marks no skill or stat and is no deed, whatever it makes (`Job::done`). A craft draws its check as the
 work ends, so tests rig the natural roll at that second, never a seed searched for the outcome.
 
 ## Shops

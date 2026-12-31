@@ -539,7 +539,7 @@ impl Use {
             Use::Kick => "kicking at a closed door",
             Use::Pick => "a try at picking a lock",
             Use::Wedge => "wedging a door shut",
-            Use::Craft => "making a recipe, whatever comes of it",
+            Use::Craft => "making a recipe that uses something up, whatever comes of it",
             Use::Wade => "a step wading through water or marsh",
             Use::RoughStep => "a step onto rough ground that slows (bush, reeds, rubble, ice)",
             Use::Staggered => "acting while Staggered",

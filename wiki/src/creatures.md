@@ -14,7 +14,7 @@ More about creatures:
   game never shows.
 - [Creatures' gear](creature-gear.md): the arms and armour they carry, and their condition.
 - [Greater and lesser creatures](creature-grades.md): why two of a kind are not the same fight.
-- [What creatures leave](creature-drops.md): the hides, bones, flint, and essences their bodies
+- [What creatures leave](creature-drops.md): the herbs and essences their bodies
   leave when they die.
 
 ## Factions

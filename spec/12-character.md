@@ -161,6 +161,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 - Recipes are known by skill value, never learned. Every recipe is its skill's (the owner): the untrained see none and may make none.
 - A recipe that cannot be made now is greyed with the first reason, in words.
 - Making something takes the recipe's time (interrupted, only the time is lost), then one check: the profession's stat, its craft points, and talents, against the difficulty. Only the margin counts (no sure ends).
+- A recipe that uses nothing up (sling stones, arrows cut in a wood, a spoiled batch) trains nothing and pleases no god.
 - Fletching: arrows and bolts are Woodcraft recipes, made of wood alone (the owner). The owner: "Do not require small blade in hand, just in inventory is fine." The margin scales the count made and grades the batch (plain, Fine, Marvellous, Masterwork).
 - Jewelcraft cuts gems (the margin sets the cut) and sets them into an item's ornament.
 - Alchemy brews potions from herbs and elemental essences. The maker always knows what they made; a failure makes a murky draught.

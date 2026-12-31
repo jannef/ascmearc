@@ -36,7 +36,7 @@ use crate::world::{ActorId, AttackSkills, Spent, World};
 impl World {
     /// The closed door at `p` breaks, whatever broke it (a kick, a creature's at a wedge, a
     /// force blast): it is gone, its cell the ground it stood on (`LevelState::ground_at`, else
-    /// the open door's own default), and its `pieces` of stock lie there, a count drawn by the
+    /// the open door's own default), and its `pieces` of wood lie there, a count drawn by the
     /// cell (`door/pieces/x,y`). Its lock, trap, and wedge go with it (`set_terrain`). Pushes
     /// `Event::DoorBroken`.
     pub(in crate::world) fn break_door(&mut self, p: Pos, events: &mut Vec<Event>) {

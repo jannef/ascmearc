@@ -1,5 +1,5 @@
 //! A stack's rare fields: the ones most stacks leave empty (its magic, its own parts, a
-//! food's age, a wand's charges and rung, a light's mode, an anvil's work, a unique's scars),
+//! food's age, a wand's charges and rung, a light's mode, its improvements or damage, a unique's scars),
 //! kept together in one block behind a pointer, [`Stack`]'s `rare`, which is `None` while every
 //! one of them is empty. A plain stack is then its object, its count, and one null pointer: 16
 //! bytes, where it was 80.

@@ -83,6 +83,8 @@
 #                                      fighting style: the class's weapon_skills or styles, or
 #                                      the set of its choice that was picked (the berserker's great axe with
 #                                      axes, the thief's second dagger with Twin Blades)
+#                   trade = "id"       only if the class's skill_choice picked that skill (the
+#                                      commoner's knife with Woodcraft)
 #                   magic = "any"      a base item (one with a `kind`) made as loot makes it, its
 #                                      rarity rolled: "any" (perhaps magic), "magic" (magic or
 #                                      rare), or "rare"; unidentified

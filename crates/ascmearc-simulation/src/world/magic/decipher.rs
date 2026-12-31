@@ -109,8 +109,9 @@ impl Job for Deciphering {
         Some(Stat::Intelligence)
     }
 
-    fn done(&self, w: &mut World, _: &mut Vec<Event>) {
+    fn done(&self, w: &mut World, _: &mut Vec<Event>) -> bool {
         w.deciphered(self.item);
+        false
     }
 }
 

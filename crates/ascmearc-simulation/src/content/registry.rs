@@ -498,8 +498,7 @@ content! {
             // A status's form is a creature type that may take it.
             content.check_forms()?;
             content.load_gems(files)?;
-            // Recipes after stock, terrain, and gems: a stock part's materials must be the
-            // profession's, and an ornament needs the result's ornament part.
+            // Recipes after the objects they take and make, and the skills they belong to.
             let settings = (recipe::SETTINGS, files.get(recipe::SETTINGS)?);
             content.recipes = recipe::parse(settings, files.table("recipes"), &content)?;
             // Unique items before everything that may place one (gear, shops, levels, kits, quests).

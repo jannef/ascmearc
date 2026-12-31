@@ -18,10 +18,15 @@ read a [scroll that changes an item](scrolls.md#scrolls-that-change-an-item).
 
 ## Batches of ammunition
 
-Every recipe of [Woodcraft](skills.md#skill-woodcraft) makes a **batch**. Its shafts and heads are
-all of wood, so all you need is a billet of wood, and a knife to work it with. Broken
-[doors](doors.md#a-broken-door) leave billets, and Jory's Outfitters in
-[Gimmwīc](ascmearc.md#gimmwīc) sells them.
+Every recipe of [Woodcraft](skills.md#skill-woodcraft) makes a **batch**:
+
+- **Arrows and bolts** are all of wood, heads and shafts. A batch takes a billet of wood, a knife to
+  work it with, and the bow or crossbow [ready](ranged.md#getting-ready). Broken
+  [doors](doors.md#a-broken-door) leave billets, and Jory's Outfitters in
+  [Gimmwīc](ascmearc.md#gimmwīc) sells them. In the woods you need no billet (see
+  [Fletching](skill-uses.md#fletching)).
+- **Sling stones** take nothing but time.
+- **Flaming arrows** take plain arrows and a flask of oil.
 
 {{#include generated/recipes-woodcraft.md}}
 
@@ -29,6 +34,11 @@ You know a recipe by your skill, never by learning it. [Flaming arrows](ammuniti
 wrapped in rag and soaked in a [flask of oil](potions.md#potion-flask-of-oil). They take one arrow
 each, so four arrows make at most four. The flask counts only once you
 [know what it is](potions.md#unknown-potions).
+
+**A batch that uses nothing up teaches you nothing.** It gives no training mark, neither in Woodcraft
+nor in [Dexterity](stats.md#stat-dexterity), and it pleases no [god](piety.md). So it is with sling
+stones, with arrows cut in the woods, and with a spoiled batch, which leaves you your billet.
+The same goes for every recipe.
 
 ## How well a batch comes out
 
@@ -44,7 +54,7 @@ Half a batch is rounded up. Flaming arrows have no grade: they are always plain.
 
 ## Crafting trains your stats
 
-Work that runs its full time, however it comes out, may also [train](stats.md#raising-your-stats)
+Work that runs its full time, and a recipe that also uses something up, may [train](stats.md#raising-your-stats)
 the stat its check uses: 40 % of the time it earns that stat a training mark. Woodcraft,
 [cutting and setting gems](gem-cutting.md), and [rigging a trap](traps.md#rigging-traps) train
 [Dexterity](stats.md#stat-dexterity). A [brew](recipes-alchemy.md) trains

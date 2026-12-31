@@ -4,7 +4,7 @@
 //! name, worth, weight, and how it lasts, is the stack's.)
 //!
 //! To a hole in the world (`world/magic/hole.rs`) none of it does anything: only what its things
-//! are made of and an anvil's work count.
+//! are made of and their improvements or damage count.
 
 use crate::content::{Content, Power, PowerDef, UniqueDef};
 use crate::magic::{Effect, Mods};

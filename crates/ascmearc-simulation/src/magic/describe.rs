@@ -418,8 +418,8 @@ fn lines_named(stack: &Stack, content: &Content, name: Phrase) -> Vec<Line> {
         };
         out.push(line(LineKind::Base, said));
     }
-    // Its own stats as it is made: another material's damage and Protection, the dice an
-    // anvil's work left it.
+    // Its own stats as it is made: another material's damage and Protection, the dice
+    // its improvements or damage left it.
     let (_, damage) = crate::variant::weapon(def, &parts, content);
     let protection = stack.base_protection(content);
     let shield = def.shield + crate::variant::shield(def, &parts, content);

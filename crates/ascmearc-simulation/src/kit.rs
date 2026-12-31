@@ -4,7 +4,7 @@
 //!
 //! [`roll`] makes a character's kit from the stream `character/kit/<race>,<class>`
 //! (its own, so no other roll of character creation moves), going through the kits' lines in
-//! that order and drawing only for a line that applies (its `trained` holds): one
+//! that order and drawing only for a line that applies (its `trained` and `trade` hold): one
 //! draw to pick among its alternatives when it has several, then, for a `magic` line, the loot
 //! draws that make it ([`loot::make`] at item level [`ITEM_LEVEL`]). Each item goes into the pack
 //! (a stackable one joins a stack of the same), and a `wield` or `wear` line's item into the first
@@ -35,6 +35,7 @@ use crate::equipment::{self, Equipment};
 use crate::magic::loot::{self, Finder, Origin, Spec};
 use crate::object::{self, Stack};
 use crate::rng::Rng;
+use crate::skills::SkillId;
 
 /// The item level a kit's magic items are made at.
 pub const ITEM_LEVEL: u8 = 1;
@@ -104,12 +105,13 @@ impl Pack {
 }
 
 /// The kit of `character`, whose class trained the weapon skills and styles `trained` (its fixed
-/// ranks and the sets of its choices that were picked), in a run with `seed`: see the module
+/// ranks and the sets of its choices that were picked) and picked them `trade`, in a run with `seed`: see the module
 /// docs.
 pub fn roll(
     content: &Content,
     character: &Character,
     trained: &[WeaponSkillId],
+    trade: Option<SkillId>,
     seed: u64,
 ) -> Pack {
     let spec = &character.spec;
@@ -119,7 +121,7 @@ pub fn roll(
     let kits = kits_of(content, character);
     let lines = || (kits.iter()).flat_map(|k| k.items());
     for line in lines().filter(|l| !l.fill) {
-        if line.applies(trained) {
+        if line.applies(trained, trade) {
             give(content, &mut pack, &mut rng, line, trained, bare);
         }
     }
@@ -134,7 +136,7 @@ pub fn roll(
     }
     // Last what fills the slots still free.
     for line in lines().filter(|l| l.fill) {
-        if line.applies(trained) {
+        if line.applies(trained, trade) {
             give(content, &mut pack, &mut rng, line, trained, bare);
         }
     }
@@ -322,6 +324,22 @@ mod tests {
         assert!(!held.iter().any(|(o, _)| o == "stiletto"), "{held:?}");
     }
 
+    /// Only the commoner whose trade is Woodcraft has a knife: its recipes want one.
+    #[test]
+    fn a_woodcraft_commoner_starts_with_a_knife() {
+        let class = CONTENT.class("commoner").expect("commoner");
+        let trades = &class.skill_choice.as_ref().expect("a choice").skills;
+        for (at, &trade) in trades.iter().enumerate() {
+            let seed = rig_seed("character/skill-choice/human,commoner", |r| {
+                r.index(trades.len()) == at
+            });
+            let held = held(&start(&CONTENT, "human,commoner", seed).kit);
+            let knife = held.iter().any(|(o, _)| o == "knife");
+            let id = &CONTENT.skill(trade).id;
+            assert_eq!(knife, id == "woodcraft", "{id}: {held:?}");
+        }
+    }
+
     /// A thief who picked Duelist keeps a stiletto beside one dagger.
     #[test]
     fn a_duelist_thief_keeps_a_stiletto() {
@@ -476,7 +494,8 @@ mod tests {
         let kits = kits_of(&CONTENT, character);
         let of = |trained: Vec<WeaponSkillId>| -> u64 {
             let lines = kits.iter().flat_map(|k| k.items());
-            lines.filter(|l| l.applies(&trained)).map(heaviest).sum()
+            let comes = |l: &&KitItem| l.applies(&trained, l.trade);
+            lines.filter(comes).map(heaviest).sum()
         };
         scrolls + (trained_sets(class).into_iter().map(of).max()).expect("a set")
     }
@@ -541,7 +560,7 @@ mod tests {
                 let character = format!("{},{}", race.id, class.id);
                 let s = start(&CONTENT, &character, 1);
                 for trained in trained_sets(class) {
-                    let pack = roll(&CONTENT, &s.character, &trained, 1);
+                    let pack = roll(&CONTENT, &s.character, &trained, None, 1);
                     assert!(pack.equipment.get(body).is_some(), "{character}: {pack:?}");
                     let shod = pack.equipment.get(feet).is_some();
                     assert_eq!(shod, race.bare.is_empty(), "{character}: {pack:?}");

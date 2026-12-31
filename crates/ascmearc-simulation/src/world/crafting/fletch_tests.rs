@@ -7,10 +7,10 @@ use super::craft_make::rig_recipe;
 use crate::character::CharacterSpec;
 use crate::object::Stack;
 use crate::skills::SkillId;
-use crate::stats::{PerStat, Stats};
+use crate::stats::{PerStat, Stat, Stats};
 use crate::test_support::{
     CONTENT as BUILTIN, carried, gives, gives_stack, last_text as last_message, object, pack_names,
-    recipe, refuses, replays_and_saves, rig_all_at, run as apply, scene, trained,
+    profess, recipe, refuses, replays_and_saves, rig_all_at, run as apply, scene, trained,
 };
 use crate::world::turn::rigged::at_bench;
 use crate::world::*;
@@ -222,14 +222,20 @@ fn a_fletcher_makes_twice_the_count_in_half_the_time() {
     assert_eq!(check(true), check(false) + 4);
 }
 
-/// The generated forest area's glade: no billet asked for, none spent.
-#[test]
-fn wood_is_free_in_the_woods() {
+/// The generated forest area's glade, with a knife and a bow ready.
+fn in_the_woods() -> World {
     let mut w = World::new(BUILTIN.clone(), "forest", Some(3)).expect("world");
     crate::world::turn::rigged::bare(&mut w);
     trained(&mut w, "woodcraft", Some(1));
     gives(&mut w, "knife", 1);
     ready(&mut w, "short_bow");
+    w
+}
+
+/// In the glade no billet is asked for, none spent.
+#[test]
+fn wood_is_free_in_the_woods() {
+    let mut w = in_the_woods();
     assert_eq!(lack(&w, "arrows"), None);
     gives(&mut w, "billet", 1);
     scores(&mut w, 60);
@@ -238,10 +244,79 @@ fn wood_is_free_in_the_woods() {
     assert_eq!(carried(&w, "billet"), 1);
 }
 
+/// What twenty batches of `text` give one of the Spark, whom a recipe finished pleases: whether
+/// Woodcraft marks, Dexterity marks, and piety.
+fn gained(w: &mut World, text: &str, margin: Option<i32>) -> [bool; 3] {
+    let spark = w.content.faiths().id("spark").expect("spark");
+    profess(w, "spark");
+    let woodcraft = skill(w, "woodcraft");
+    let now = |w: &World| {
+        let me = w.state.player();
+        (
+            me.skills.get(woodcraft),
+            me.rare().stat_marks[Stat::Dexterity],
+            w.state.progress.piety.get(&spark).map(|p| p.value()),
+        )
+    };
+    let before = now(w);
+    for _ in 0..20 {
+        if let Some(margin) = margin {
+            rig_recipe(w, "arrows", margin);
+        }
+        craft(w, text);
+        let said = last_message(w);
+        let ended = ["You make ", "You spoil "]
+            .iter()
+            .any(|l| said.starts_with(l));
+        assert!(ended, "{text}: {said}");
+    }
+    let after = now(w);
+    [
+        before.0 != after.0,
+        before.1 != after.1,
+        before.2 != after.2,
+    ]
+}
+
+/// One rule for every recipe: only a batch that uses something up trains and pleases a god. The
+/// stones take nothing, the woods give the wood, and a spoiled batch keeps its billet.
+#[test]
+fn a_batch_that_uses_nothing_up_gives_no_mark_and_no_piety() {
+    let fletcher = || {
+        let mut w = equipped(false, 12, "short_bow");
+        gives(&mut w, "billet", 20);
+        w
+    };
+    let spoiled = -BUILTIN.recipes().settings().one_within - 1;
+    assert_eq!(
+        gained(&mut fletcher(), "craft:arrows", Some(0)),
+        [true; 3],
+        "a billet a batch"
+    );
+    assert_eq!(
+        gained(&mut fletcher(), "craft:arrows", Some(spoiled)),
+        [false; 3],
+        "spoiled"
+    );
+    let mut stones = world(false, 12);
+    assert_eq!(
+        gained(&mut stones, "craft:sling_stones", None),
+        [false; 3],
+        "stones"
+    );
+    let mut woods = in_the_woods();
+    scores(&mut woods, 60);
+    assert_eq!(
+        gained(&mut woods, "craft:arrows", None),
+        [false; 3],
+        "woods"
+    );
+}
+
 #[test]
 fn a_batch_trains_woodcraft_and_an_interruption_spends_nothing() {
     let mut w = equipped(false, 12, "short_bow");
-    craft(&mut w, "craft:arrows");
+    sure_batch(&mut w, "craft:arrows");
     let marks = w.state.player().skills.get(skill(&w, "woodcraft"));
     assert!(marks.map(|t| t.marks) > Some(0), "every batch");
     // A kobold in sight stops the work: the billet is kept, nothing made.

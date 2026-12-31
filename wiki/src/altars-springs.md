@@ -270,8 +270,8 @@ marked "altar", and cost none of your picks.
 - No gaze meets a Blind prophet's eyes and no flash dazzles them. If they share the senses of an
   animal companion or a familiar, they see what it sees.
 - To a Hole in the world, scrolls, grimoires, wands, and rods are dead. A weapon, a piece of armour,
-  or a [unique item](magic-items.md#unique-items) keeps its material and what an anvil has done to
-  it, and loses its [affixes](affixes.md) and power. The few
+  or a [unique item](magic-items.md#unique-items) keeps its material and its
+  [improvements or damage](equipment.md#improvements), and loses its [affixes](affixes.md) and power. The few
   [objects with powers of their own](objects.md#objects-with-powers-of-their-own) lose them too. An
   affix that changes only the thing itself (its weight, how easily it breaks) still works, and a
   curse still holds it on you.

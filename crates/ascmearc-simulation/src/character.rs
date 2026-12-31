@@ -65,7 +65,7 @@ use crate::content::{ClassDef, Content, CreatureId, RaceDef, ScenarioDef, Sign, 
 use crate::kit::{self, Pack};
 use crate::lang::Arg;
 use crate::rng::Rng;
-use crate::skills::{self, Skills};
+use crate::skills::{self, SkillId, Skills};
 use crate::stats::{self, AVERAGE, PerStat, Stat, Stats, adjusted};
 use crate::time::{DAYS_PER_MONTH, GameTime, MONTHS_PER_YEAR};
 use crate::weapon_skills::{self, WeaponSkills};
@@ -438,7 +438,7 @@ impl CharacterSpec {
         let potential = stats::roll(&race.potential, &mut rng);
         let mut skills = starting_skills(race, class, &mut rng);
         optional_skills(race, class, &mut skills, &mut stream("optional-skills"));
-        skill_choice(class, &mut skills, &mut stream("skill-choice"));
+        let trade = skill_choice(class, &mut skills, &mut stream("skill-choice"));
         if let Some((school, dice)) = class.school(content, &self.race) {
             skills.add(school, dice.roll(&mut stream("school")));
         }
@@ -458,7 +458,7 @@ impl CharacterSpec {
             familiar: None,
             bent: PerStat::splat((0, 0)),
         };
-        let kit = kit::roll(content, &character, &trained, seed);
+        let kit = kit::roll(content, &character, &trained, trade, seed);
         Ok(Start {
             stats: starting_stats(race, by, potential, content.races().base_potential),
             hp: race.hp,
@@ -562,12 +562,12 @@ fn optional_skills(race: &RaceDef, class: &ClassDef, skills: &mut Skills, rng: &
 }
 
 /// The class's one skill picked at random (`skill_choice`, the commoner's profession), added to
-/// `skills`: the pick, then its dice; nothing drawn for a class without one.
-fn skill_choice(class: &ClassDef, skills: &mut Skills, rng: &mut Rng) {
-    if let Some(choice) = &class.skill_choice {
-        let skill = choice.skills[rng.index(choice.skills.len())];
-        skills.add(skill, choice.dice.roll(rng));
-    }
+/// `skills`: the pick, returned, then its dice; nothing drawn for a class without one.
+fn skill_choice(class: &ClassDef, skills: &mut Skills, rng: &mut Rng) -> Option<SkillId> {
+    let choice = class.skill_choice.as_ref()?;
+    let skill = choice.skills[rng.index(choice.skills.len())];
+    skills.add(skill, choice.dice.roll(rng));
+    Some(skill)
 }
 
 /// Starting stats from the adjustments: scores 10 plus `by`, potentials `base_potential` plus
@@ -623,7 +623,6 @@ mod tests {
     use crate::content::ContentFiles;
     use crate::content::OptionalSkill;
     use crate::dice::Dice;
-    use crate::skills::SkillId;
     use crate::test_support::builtin as content;
     use crate::test_support::{drawing, refused, rig_seed, scene};
     use std::collections::BTreeSet;

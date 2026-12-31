@@ -70,8 +70,9 @@ impl Job for Rigging {
         Some(crate::world::Deed::Rigged)
     }
 
-    fn done(&self, w: &mut World, events: &mut Vec<Event>) {
+    fn done(&self, w: &mut World, events: &mut Vec<Event>) -> bool {
         w.rigged(*self, events);
+        true
     }
 }
 

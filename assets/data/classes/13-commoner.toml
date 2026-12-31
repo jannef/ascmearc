@@ -19,10 +19,12 @@ abilities = [
     { level = 40, talent = "salt_of_the_earth" },
     { level = 60, talent = "unlikely_hero" },
 ]
-# A stick, two turnips and a heel of bread, and a dozen worthless coppers.
+# A stick, two turnips and a heel of bread, a dozen worthless coppers, and the knife that
+# Woodcraft's recipes want.
 kit = [
     { wield = "club" },
     "turnip*2",
     "bread",
     "copper_coin*12",
+    { carry = "knife", trade = "woodcraft" },
 ]

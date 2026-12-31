@@ -19,8 +19,8 @@
 //!   reaches a finer cut than the gem's gives that cut at the same size, a first cut and a re-cut
 //!   alike; a failure, or a cut no finer, keeps the gem's cut a size smaller. A gem that would go
 //!   below the smallest size is lost. One gem of a stack is cut (set apart first).
-//! - **Marks**: [`Use::Craft`] on the recipe's skill alone ([`World::train_skill`]), whatever came
-//!   of it. No noise, no alignment.
+//! - **Marks**: `world/turn/work.rs`'s, whatever came of it: the gem is always worked. No noise,
+//!   no alignment.
 //!
 //! [`Action::Craft`]: crate::action::Action::Craft
 //! [`Actor::skill_effect_of`]: crate::world::Actor::skill_effect_of
@@ -35,7 +35,6 @@ use crate::lang::{MessageId, Msg, Phrase};
 use crate::msg;
 use crate::object::Stack;
 use crate::rng::draw;
-use crate::skills::Use;
 use crate::stats::Stat;
 use crate::world::World;
 use crate::world::turn::work::{Begun, Job, Task, Work};
@@ -119,8 +118,12 @@ impl Job for GemWork {
         Some(crate::world::Deed::GemCut)
     }
 
-    fn done(&self, w: &mut World, _: &mut Vec<Event>) {
-        w.gem_cut(*self);
+    fn recipe(&self) -> Option<RecipeId> {
+        Some(self.recipe)
+    }
+
+    fn done(&self, w: &mut World, _: &mut Vec<Event>) -> bool {
+        w.gem_cut(*self)
     }
 }
 
@@ -175,8 +178,9 @@ impl World {
         (modifier, def.difficulty + content.material(gem).work)
     }
 
-    /// The cut of `work` is done: the check, the gem's new state, the mark (module docs).
-    fn gem_cut(&mut self, work: GemWork) {
+    /// The cut of `work` is done: the check, the gem's new state (module docs). Whether the gem
+    /// was worked.
+    fn gem_cut(&mut self, work: GemWork) -> bool {
         let content = self.content.clone();
         let def = content.recipe(work.recipe);
         let gems = content.gems();
@@ -185,7 +189,7 @@ impl World {
             .and_then(|s| s.gem(&content));
         let Some((gem, cutting)) = still else {
             self.say(msg::crafting::NOTHING_LEFT_TO_WORK_ON);
-            return;
+            return false;
         };
         let (modifier, against) = self.gem_check(def, gem);
         let natural = combat::roll_natural(&mut draw!(self, "cut/player"));
@@ -217,8 +221,6 @@ impl World {
             self.say(Msg::new(msg::crafting::IT_IS_NOW).role("what", self.lore().phrase(&made)));
             self.edit_player().inventory.add(made, &content);
         }
-        if self.trains(Use::Craft) {
-            self.train_skill(Use::Craft, def.skill);
-        }
+        true
     }
 }

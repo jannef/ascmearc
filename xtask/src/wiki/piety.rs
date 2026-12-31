@@ -44,7 +44,7 @@ pub(super) fn deed_words(deed: Deed) -> &'static str {
         Deed::PrayedHoly => "A heretic's prayer at a hallowed altar",
         Deed::PrayedDark => "A heretic's prayer at an unhallowed altar",
         Deed::SummonedFiend => "Calling up a fiend",
-        Deed::Crafted => "Finishing a recipe",
+        Deed::Crafted => "Finishing a recipe that uses something up",
         Deed::GemCut => "Cutting a gem",
         Deed::GemSet => "Setting a gem",
         Deed::Rigged => "Rigging a trap",

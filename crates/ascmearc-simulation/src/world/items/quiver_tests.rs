@@ -47,7 +47,7 @@ fn the_last_shot_readies_the_next_stack_the_bow_shoots_for_no_time() {
 fn a_stack_of_what_was_used_up_comes_before_the_rest() {
     let mut w = armed(OPEN, "\"bow\", \"sh_arrow\", \"sh_flaming_arrow*2\"", false);
     let content = w.content.clone();
-    // Another stack of arrows, after the flaming ones: an anvil's work keeps it apart.
+    // Another stack of arrows, after the flaming ones: its make keeps it apart.
     let arrow = w.content().object_id("sh_arrow").expect("sh_arrow");
     let mut worked = Stack::new(arrow, 4);
     worked.set_worked(Worked::default());
