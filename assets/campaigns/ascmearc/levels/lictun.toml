@@ -1,5 +1,5 @@
 # Līctūn, "the corpse-yard": Cēaptūn's churchyard, beside the road that runs south from the town,
-# four cells out (the Ascmearc's overworld, g, at 19, 32). A hand-made outdoor level (sky, sun,
+# four cells out (the Ascmearc's overworld, g). A hand-made outdoor level (sky, sun,
 # weather), entered from that cell, arriving on the road outside the gate (@). on the walk it is its
 # square of the surface (data/world.toml), and `<` goes up to the map at its cell when no enemy is
 # about. No danger: nothing comes, and nobody here but the sexton.

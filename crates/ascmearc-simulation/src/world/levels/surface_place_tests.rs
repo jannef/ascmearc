@@ -169,7 +169,7 @@ fn beyond(c: Chunk) -> Chunk {
 fn in_the_wild() -> (World, Chunk) {
     let mut w = campaign();
     let start = w.player_pos();
-    let c = Chunk::new(start.x + 1, start.y);
+    let c = Chunk::new(start.x + 1, start.y + 3);
     come_down(&mut w, c);
     crate::test_support::alone(&mut w);
     (w, c)

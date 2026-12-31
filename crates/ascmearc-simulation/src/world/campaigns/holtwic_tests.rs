@@ -1,4 +1,4 @@
-//! Holtwīc, the village at the end of the Ascmearc's north road, and Ælfhām, the hidden fey
+//! Holtwīc, the village at the end of the Ascmearc's west road, and Ælfhām, the hidden fey
 //! hall in the wood beside it: the way in from Cēaptūn by road and out by the edge, everyone at
 //! peace, the wise-woman's name and topics (no reveal), the mound hidden until revealed and the
 //! way down, the branch's three fey floors with the moss bed on the last, the dev scenarios, the
@@ -12,11 +12,11 @@ use crate::test_support::{
 use crate::world::*;
 
 /// Holtwīc's cell on the overworld.
-const VILLAGE_CELL: Pos = Pos::new(18, 17);
+const VILLAGE_CELL: Pos = Pos::new(12, 24);
 /// The fairy mound over Ælfhām, hidden in the wood.
-const MOUND: Pos = Pos::new(25, 13);
-/// Where the player arrives in the village: the lane from the south.
-const START: Pos = Pos::new(30, 24);
+const MOUND: Pos = Pos::new(12, 38);
+/// Where the player arrives in the village: the lane from the north.
+const START: Pos = Pos::new(41, 1);
 /// The moss bed's name: the place on Ælfhām's bottom floor where the quest puts the
 /// villager.
 const MOSS_BED: &str = "the moss bed";
@@ -24,8 +24,8 @@ const MOSS_BED: &str = "the moss bed";
 #[test]
 fn stepping_onto_the_villages_cell_says_the_way_in_is_here() {
     let mut w = quiet("ascmearc");
-    let south = VILLAGE_CELL.step(Dir::S);
-    act(&mut w, &format!("goto:{},{} move:N", south.x, south.y));
+    let north = VILLAGE_CELL.step(Dir::N);
+    act(&mut w, &format!("goto:{},{} move:S", north.x, north.y));
     assert_eq!(texts(&w).last().unwrap(), "The way into Holtwīc is here.");
 }
 
@@ -75,9 +75,9 @@ fn up_from_the_lane_is_the_villages_cell() {
 
 /// The chicken pen: behind a fence, its gate shut.
 fn in_the_pen(p: Pos) -> bool {
-    (51..=55).contains(&p.x) && (18..=20).contains(&p.y)
+    (16..=20).contains(&p.x) && (5..=7).contains(&p.y)
 }
-const PEN_GATE: Pos = Pos::new(53, 21);
+const PEN_GATE: Pos = Pos::new(18, 4);
 
 fn hens(w: &World) -> Vec<Pos> {
     (w.state.actors.values())
@@ -195,6 +195,6 @@ fn the_village_at_the_start() {
 
 #[test]
 fn a_run_in_the_village_replays_and_saves() {
-    let actions = "move:N*8 move:E*11 move:NE move:N*3 move:E*11 chat:SE ask:SE:fair_folk wait*3";
+    let actions = "move:S*8 move:W*11 move:SW move:S*3 move:W*11 chat:NW ask:NW:fair_folk wait*3";
     replays_and_saves(quiet("holtwic"), actions);
 }

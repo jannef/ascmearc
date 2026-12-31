@@ -1,10 +1,10 @@
-# The deep woods, Dēopholt and Deorcholt: orcs,
+# The deep woods, Dēopholt and Deorcholt, and Lindwudu, the lime wood south of the fen: orcs,
 # wargs, the dead wolves of the night, and, once Wulfeshol is known, what runs with Black Wystan
 # out of his cave.
 
 [[table]]
 id = "deep_woods"
-when = { regions = ["Dēopholt", "Deorcholt"] }
+when = { regions = ["Dēopholt", "Deorcholt", "Lindwudu"] }
 
 # The wood's cat, hunting at dusk (the ranger companion design's C7).
 [[table.entry]]

@@ -1,7 +1,7 @@
 # Your first run
 
 New to the game? Make a [warrior](class-warrior.md), walk into the little cave beside the pass
-where you start, then on to the market town to the east. Rest when you are hurt, eat when you are
+where you start, then on to the market town to the south. Rest when you are hurt, eat when you are
 hungry, and leave a fight that is going badly. Death is final. This page tells you the rest of what
 you need for your first hour; the other pages tell you everything else.
 
@@ -54,7 +54,7 @@ you, `Hungry` or worse for [hunger](hunger.md), and `Burdened` or worse when you
 
 ## Your first hour
 
-The run starts at eight in the morning on **Beorggeat**, the pass on the western edge of
+The run starts at eight in the morning on **Beorggeat**, the pass at the northern end of
 [the Ascmearc](ascmearc.md). Your run has a goal: find the last duke's ring and carry it back
 over this pass ([Leaving the march](ascmearc.md#leaving-the-march)).
 
@@ -62,11 +62,11 @@ over this pass ([Leaving the march](ascmearc.md#leaving-the-march)).
   short floors of rats, bats, and kobolds, with a chest at the bottom (see
   [The dungeons](ascmearc.md#the-dungeons)). On the [overworld](overworld.md) map, walk onto it and
   press `>`.
-- **Cēaptūn**, the market town, lies six cells east along the road, under two hours' walk (see
+- **Cēaptūn**, the market town, lies six cells south along the road, under two hours' walk (see
   [Cēaptūn](ascmearc.md#cēaptūn)). It is safe. Its [shops](shops.md) sell food, arms, and armour;
   at the Mynster you can rest, and Sister Hild cures and mends for gold; at the Gildhalle,
   Wat One-Eye gives out work (see [Quests](quests.md)).
-- **Cealdhlāw**, the cold barrow in the downs east of the town, is the next dungeon, and harder
+- **Cealdhlāw**, the cold barrow in the downs across the river from the town, is the next dungeon, and harder
   (see [Dungeons and danger](dungeons.md)).
 
 Pick up what the dead leave behind: arms, armour, potions, and gold. Sell what you don't need in

@@ -880,9 +880,9 @@ mod tests {
             "You, on snow-covered mountain pass, Beorggeat. The way you came, and the way out. Snow lies on it, but it can be crossed."
         );
         for _ in 0..3 {
-            w.apply(&Action::Move(Dir::E));
+            w.apply(&Action::Move(Dir::S));
         }
-        let town = Pos::new(18, 28);
+        let town = Pos::new(22, 10);
         assert_eq!(
             describe(&w.perception(), town, true),
             "A snow-covered town, leading to Cēaptūn."
@@ -898,7 +898,7 @@ mod tests {
         // Līctūn, Cēaptūn's churchyard: four cells down the south road.
         let content = crate::test_support::CONTENT.clone();
         let mut w = World::new(content, "ascmearc", None).expect("the Ascmearc");
-        let walk = [(Dir::E, 6), (Dir::S, 4), (Dir::E, 1)];
+        let walk = [(Dir::S, 10), (Dir::E, 1)];
         for (dir, n) in walk {
             for _ in 0..n {
                 w.apply(&Action::Move(dir));

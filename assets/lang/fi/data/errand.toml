@@ -3,9 +3,9 @@
 
 [ascmearc]
 objective = { text = "Etsi Ascmearcin herttuan sormus, jota viimeinen herttua pitää hallussaan, ja vie se pois Beorggeatin yli.", of = "d8b3be" }
-where = { text = "Herttuan linna seisoo rajamaan kaakkoiskulmassa.", of = "31c26f" }
+where = { text = "Herttuan linna seisoo rajamaan etelässä.", of = "1c026a" }
 seeking = { text = "Et ole löytänyt sormusta.", of = "aceb60" }
-bearing = { text = "Kannat sormusta. Beorggeat on avoinna lännessä.", of = "f3f54f" }
+bearing = { text = "Kannat sormusta. Beorggeat on avoinna pohjoisessa.", of = "9bf8e2" }
 
 [ascmearc.motives]
 hired = { text = "Vie herttuan sormus Beorggeatin yli sille, joka maksoi siitä.", of = "f27e17" }

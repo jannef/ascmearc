@@ -111,7 +111,7 @@ cases! {
     encounter_pedlar: Case {
         name: "encounter-pedlar",
         scenario: "ascmearc",
-        actions: "move:E*7 meet:road_pedlar",
+        actions: "move:S*7 meet:road_pedlar",
         ..BASE
     },
     // A story talent: the flux gave this warrior Hardy, "(story)".

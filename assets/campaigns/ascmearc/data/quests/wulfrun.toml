@@ -16,11 +16,11 @@ reward = { gold = 100, xp = 220 }
 alignment = 10
 reveals = { location = "fyrdelf" }
 offer = "You have been down in the barrow and come back, I hear. Precisely the sort of person I have been waiting for. The old diggings are called Fyrdelf, and the shaft is on the ledgers if one knows how to read them. Go down two levels and tell me whether the galleries still stand."
-accept = "Splendid. I shall mark it on your map. No road goes there: follow the river north past the ford and climb into the ash hills."
+accept = "Splendid. I shall mark it on your map. No road goes there: follow Rīn south through the fen and climb into the ash hills east of it."
 early = "The old diggings? Oh, I think not, not yet. You came back from the barrow, which is very much to your credit, but what lives under Fyrbeorg would make a short meal of you. Come and see me when you are rather more seasoned."
 reminder = "Fyrdelf, two levels down. It lies in Ascdūn, in the hills under Fyrbeorg."
 done = "They stand, then, and something walks them. That explains the men who never came back. Here, as agreed."
-where = "The shaft lies in Ascdūn, in the hills under Fyrbeorg, north of the ford."
+where = "The shaft lies in Ascdūn, in the hills under Fyrbeorg, east of Rīn and south of the fen."
 
 [[quest]]
 id = "fire_deep"
@@ -55,10 +55,10 @@ to = "peran"
 reward = { xp = 600, items = ["gem:sapphire"] }
 alignment = 10
 offer = "With the drake dead the mines may dig again, and stones want cutting. The traders whisper of deep gnomes, grey folk who cut gems as nobody up here can, in a town at the bottom of the Deep Way. Carry this letter to whoever speaks for them? It proposes trade, most politely."
-accept = "Splendid. The Deep Way is Dēopgang: steps cut into the foot of Grægweall, in the far south-west beyond Lindwudu. Eleven levels down, I am told. Do keep the seal unbroken."
+accept = "Splendid. The Deep Way is Dēopgang: steps cut into the foot of Grægweall, far to the south, beyond Lindwudu. Eleven levels down, I am told. Do keep the seal unbroken."
 reminder = "My letter, to whoever speaks for the deep gnomes, at the bottom of Dēopgang."
 done = "A letter? From up top? Well I never. Factor Wulfrun, an' a seal an' all. Trade, she says, proper polite. The moot'll want to chew on that. 'Ere, my 'ansum, for the walk down. 'Tis a fair stone, cut in Gimmwīc."
-where = "Dēopgang's steps are cut into the foot of Grægweall, in the far south-west beyond Lindwudu. Gimmwīc lies at its bottom."
+where = "Dēopgang's steps are cut into the foot of Grægweall, far to the south, beyond Lindwudu. Gimmwīc lies at its bottom."
 
 [[quest]]
 id = "gnome_reply"

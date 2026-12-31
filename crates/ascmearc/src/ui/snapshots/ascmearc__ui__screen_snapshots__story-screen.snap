@@ -2,8 +2,8 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- Welcome to the Ascmearc. Press ? for controls. The pass opens on the Ascmearc. Far to the east,
- Fyrbeorg smokes. Somewhere in the south-east the last duke keeps his ring.
+ Welcome to the Ascmearc. Press ? for controls. The pass opens on the Ascmearc. Far to the south,
+ Fyrbeorg smokes. Somewhere beyond it the last duke keeps his ring.
 
 
               ┌─ Hal's story ────────────────────────────────────────────────────────┐
@@ -29,8 +29,7 @@ expression: shown
               │  that, where yer goin',' he said, and he was right. A buyer beyond   │
               │  the mountains who would not give a name paid you half in advance    │
               │  for the ring of the dead dukes of the Ascmearc; the last of them,   │
-              │  it was said, kept it still, somewhere in the south-east of the      │
-              │  march.                                                              │
+              │  it was said, kept it still, somewhere in the south of the march.    │
               │                                                                      │
               │ Enter continue                                                       │
               └──────────────────────────────────────────────────────────────────────┘

@@ -57,6 +57,8 @@ fn every_way_in_leads_to_its_dungeon_and_back() {
             run(&mut w, "ascend");
         }
         if w.state().current_level == SURFACE {
+            // Whoever is about in the wild there would refuse the quick leave.
+            crate::test_support::alone(&mut w);
             run(&mut w, "ascend");
         }
         assert_eq!(w.perception().level_id(), "ascmearc", "{to}");

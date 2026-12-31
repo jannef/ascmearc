@@ -1,19 +1,19 @@
-# Holtwīc, "the dwelling at the wood": the farming village at the end of the road that runs north
-# from Cēaptūn, on the edge of Holegnwudu, the holly wood. A hand-made outdoor level (sky, sun,
-# weather; the well freezes in a hard winter), entered from its cell on the Ascmearc's overworld (V,
-# at 18, 17), arriving on the lane from the south (@) where the road comes in. It has no stairs: on
-# the walk it is its square of the surface (data/world.toml), and `<` goes up to the map at its cell
+# Holtwīc, "the dwelling at the wood": the farming village at the end of the road that runs west and
+# south from Cēaptūn, on the edge of Holegnwudu, the holly wood. A hand-made outdoor level (sky, sun,
+# weather; the well freezes in a hard winter), entered from its cell on the Ascmearc's overworld
+# (V), arriving on the lane from the north (@) where the road comes in. It has no stairs: on the
+# walk it is its square of the surface (data/world.toml), and `<` goes up to the map at its cell
 # when no enemy is about. Everyone here is peaceful, and nothing comes: no danger, no shop.
 #
-# The green in the middle, with the well; six cottages round it; the fields to the north and
-# west behind their hedges (barley standing, a field of stubble). The cottars (1-5, the `cottar`
-# type) go about the green, the lanes, and the fields. East, the wood comes right up to the
+# The green in the middle, with the well; six cottages round it; the fields to the south and
+# east behind their hedges (barley standing, a field of stubble). The cottars (1-5, the `cottar`
+# type) go about the green, the lanes, and the fields. West, the wood comes right up to the
 # village: at its edge, apart from the rest, is the cottage of the village's wise-woman, Gammer
-# Wynflæd (H), a hearth fire and a lamp inside and her herb garden at the door, and north of it an
-# old hoar-stone with rowan hung on it. South-east of the green, the chicken pen: a fence, a
-# gate, and the village's hens; a dog on the grass south of the green and a cat in a cottage,
+# Wynflæd (H), a hearth fire and a lamp inside and her herb garden at the door, and south of it an
+# old hoar-stone with rowan hung on it. North-west of the green, the chicken pen: a fence, a
+# gate, and the village's hens; a dog on the grass north of the green and a cat in a cottage,
 # wildlife at peace with everyone and in no population, so no quest draws them. The fairy mound she
-# knows of lies seven cells north-east on the overworld, hidden (`ascmearc.toml`, E).
+# knows of lies in the wood to the south, over the ford (`ascmearc.toml`, E), hidden.
 name = "Holtwīc"
 kind = "outdoor"
 # Not the horn of the wood round it.
@@ -21,32 +21,32 @@ music = { pieces = [] }
 arrival = "Holtwīc: thatch, woodsmoke, and the holly wood dark beyond the last field."
 item_level = 1
 map = '''
-...........................................................TFTFFTTPTFTFF
-..""""""""""""""""b.dddddddddddddddb."""""""""""".............FTFTTTTFTF
-..""""""""""""""""b.dddddddddddddddb."""""""""""".........TTTFPTFPTFFTFP
-..""""""""""""""""b.dddddd5ddddddddb.""""""""""""...........TPFTPTFFFFTF
-..""""""""""""""""b.dddddddddddddddb."""""""""""".....O......TTTFTFTFFPF
-..""""""""""""""""b.dddddddddddddddb.""""""""""""........T.TTTFTTTFTPPFF
-.bb.bbbbb.bbbbbbbb.bb.bbbbbb,bbbbbbbbb..b.bbbbbbbb............FFTTTTPFTT
-........4...........WWWWWW..,....WWWWWWW.....................TFFFFPFFFFT
-....................WpCppW..,....WpppppW..................T.TTTTTTTTTTTF
-....................WWW'WW..,....WWW'WWW...........WWWWWWW....FPTPFPTTFF
-.............WWWWWW.............................**.WplppBW.TTFPTPTPFFFTT
-.............WppppW...*..............*...........*.WpppppW.PFFFFTTPFTPFF
-.............Wpppp'...........~..........,3,,,,,,,,'pppppWT.TFFTFTTPTPFF
-.............WppppW..1...........................*.WppHppWTFFFFPTFTFFTPF
-.............WWWWWW.....*.............*.........**.WpppppWTFFTFFFTPTTFFP
-...................................................WWWWWWW.TTTTFTPTFTPFF
-...................,,,,,,,,,,,,,,2,,,,,,,,..................TTPFFFFTTFTT
-..""""""""""".b...............,,...........WW'WWW.fffffff.....FTTTTPTFTT
-..""""""""""".b.....WWW'WWW...,,..WWW'WWW..WppppW.f,c,,,f...T.PFPTPFFFFT
-..""""""""""".b.....WpppppW...,,..WpppppW..WppppW.f,,h,,f.TT.TTTFFFTFFTF
-..""""""""""".b.....WpppppW...,,..WpppppW..WWWWWW.f,,,,kf.T..PFFTPPTTTFT
-..""""""""""".b.....WWWWWWW...,,..WWWWWWW.........fffgfff.....PTFTFTFTTF
-..""""""""""".................,,D........................T.FFTTFFFTTFPTF
-..............b...............,,........................T.TFPTFFTTPTTTTT
-..............................@,...........................TPFTFFTTPFPTP
-..............................,,.............................FTTTTFFTFFF
+FFFTFFTTTTF.............................,,..............................
+PTPFPTTFFTFPT...........................,@..............................
+TTTTTPTTFFTPFT.T........................,,...............b..............
+FTPFTTFFFTTFF.T........................D,,................."""""""""""..
+FTTFTFTFTP.....fffgfff.........WWWWWWW..,,...WWWWWWW.....b."""""""""""..
+TFTTTPPTFFP..T.fk,,,,f.WWWWWW..WpppppW..,,...WpppppW.....b."""""""""""..
+FTFFTFFFTTT.TT.f,,h,,f.WppppW..WpppppW..,,...WpppppW.....b."""""""""""..
+TFFFFPTPFP.T...f,,,c,f.WppppW..WWW'WWW..,,...WWW'WWW.....b."""""""""""..
+TTFTPTTTTF.....fffffff.WWW'WW...........,,...............b."""""""""""..
+TTFTTFFFFPTT..................,,,,,,,,2,,,,,,,,,,,,,,...................
+FFPTFTPTFTTTT.WWWWWWW...................................................
+PFFTTPTFFFTFFTWpppppW.**.........*.............*.....WWWWWW.............
+FPTFFTFTPFFFFTWppHppW.*...........................1..WppppW.............
+FFPTPTTFTFFT.TWppppp',,,,,,,,3,..........~...........'ppppW.............
+FFPTFPTTFFFFP.WpppppW.*...........*..............*...WppppW.............
+TTFFFPTPTPFTT.WBpplpW.**.............................WWWWWW.............
+FFTTPFPTPF....WWWWWWW...........WWW'WWW....,..WW'WWW....................
+FTTTTTTTTTTT.T..................WpppppW....,..WppCpW....................
+TFFFFPFFFFT.....................WWWWWWW....,..WWWWWW...........4........
+TTFPTTTTFF............bbbbbbbb.b..bbbbbbbbb,bbbbbb.bb.bbbbbbbb.bbbbb.bb.
+FFPPTFTTTFTTT.T........"""""""""""".bddddddddddddddd.b""""""""""""""""..
+FPFFTFTFTTT......O....."""""""""""".bddddddddddddddd.b""""""""""""""""..
+FTFFFFTPTFPT..........."""""""""""".bdddddddd5dddddd.b""""""""""""""""..
+PFTFFTPFTPFTTT........."""""""""""".bddddddddddddddd.b""""""""""""""""..
+FTFTTTTFTF............."""""""""""".bddddddddddddddd.b""""""""""""""""..
+FFTFTPTTFFTFT...........................................................
 '''
 
 [legend]
@@ -70,20 +70,20 @@ map = '''
 # The hoar-stone at the wood's edge (a named place: look mode reads it).
 "O" = { terrain = "standing_stone", name = "the hoar-stone", note = "An old grey stone where the fields end and the wood begins. A sprig of rowan is tied to it with red thread, and the rowan is fresh." }
 # The cottars on their rounds.
-"1" = { terrain = "grass", creature = "cottar", route = "E8 W8" }
-"2" = { terrain = "dirt_road", creature = "cottar", route = "W12 E12" }
-"3" = { terrain = "dirt_road", creature = "cottar", route = "E7 W7" }
-"4" = { terrain = "grass", creature = "cottar", route = "E10 W10" }
-"5" = { terrain = "dry_grass", creature = "cottar", route = "E6 W6" }
+"1" = { terrain = "grass", creature = "cottar", route = "W8 E8" }
+"2" = { terrain = "dirt_road", creature = "cottar", route = "E12 W12" }
+"3" = { terrain = "dirt_road", creature = "cottar", route = "W7 E7" }
+"4" = { terrain = "grass", creature = "cottar", route = "W10 E10" }
+"5" = { terrain = "dry_grass", creature = "cottar", route = "W6 E6" }
 # The chicken pen: a fence round a patch of scratched earth, its gate shut, and three hens, two
 # pecking up and down and one sitting.
 "f" = "fence"
 "g" = { terrain = "gate_closed", ground = "dirt_road" }
-"c" = { terrain = "dirt_road", creature = "chicken", route = "E3 W3" }
-"k" = { terrain = "dirt_road", creature = "chicken", route = "W4 E4" }
+"c" = { terrain = "dirt_road", creature = "chicken", route = "W3 E3" }
+"k" = { terrain = "dirt_road", creature = "chicken", route = "E4 W4" }
 "h" = { terrain = "dirt_road", creature = "chicken" }
-# The village's dog on the grass south of the green, and a cat at home in a cottage.
-"D" = { terrain = "grass", creature = "hound", route = "E20 W20" }
+# The village's dog on the grass north of the green, and a cat at home in a cottage.
+"D" = { terrain = "grass", creature = "hound", route = "W20 E20" }
 "C" = { terrain = "plank_floor", creature = "cat" }
 # The village's wise-woman (campaigns/ascmearc/data/dialogue/holtwic.toml).
 "H" = { terrain = "plank_floor", creature = "wise_woman", npc = "wynflaed" }

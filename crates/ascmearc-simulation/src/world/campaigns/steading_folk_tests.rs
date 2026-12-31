@@ -6,7 +6,7 @@ use crate::test_support::{beside_person, quiet, run as act, texts};
 use crate::world::*;
 
 /// Hwætestede's cell on the overworld, and its household's npcs.
-const HWAETESTEDE: Pos = Pos::new(12, 19);
+const HWAETESTEDE: Pos = Pos::new(10, 15);
 const HOUSEHOLD: [&str; 3] = ["eadwine", "eadgyth", "cola"];
 
 /// A run of the Ascmearc gone down into Hwætestede's square.

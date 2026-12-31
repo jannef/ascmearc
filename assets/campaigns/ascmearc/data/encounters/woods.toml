@@ -1,10 +1,10 @@
-# The woods of the march: Holegnwudu and Lindwudu, and the copses of the vales
+# The woods of the march: Holegnwudu, and the copses of the vales
 # (widened to the vales' forest cells). Their deep
 # hearts are `deep_woods`.
 
 [[table]]
 id = "woods"
-when = { regions = ["Holegnwudu", "Lindwudu", "Cēapdenu", "Burnadenu", "Ēastmearc", "Grægsæ"], landscapes = ["forest", "dense_forest"] }
+when = { regions = ["Holegnwudu", "Cēapdenu", "Burnadenu"], landscapes = ["forest", "dense_forest"] }
 
 [[table.entry]]
 id = "woods_deer"

@@ -140,11 +140,11 @@ mutter_verb = { text = "hyräilee", of = "a689f7" }
 
 [ascmearc.godgifu.topic]
 barrows = { text = "Itään päin tietä nummet on niitä täynnä: Hlāwdūn, hautakumpujen nummet. Ison, Cealdhlāwin, näkee tieltä asti. Paimenet ei laiduta sen lähellä. Öisin valoja, ja kylmää ilmaa hönkii maan alta. Vouti on siitä huolissaan enemmän ku myöntää.", of = "bc9c89" }
-marsh = { text = "Etelään ja itään maa pehmenee: Micelfenn, suuri suo, mistä Blæcwæter valuu mereen. Kuumetta lähinnä, ja pahempia otuksia kaislikoissa. Siellä oli kerran luostari. Sisar Hild osais kertoo lisää, jos sitä huvittaa.", of = "120a99" }
+marsh = { text = "Etelään, jokea ylöspäin, maa pehmenee: Micelfenn, suuri suo, mihin Rīn laskee harmaasta merestä. Kuumetta lähinnä, ja pahempia otuksia kaislikoissa. Siellä oli kerran luostari. Sisar Hild osais kertoo lisää, jos sitä huvittaa.", of = "d029a4" }
 mines = { text = "Cēaptūn rikastu Fyrbeorgin alla olevien kukkuloiden malmilla mun mummon aikaan. Sit kaivokset hiljeni, ja ne kundit, jotka meni tsiigaamaan miks, ei koskaan tullu takas. Wulfrun pitää yhä tilikirjoja. Kysy siltä, mut älä silloin ku se laskee.", of = "bbd937" }
-volcano = { text = "Fyrbeorg, tulivuori, savuttaa rajamaan koillisosan yllä, ja on savuttanu niin kauan ku kukaan muistaa. Sieltä se tuhka tulee: harmaata lumella, harmaata joessa. Vanhat sanoo, et kukkuloiden alla olevat jutut tottelee sitä. Mä sanon: pistä ikkuna kiinni.", of = "17b95f" }
+volcano = { text = "Fyrbeorg, tulivuori, savuttaa rajamaan yllä, kaukana etelässä, ja on savuttanu niin kauan ku kukaan muistaa. Sieltä se tuhka tulee: harmaata lumella, harmaata joessa. Vanhat sanoo, et kukkuloiden alla olevat jutut tottelee sitä. Mä sanon: pistä ikkuna kiinni.", of = "33de3e" }
 pass = { text = "Beorggeat, vuoriportti. Sä tulit sitä alas, veikkaan, niinku kaikki. Siel on lunta melkein ympäri vuoden, mut yli pääsee, jos on asiaa. Harva menee takas, kyllä. Mikä niit tänne toi, se niit myös täällä pitää. Tervetuloa.", of = "ef4057" }
-seat = { text = "Heretogaburg, kulta, saarellaan Grægsæssä, ihan kaakkonurkassa. Länsirannalta menee sinne pengertie. Herttuat piti siellä hoviaan, silloin ku herttuoita vielä oli. Kukaan ei oo nähny siellä valoo mun elinaikana, ja ne kundit, jotka on lähteny sitä pengertietä pitkin, ei oo tullu takas. Jos sä meet, ja sä näytät siltä et meet, niin syö ensin.", of = "f0e925" }
+seat = { text = "Heretogaburg, kulta, saarellaan Grægsæssä, pitkän matkan päässä etelässä, suon ja tulivuoren takana. Länsirannalta menee sinne pengertie. Herttuat piti siellä hoviaan, silloin ku herttuoita vielä oli. Kukaan ei oo nähny siellä valoo mun elinaikana, ja ne kundit, jotka on lähteny sitä pengertietä pitkin, ei oo tullu takas. Jos sä meet, ja sä näytät siltä et meet, niin syö ensin.", of = "d4b86a" }
 
 # Reeve Leofric: kirjakieli.
 [ascmearc.leofric]
@@ -162,7 +162,7 @@ lines = [
 ]
 
 [ascmearc.leofric.topic]
-town = { text = "Cēaptūn, markkinakaupunki. Solatie kohtaa täällä jokitiet, joten käymme kauppaa: villaa, malmia silloin kun sitä oli, ja mitä tahansa vuorten yli tuleekin. Sekatavarapuoti, paja, haarniskaseppä, muonakauppa, Mynsteri ja Godgifun majatalo. Ja muuri solan puolella.", of = "ab66ac" }
+town = { text = "Cēaptūn, markkinakaupunki. Solatie kohtaa täällä jokitiet, joten käymme kauppaa: villaa, malmia silloin kun sitä oli, ja mitä tahansa vuorten yli tuleekin. Sekatavarapuoti, paja, haarniskaseppä, muonakauppa, Mynsteri ja Godgifun majatalo. Ja muuri metsän puolella.", of = "a19620" }
 barrow = { text = "Kylmä kumpu, itään päin tietä nummilla. Ikivanha, eivätkä vainajat lepää siellä rauhassa. Sieltä nousee nykyään öisin kaikenlaista, joka vuosi enemmän. Jonakin päivänä tarvitsen jonkun menemään sinne alas ottamaan selvää, miksi.", of = "6fcc2c" }
 duke = { text = "Ascmearcissa ei ole ollut herttuaa isoisäni aikana eikä hänen isoisänsäkään. Suvun viimeinen rikkoi jokaisen valansa ja antoi rajamaan vanhan järjestyksen rapistua, ja se, mikä ennen pidettiin alhaalla allamme, on siitä asti hiipinyt ylöspäin. Siksi täällä on vouti, ja minä pidän yllä rauhaa, mutta en kenenkään nimissä, eikä se ole helppoa. Silloin tällöin joku tulee solan yli sukupuu ja lainattu miekka mukanaan ja kutsuu itseään perilliseksi. Herttuan linnan lähelle en mene. Älä sinäkään mene, vaikka arvelen, että juuri sen takia tulit.", of = "303a91" }
 
@@ -189,7 +189,7 @@ invested = { text = "{gold:name} kultaa, josta paperityöt vievät {fee:name}. R
 withdrawn = { text = "{gold:name} kultaa nostettu, josta vaivanpalkkani on {fee:name}. Käyttäkää se viisaasti.", of = "b4ba6e" }
 
 [ascmearc.wulfrun.topic]
-diggings = { text = "Kaivokset sijaitsivat Fyrbeorgin alla olevilla kukkuloilla, itään kahlaamon takana. Syviä käytäviä, hyvää rautaa ja toisinaan hopeaa. Sitten kuilut hiljenivät. Miehet, jotka lähtivät katsomaan, mitä oli tapahtunut, eivät koskaan palanneet, eikä sen jälkeen ole lähtenyt kukaan.", of = "99438e" }
+diggings = { text = "Kaivokset sijaitsivat Fyrbeorgin alla olevilla kukkuloilla, etelässä suon takana. Syviä käytäviä, hyvää rautaa ja toisinaan hopeaa. Sitten kuilut hiljenivät. Miehet, jotka lähtivät katsomaan, mitä oli tapahtunut, eivät koskaan palanneet, eikä sen jälkeen ole lähtenyt kukaan.", of = "beaaa7" }
 trade = { text = "Kaupunki elää tiestä: siitä, mitä tulee solan yli, mitä tulee jokea ylös ja mitä kaivamme. Nyt kun sola on puoli vuotta lumen alla ja kaivokset kuolleet, jäljellä on lähinnä joki. Myykää tavaranne torin kauppiaille. He maksavat huonosti, mutta maksavat kuitenkin.", of = "75cf03" }
 appraisal = { text = "Erotan lumotun terän tavallisesta ja luen kääröjen kiemurat. Sata kultaa jokaisesta esineestä, jota ette tunne; nippu samaa tavaraa lasketaan yhdeksi, oli siinä kuinka monta tahansa. Ja katson kaiken, mitä kannatte mukananne, tai en mitään. Puolinaisia töitä en tee.", of = "59d4d2" }
 

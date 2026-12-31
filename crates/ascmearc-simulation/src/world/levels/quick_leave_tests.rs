@@ -127,6 +127,6 @@ fn stairs_under_the_player_are_taken_as_ever_and_other_levels_need_them() {
 #[test]
 fn a_quick_leave_replays_exactly() {
     let w = World::new(content(), "ascmearc", None).expect("the Ascmearc");
-    let (w, _) = replays_and_saves(w, "move:E*6 descend ascend move:E descend ascend");
+    let (w, _) = replays_and_saves(w, "move:S*6 descend ascend move:E descend ascend");
     assert_eq!(w.state.current_level, "ascmearc");
 }

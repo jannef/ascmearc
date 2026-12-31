@@ -18,10 +18,10 @@ use crate::world::turn::record::Residency;
 use std::collections::BTreeSet;
 
 /// The square of Grundlēas's entrance, and the one west of it.
-const CLOSED: Chunk = Chunk::new(52, 52);
-const BESIDE: Chunk = Chunk::new(51, 52);
+const CLOSED: Chunk = Chunk::new(18, 35);
+const BESIDE: Chunk = Chunk::new(17, 35);
 /// The square of Fyrdelf's hidden entrance.
-const FYRDELF: Chunk = Chunk::new(97, 21);
+const FYRDELF: Chunk = Chunk::new(41, 80);
 
 /// A run of the Ascmearc at depth `z`, in the middle of chunk `c`, its focus made.
 fn under(c: Chunk, z: i32) -> World {
@@ -71,7 +71,7 @@ fn nothing_breaks_the_rock_under_grundleas() {
 /// A miner digs east out of one rock chunk into the next, no wall at the line between them.
 #[test]
 fn a_tunnel_goes_on_from_one_rock_chunk_into_the_next() {
-    let from = Chunk::new(50, 52);
+    let from = Chunk::new(16, 35);
     let mut w = under(from, 4);
     open(&mut w, cell(from, CHUNK - 2, 60));
     miner(&mut w);
@@ -101,7 +101,7 @@ fn a_long_stair_passes_the_rock_in_a_shaft() {
 /// without one, and from a save.
 #[test]
 fn what_is_left_and_come_back_to_is_as_it_was() {
-    for (c, z) in [(Chunk::new(50, 40), 4), (FYRDELF, 2)] {
+    for (c, z) in [(Chunk::new(30, 45), 4), (FYRDELF, 2)] {
         let round = |worker: bool| {
             let mut w = under(c, z);
             if !worker {

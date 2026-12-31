@@ -58,7 +58,7 @@ impl World {
 
     /// Whether the player, at `at`, stands at ending `e`'s place on the walk
     /// (docs/design/continuous-world.md §9.6): a row at a named place of the campaign's map is
-    /// met on the surface where the place's square lays it (the pass's west end, `mapgen/fill.rs`).
+    /// met on the surface where the place's square lays it (the pass's far end, `mapgen/fill.rs`).
     fn on_walk_at(&self, e: &EndingDef, at: Pos) -> bool {
         if self.state.current_level != SURFACE || Chunk::of(at) != Chunk::new(e.pos.x, e.pos.y) {
             return false;

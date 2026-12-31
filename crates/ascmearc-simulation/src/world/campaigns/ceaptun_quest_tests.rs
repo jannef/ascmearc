@@ -74,13 +74,13 @@ fn asked_at_its_level_wulfrun_marks_fyrdelf_on_the_map() {
     assert_eq!(last_text(&w), marks);
     assert_eq!(
         quest_log(&w)[0].objective,
-        "Factor Wulfrun wants you to reach Fyrdelf 2. The shaft lies in Ascdūn, in the hills under Fyrbeorg, north of the ford."
+        "Factor Wulfrun wants you to reach Fyrdelf 2. The shaft lies in Ascdūn, in the hills under Fyrbeorg, east of Rīn and south of the fen."
     );
     // The overworld made after the reveal shows the marked way in alone.
     run(&mut w, "ascend"); // the quick leave: nobody in town is hostile
     assert_eq!(w.perception().level_id(), "ascmearc");
     let known = dump::layer_rows(&w, Layer::Locations).join("\n");
-    assert!(known.contains("(97, 21) Fyrdelf"), "{known}");
+    assert!(known.contains("(41, 80) Fyrdelf"), "{known}");
     assert!(!known.contains("Fennmynster"), "{known}");
 }
 

@@ -23,7 +23,7 @@ when = { ending = ["the_road_home"] }
 [[line]]
 id = "something_knew"
 weight = 4
-text = "You went over Beorggeat by night with the ring under your shirt, and far behind you, in a dark hall in the south-east, something knew it."
+text = "You went over Beorggeat by night with the ring under your shirt, and far behind you, in a dark hall in the south, something knew it."
 when = { ending = ["the_ring_in_exile"] }
 
 [[line]]

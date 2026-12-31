@@ -73,7 +73,7 @@ done = "Mother Sallow, done for. Fennhām'll sleep easier, an' so will every ric
 id = "wystan"
 target = "wystan"
 reveals = { location = "wulfeshol", when = "given" }
-where = "His den, Wulfeshol, lies in Deorcholt, deep in Lindwudu."
+where = "His den, Wulfeshol, lies deep in Deorcholt, south of the fen."
 offer = "Black Wystan. Worked the Fennhām road six year, all 'stand an' deliver' an' lovely manners, till 'e done a carter for 'is boots. Reeve's lads won't go into the Deorcholt after 'im. Will you?"
 done = "Black Wystan! All them lovely manners, an' 'e still 'ad to be put down. The road's safe, the Gilde pays, an' you're Iron now."
 
@@ -81,7 +81,7 @@ done = "Black Wystan! All them lovely manners, an' 'e still 'ad to be put down. 
 id = "osrick"
 target = "osrick"
 reveals = { location = "banfeld", when = "given" }
-where = "Bānfeld is a barrow field on Hlāwdūn, south of the road."
+where = "Bānfeld is a barrow field on Hlāwdūn, south of the ford over Rīn."
 offer = "Brother Osrick, what the Mynster threw out. Resurrection man: dug up the dead an' sold 'em to the sawbones, then started gettin' 'em up again. 'E's at Bānfeld, on the Hlāwdūn."
 done = "Osrick stays down this time? The sisters'll want to 'ear it. 'Ere's the Gilde's purse, an' you're Iron now."
 
@@ -105,8 +105,8 @@ type = "reach"
 target = "grundleas:11"
 reward = { gold = 600, xp = 900 }
 alignment = 5
-offer = "There's a stair in the grass south o' the Beorhtburna road, Grundlēas, an' it don't go nowhere twice. The Gilde wants one o' ours stood on the eleventh floor down, past the tenth, mind, an' whatever keeps it. Come back an' tell me what the air's like."
+offer = "There's a stair in the grass south o' Beorhtburna, Grundlēas, off west o' the road, an' it don't go nowhere twice. The Gilde wants one o' ours stood on the eleventh floor down, past the tenth, mind, an' whatever keeps it. Come back an' tell me what the air's like."
 accept = "Eleven floors. Count the steps, an' don't trust the ones behind you."
-reminder = "Grundlēas, south o' the Beorhtburna road. The eleventh floor down, past the tenth."
+reminder = "Grundlēas, south o' Beorhtburna, off west o' the road. The eleventh floor down, past the tenth."
 done = "Eleven down an' back up with yer 'ead on! Steel, that is. The Gilde don't say it twice."
-where = "Grundlēas lies in the grass south of the Beorhtburna road."
+where = "Grundlēas lies in the grass south of Beorhtburna, west of the road."

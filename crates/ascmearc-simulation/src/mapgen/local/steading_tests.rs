@@ -11,7 +11,7 @@ use ascmearc_floors::search;
 const MAP: &str = "campaigns/ascmearc/levels/ascmearc.toml";
 
 /// The Ascmearc's steadings: Hwætestede, Æppelstede, Berewīc, Ēastede.
-const STEADINGS: [(i32, i32); 4] = [(12, 19), (30, 36), (52, 29), (46, 44)];
+const STEADINGS: [(i32, i32); 4] = [(10, 15), (29, 18), (36, 14), (24, 34)];
 
 /// The terrain id of `name`.
 fn id(name: &str) -> TerrainId {

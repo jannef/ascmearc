@@ -14,7 +14,7 @@ use ascmearc_floors::search;
 
 /// Farmland cells of the Ascmearc, each with its neighbour to the east and to the south farmland
 /// too.
-const FIELDS: [(i32, i32); 3] = [(15, 24), (20, 29), (13, 18)];
+const FIELDS: [(i32, i32); 3] = [(18, 11), (19, 12), (14, 23)];
 
 /// The terrain id of `name`.
 fn id(name: &str) -> TerrainId {

@@ -16,7 +16,7 @@ paragraph = 4
 id = "the_nameless_buyer"
 tier = "common"
 weight = 4
-text = "A buyer beyond the mountains who would not give a name paid you half in advance for the ring of the dead dukes of the Ascmearc; the last of them, it was said, kept it still, somewhere in the south-east of the march."
+text = "A buyer beyond the mountains who would not give a name paid you half in advance for the ring of the dead dukes of the Ascmearc; the last of them, it was said, kept it still, somewhere in the south of the march."
 tags = ["hired"]
 
 [[line]]

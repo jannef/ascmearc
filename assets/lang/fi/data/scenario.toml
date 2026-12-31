@@ -1,8 +1,8 @@
 # Lines of data: scenarios (`scenario:<id>.<field>`).
 
 [ascmearc]
-arrival = { text = "Sola avautuu Ascmearciin. Kaukana idässä Fyrbeorg savuaa. Jossain kaakossa viimeinen herttua pitää sormustaan.", of = "410637" }
-description = { text = "Laskeudu Beorggeatin kautta Ascmearciin; Cēaptūnin markkinakaupunki on lyhyen matkan päässä itään tietä pitkin.", of = "8367d2" }
+arrival = { text = "Sola avautuu Ascmearciin. Kaukana etelässä Fyrbeorg savuaa. Jossain sen takana viimeinen herttua pitää sormustaan.", of = "b7fccb" }
+description = { text = "Laskeudu Beorggeatin kautta Ascmearciin; Cēaptūnin markkinakaupunki on lyhyen matkan päässä etelään tietä pitkin.", of = "03d53a" }
 
 [ceaptun]
 description = { text = "Ascmearcin markkinakaupunki: sen kaupat, Mynsteri ja sisar Hild, Gæsthūs ja kaupungin väki.", of = "aaff63" }
@@ -38,7 +38,7 @@ description = { text = "Syvämaahisten kaupunki Dēopgangin pohjalla: jalokivika
 description = { text = "Suoraan Grundlēasiin, pohjattomaan: kerroksia loputtomiin, eikä yksikään niistä ole siellä kahdesti.", of = "5e8167" }
 
 [holtwic]
-description = { text = "Kylä pohjoisen tien päässä paatsamametsän laidalla: mökkiläiset ja tietäjänainen Wynflæd-mummo.", of = "ebb732" }
+description = { text = "Kylä läntisen tien päässä paatsamametsän laidalla: mökkiläiset ja tietäjänainen Wynflæd-mummo.", of = "83e19f" }
 
 [rat_king]
 description = { text = "Grundlēasin kymmenes kerros, jota Rottakuningas Gnægan pitää tunkiollaan: alas ei pääse ennen kuin hän kuolee.", of = "b7dbb5" }

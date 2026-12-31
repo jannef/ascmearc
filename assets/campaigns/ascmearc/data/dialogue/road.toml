@@ -33,7 +33,7 @@ mutter = { chance = 2, verb = "whistles", lines = [
 id = "rumours"
 name = "The ways"
 reply = "Wot, the ways? Easy. East from the town, the road runs over the downs. Yer'll see the big barrow, Cealdhlāw, right by it, cold as a tomb, an' that's wot it is. On past that, the road goes all the way to the ford over Blæcwæter. Shallow, mostly. Mostly."
-route = [[34, 26], [34, 28], [87, 28]]
+route = [[40, 20], [39, 20], [39, 23], [41, 25], [41, 28], [39, 30], [39, 36]]
 
 [[dialogue.topic]]
 id = "news"

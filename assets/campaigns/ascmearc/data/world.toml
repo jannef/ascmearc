@@ -13,27 +13,27 @@
 
 [[surface]]
 level = "ceaptun"
-chunk = [18, 28]
+chunk = [22, 10]
 
 [[surface]]
 level = "drytorr"
-chunk = [19, 11]
+chunk = [9, 44]
 
 [[surface]]
 level = "holtwic"
-chunk = [18, 17]
+chunk = [12, 24]
 
 [[surface]]
 level = "lictun"
-chunk = [19, 32]
+chunk = [23, 14]
 
 [[surface]]
 level = "steorratorr"
-chunk = [103, 40]
+chunk = [38, 89]
 
 [[surface]]
 level = "wedertorr"
-chunk = [42, 23]
+chunk = [50, 42]
 
 # Cēaptūn's outskirts: its private houses, out in the squares north and south of the town's along
 # the roads. Each `[[outskirts]]` names a square beside a placed level (`town`, its chunk one of the
@@ -44,10 +44,10 @@ chunk = [42, 23]
 
 [[outskirts]]
 town = "ceaptun"
-chunk = [18, 27]
+chunk = [22, 9]
 vaults = ["ceaptun_family_house"]
 
 [[outskirts]]
 town = "ceaptun"
-chunk = [18, 29]
+chunk = [22, 11]
 vaults = ["ceaptun_cottages"]

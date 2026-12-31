@@ -2,7 +2,7 @@
 //! cut from every port the land beside lays on the pass's sides (`ports.rs`, the land's own
 //! ports, read from the map and the seed, never from a neighbour's cells) to a junction inside,
 //! and, where the ports lie on one side only, on to the rim of the side opposite, the way the
-//! pass leads on (Beorggeat's mouth on the west, where the Ascmearc begins). The rest of the
+//! pass leads on (Beorggeat's mouth on the north, where the Ascmearc begins). The rest of the
 //! square is rock (`mapgen/fill.rs`).
 
 use super::Setting;

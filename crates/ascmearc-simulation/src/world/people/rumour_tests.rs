@@ -13,7 +13,7 @@ const OVERWORLD: &str = "ascmearc";
 /// The way to Godgifu from where [`at_the_inn`] puts the player.
 const ASKED: Dir = Dir::S;
 /// Cealdhlāw, the barrow beside the end of the way to the barrows: a visible location.
-const CEALDHLAW: Pos = Pos::new(34, 25);
+const CEALDHLAW: Pos = Pos::new(41, 20);
 
 static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| scene("").without_hunger().content());
 
@@ -120,7 +120,7 @@ fn hidden_locations_stay_hidden_and_visible_ones_show() {
     act(&mut w, "travel:ascmearc");
     assert_eq!(w.state.current_level, OVERWORLD);
     let locations = dump::layer_rows(&w, Layer::Locations).join("\n");
-    assert!(locations.contains("(34, 25) Cealdhlāw"), "{locations}");
+    assert!(locations.contains("(41, 20) Cealdhlāw"), "{locations}");
     for hidden in template.hidden.values() {
         assert!(
             !locations.contains(&hidden.name),

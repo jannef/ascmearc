@@ -10,7 +10,7 @@ use crate::test_support::{
 use crate::world::*;
 
 /// The walk from the pass to the yard's cell.
-const WALK: &str = "move:E*6 move:S*4 move:E";
+const WALK: &str = "move:S*10 move:E";
 /// The loss over Beorggeat, and its record as the app gives it in English.
 const HOME: (&str, &str) = (
     "the_road_home",

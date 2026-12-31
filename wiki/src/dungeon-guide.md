@@ -310,7 +310,7 @@ are as dangerous as the deep workings just above Fyrdelf's bottom (see the table
 
 ## Dēopgang
 
-**Dēopgang**, the deep way, goes down from the foot of Grægweall in the south-west corner. It is
+**Dēopgang**, the deep way, goes down from the foot of Grægweall, west of the lake Grægsæ. It is
 the deepest [danger](dungeons.md#who-lives-there-and-how-many) of the march, 14 on its first floor
 to 24 on its eleventh. Floors 1 to 4 are the deep gnomes' old cut galleries, long
 and low, where deep-gnome traders sometimes keep a [general store](shops.md); floors 5 to 11 are the wild deep:
@@ -325,8 +325,8 @@ stairs down lead to [Gimmwīc](ascmearc.md#gimmwīc), the deep gnomes' town.
 
 ## Heretogaburg
 
-**Heretogaburg**, the castle of the dukes of Ascmearc, stands on an island in Grægsæ in the
-south-east corner, at the end of a causeway from the lake's west shore. It is open from the start.
+**Heretogaburg**, the castle of the dukes of Ascmearc, stands on an island in Grægsæ, far to the
+south, at the end of a causeway from the lake's west shore. It is open from the start.
 Its eight floors are the most dangerous the march has outside the endless deep:
 [danger](dungeons.md#who-lives-there-and-how-many) 26 on the first floor and 2 more on each, 40
 on the eighth, the roof. Most of what lives there is the dead duke's household, risen: grave

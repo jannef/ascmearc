@@ -20,7 +20,7 @@ use std::str::FromStr;
 mod fuzz_tests;
 mod text;
 
-pub use text::{MOST_COORDINATE, MOST_REPEATS, format_actions, parse_actions};
+pub use text::{LEAST_COORDINATE, MOST_COORDINATE, MOST_REPEATS, format_actions, parse_actions};
 
 /// [`Action::Resume`]'s id, its replay text's (`use:resume_shape`) and the abilities menu's.
 pub const RESUME_SHAPE: &str = "resume_shape";

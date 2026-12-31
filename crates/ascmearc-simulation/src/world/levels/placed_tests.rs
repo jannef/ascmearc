@@ -17,12 +17,12 @@ use crate::world::turn::record::Residency;
 /// The showcase's Hall, a location square beside the walk's start, leading to the hub.
 const HALL: Chunk = Chunk::new(46, 23);
 /// Cēaptūn's square on the Ascmearc's map.
-const CEAPTUN: Chunk = Chunk::new(18, 28);
+const CEAPTUN: Chunk = Chunk::new(22, 10);
 /// Cēaptūn's outskirts (`data/world.toml`): the squares north and south of the town's,
 /// along the north and south roads, holding its private houses.
-const OUTSKIRTS: [Chunk; 2] = [Chunk::new(18, 27), Chunk::new(18, 29)];
+const OUTSKIRTS: [Chunk; 2] = [Chunk::new(22, 9), Chunk::new(22, 11)];
 /// Fyrdelf's square, a hidden location in the hills of Ascdūn.
-const FYRDELF: Chunk = Chunk::new(97, 21);
+const FYRDELF: Chunk = Chunk::new(41, 80);
 
 /// The walk anchored at chunk `c`, its focus made.
 fn walk_at(c: Chunk) -> World {
@@ -428,7 +428,7 @@ fn a_rite_in_the_outskirts_asks_first() {
 
 /// Mylenburna's squares on the map either side of Cēaptūn's: the one that runs into the town's
 /// square, and the one the town's square runs on into.
-const BROOK: [Chunk; 2] = [Chunk::new(19, 27), Chunk::new(19, 29)];
+const BROOK: [Chunk; 2] = [Chunk::new(23, 11), Chunk::new(23, 9)];
 
 /// Cēaptūn's mill race is Mylenburna's course through the town, for every seed (the
 /// course is held to the race's ends whatever the winding): the race's water (or its ice, in the

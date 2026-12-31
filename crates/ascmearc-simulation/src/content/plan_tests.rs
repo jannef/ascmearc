@@ -65,7 +65,7 @@ fn a_world_whose_places_do_not_fit_together_is_refused() {
         (
             hir,
             "chunk = [0, 0]",
-            "`skeul_hir:1` at chunk (18, 57), z = 24: `gimmwic` lies there",
+            "`skeul_hir:1` at chunk (6, 89), z = 24: `gimmwic` lies there",
         ),
         (hir, "chunk = [0, -2]", "they do not lie side by side"),
         (
@@ -79,7 +79,7 @@ fn a_world_whose_places_do_not_fit_together_is_refused() {
             "lies outside the world",
         ),
         (bottom, "from = 3\nz = 7", "floors lie at even depths"),
-        (cave, "size = [60, 30]\nchunk = [-20, 0]", "off the map"),
+        (cave, "size = [60, 30]\nchunk = [-30, 0]", "off the map"),
         (
             bottom,
             "from = 3\nsize = [130, 130]",
@@ -92,7 +92,7 @@ fn a_world_whose_places_do_not_fit_together_is_refused() {
         ),
         (
             cave,
-            "size = [60, 30]\nchunk = [38, 25]",
+            "size = [60, 30]\nchunk = [-3, 29]",
             "under the entrance of an endless branch",
         ),
         (

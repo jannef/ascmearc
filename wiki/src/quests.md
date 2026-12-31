@@ -236,7 +236,7 @@ offered one after the other.
   [Skeul Hir](dungeon-guide.md#skeul-hir), the gnomes' long stair with a portal to Lytelscræf's second
   floor, a short way home. You can go down to Gimmwīc without the letter: its way in is never hidden.
 
-In [Holtwīc](ascmearc.md#the-places), at the end of the north road,
+In [Holtwīc](ascmearc.md#the-places), at the end of the west road,
 **[Gammer Wynflæd](creatures.md#creature-wise-woman)** the wise-woman asks you to bring home a girl
 the fair folk took. She marks [Ælfhām](dungeon-guide.md#ælfhām), their hall in the holly wood, on
 your map. The girl waits at its very bottom. Once she is home, the wise-woman tells you of a

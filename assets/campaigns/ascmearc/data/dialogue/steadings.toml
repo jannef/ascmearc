@@ -4,7 +4,7 @@
 # commoners of the march do, as Holtwīc's cottars, each in a voice of their own. The fields:
 # data/dialogue.toml.
 
-# Hwætestede, the wheat farm by the north road, below Holtwīc.
+# Hwætestede, the wheat farm by the west road, on the way to Holtwīc.
 
 # Ēadwine, the farmer: slow, proud of his wheat, wary of the hills.
 [[dialogue]]
@@ -20,7 +20,7 @@ lines = [
     "Sow in the back end, reap in the dog days. Same as me father.",
     "Rooks 'ad the top field again. Cola's meant to be scarin' 'em.",
     "Ash on the ears some years. Still makes flour, if yer wash it.",
-    "Holtwīc's an hour up the road. Good folk. Bit odd, mind.",
+    "Holtwīc's three hours down the road. Good folk. Bit odd, mind.",
     "Mountains behind us, wood in front. Nobody's land but ours, 'ere.",
 ]
 mutter = { chance = 2, lines = [
@@ -37,12 +37,12 @@ reply = "Wheat on the long fields, beans on the short, and one lyin' fallow, tur
 [[dialogue.topic]]
 id = "holtwic"
 name = "Holtwīc"
-reply = "Up the road, where it stops. Cottars, a dozen 'ouseholds, and old Gammer Wynflæd that knows the wood. Good neighbours. They won't go in the trees after dark, and nor would I."
+reply = "Down the road, where it stops. Cottars, a dozen 'ouseholds, and old Gammer Wynflæd that knows the wood. Good neighbours. They won't go in the trees after dark, and nor would I."
 
 [[dialogue.topic]]
 id = "lytelscraef"
 name = "The little cave"
-reply = "There's a cave in the foot of the mountain, south of 'ere by the pass. Lytelscræf, they call it. Rats and bats and little dog-faced things, kobolds. Lads go in to prove themselves and come out bitten. Most of 'em come out."
+reply = "There's a cave in the foot of the mountain, north of 'ere by the pass. Lytelscræf, they call it. Rats and bats and little dog-faced things, kobolds. Lads go in to prove themselves and come out bitten. Most of 'em come out."
 
 # Ēadgyth, his wife: brisk, runs the house and the hens' money.
 [[dialogue]]
@@ -70,7 +70,7 @@ mutter = { chance = 2, lines = [
 [[dialogue.topic]]
 id = "ceaptun"
 name = "Cēaptūn"
-reply = "Market town, down the road where the roads cross. Everythin' costs twice what it should, and the reeve takes 'is tithe of what's left. Still. Sister Hild at the Mynster set my arm when I broke it, and charged fair."
+reply = "Market town, back up the road where the roads cross. Everythin' costs twice what it should, and the reeve takes 'is tithe of what's left. Still. Sister Hild at the Mynster set my arm when I broke it, and charged fair."
 
 # Cola, the farmhand: young, idle, full of the road's tales.
 [[dialogue]]
@@ -137,7 +137,7 @@ reply = "The churchyard, up the road towards the town. Old Dudda digs the graves
 [[dialogue.topic]]
 id = "barrows"
 name = "The barrows"
-reply = "Up on the downs, north and east, there's the old mounds. Cealdhlāw by the road, and further up a whole field of 'em, more than you can count. Lights on 'em some nights. My 'usband said leave the dead their gold, and 'e was right about most things."
+reply = "Up on the downs, east over the river, there's the old mounds. Cealdhlāw by the road, and further south a whole field of 'em, more than you can count. Lights on 'em some nights. My 'usband said leave the dead their gold, and 'e was right about most things."
 
 # Lēofa, her grandson: a boy up the trees.
 [[dialogue]]
@@ -175,7 +175,7 @@ greet_evil = [
 lines = [
     "Barley in the fields, malt in the barn, ale in the barrel. That's Berewīc.",
     "Every carter on the east road stops 'ere. They say it's the ale. It's me.",
-    "The ford's a day east. Mind the river when it's up, it takes 'orses.",
+    "The ford's 'alf a day south. Mind the river when it's up, it takes 'orses.",
     "Brand's out with the sheep. Or asleep in the barn. One or the other.",
     "Brewed this batch on a thunder day. Kicks like a mule, that does.",
     "Seen the lights up on the downs? Don't go lookin'. Folk don't come back.",
@@ -199,7 +199,7 @@ reply = "East from Cēaptūn, over the downs, to the ford on the black water and
 [[dialogue.topic]]
 id = "downs"
 name = "The downs"
-reply = "Hlāwdūn, north of us, all grass and old mounds. Cealdhlāw's the big barrow by the road, cold as the grave, which it is. There's a whole field of 'em further up. Sheep won't graze near either, and sheep 'ave more sense than adventurers."
+reply = "Hlāwdūn, south of us, all grass and old mounds. Cealdhlāw's the big barrow by the road, cold as the grave, which it is. There's a whole field of 'em further on. Sheep won't graze near either, and sheep 'ave more sense than adventurers."
 
 # Brand, her husband: a quiet shepherd of few words.
 [[dialogue]]
@@ -237,10 +237,10 @@ greet_evil = [
 lines = [
     "Eel traps in the river, oats on the bank. Never go 'ungry, 'ere.",
     "River floods every spring. Leaves good mud. Takes the odd sheep.",
-    "Road goes on east past us, to the fen. Nobody goes as far as that.",
+    "Road goes on south past us, to the fen. Nobody goes as far as that.",
     "Smoked eel keeps all winter. Folk in Cēaptūn pay well for it.",
     "Æbbe minds the traps now. Better at it than me, she is.",
-    "Saw steps goin' down in the grass, south, way out past the road. Left 'em be.",
+    "Saw steps goin' down in the grass, west, way out off the road. Left 'em be.",
 ]
 mutter = { chance = 2, lines = [
     "Willow wants cuttin' for the traps.",
@@ -251,17 +251,17 @@ mutter = { chance = 2, lines = [
 [[dialogue.topic]]
 id = "river"
 name = "The river"
-reply = "Beorhtburna, the bright river, comes down off the mountains and runs east into the black water. Clear and cold, full of eels and trout. Willow traps at night, empty 'em at dawn. Only in flood is she bad. Then she takes what she likes."
+reply = "Beorhtburna, the bright river, comes down off the mountains and runs east into Rīn. Clear and cold, full of eels and trout. Willow traps at night, empty 'em at dawn. Only in flood is she bad. Then she takes what she likes."
 
 [[dialogue.topic]]
 id = "fen"
 name = "The fen"
-reply = "Micelfenn, east where the rivers meet. Reeds and black water as far as yer can see. Lights out on it at night, movin' about. Folk say there's an old church sunk in it somewhere, bells and all. I've 'eard the bells. Once. I don't fish that way now."
+reply = "Micelfenn, south, where Rīn loses 'er banks. Reeds and black water as far as yer can see. Lights out on it at night, movin' about. Folk say there's an old church sunk in it somewhere, bells and all. I've 'eard the bells. Once. I don't fish that way now."
 
 [[dialogue.topic]]
 id = "steps"
 name = "The steps in the grass"
-reply = "Out south, in the empty grass, there's steps cut in bare rock goin' down. No 'ouse, no wall, just steps. My grandad said they go down for ever, and never to the same place twice. Folk go in. Some come back up, with odd tales."
+reply = "Out west, in the empty grass, there's steps cut in bare rock goin' down. No 'ouse, no wall, just steps. My grandad said they go down for ever, and never to the same place twice. Folk go in. Some come back up, with odd tales."
 
 # Æbbe, his daughter: keen, minds the eel traps.
 [[dialogue]]
@@ -276,7 +276,7 @@ lines = [
     "Eighteen eels last night. Record, that is.",
     "You 'ave to know the river. Where it's deep, where it's quick.",
     "I'll 'ave me own boat one day. Paint it red.",
-    "Dad won't go east no more. Not since the bells.",
+    "Dad won't go south no more. Not since the bells.",
     "Cēaptūn lads come out to fish and catch nothin'. Makes me laugh.",
 ]
 mutter = { chance = 3, lines = [

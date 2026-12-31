@@ -15,8 +15,8 @@ use crate::test_support::{
 use crate::world::{ChunkRecord, World};
 
 /// The square of the overworld map the first place is in, and the one east of it.
-const WEST: Chunk = Chunk::new(14, 27);
-const EAST: Chunk = Chunk::new(15, 27);
+const WEST: Chunk = Chunk::new(21, 6);
+const EAST: Chunk = Chunk::new(22, 6);
 
 /// The last cell of the western place's row 7, and the first of the eastern one's.
 fn west_edge() -> Pos {
@@ -57,7 +57,7 @@ fn perceive_at(w: &mut World, p: Pos) {
 
 #[test]
 fn a_cell_of_a_chunk_not_loaded_is_never_seen() {
-    let mut w = two_places("local:14,27", "local:15,27");
+    let mut w = two_places("local:21,6", "local:22,6");
     let o = WEST.origin();
     perceive_at(&mut w, Pos::new(o.x + 5, o.y));
     assert!(!w.perception().is_visible(Pos::new(o.x + 5, o.y - 1)));
@@ -65,7 +65,7 @@ fn a_cell_of_a_chunk_not_loaded_is_never_seen() {
 
 #[test]
 fn the_players_chunk_decides_the_ambient() {
-    let mut w = two_places("local:14,27", "local:15,27");
+    let mut w = two_places("local:21,6", "local:22,6");
     record(&mut w, EAST).ambient = Light::new(400, 400, 400, 0);
     // The base light of the player's cell but the sky's.
     let ambient = |w: &World| {
@@ -81,7 +81,7 @@ fn the_players_chunk_decides_the_ambient() {
 
 #[test]
 fn each_cell_reads_the_temperature_of_its_own_chunk() {
-    let mut w = two_places("local:14,27", "local:15,27");
+    let mut w = two_places("local:21,6", "local:22,6");
     record(&mut w, WEST).temperature = Some(Temperature::degrees(-10));
     record(&mut w, EAST).temperature = Some(Temperature::degrees(20));
     assert_eq!(w.temperature_at(west_edge()), Temperature::degrees(-10));
@@ -90,7 +90,7 @@ fn each_cell_reads_the_temperature_of_its_own_chunk() {
 
 #[test]
 fn open_water_freezes_in_the_cold_place_alone() {
-    let mut w = two_places("local:14,27", "local:15,27");
+    let mut w = two_places("local:21,6", "local:22,6");
     record(&mut w, WEST).temperature = Some(Temperature::degrees(-20));
     record(&mut w, EAST).temperature = Some(Temperature::degrees(20));
     let water = w.content.terrain_id("water").expect("water");
@@ -121,7 +121,7 @@ fn iced_at(w: &mut World, um: u32, degrees: i32) -> Pos {
 
 #[test]
 fn a_chunks_ice_thickens_in_the_cold_and_shows_its_thickness() {
-    let mut w = two_places("local:14,27", "local:15,27");
+    let mut w = two_places("local:21,6", "local:22,6");
     let cold = iced_at(&mut w, 1, -20);
     run(&mut w, "skip:6h");
     let level = w.state.current();
@@ -135,7 +135,7 @@ fn a_chunks_ice_thickens_in_the_cold_and_shows_its_thickness() {
 
 #[test]
 fn a_chunks_ice_melts_to_open_water_in_the_warmth() {
-    let mut w = two_places("local:14,27", "local:15,27");
+    let mut w = two_places("local:21,6", "local:22,6");
     let cold = iced_at(&mut w, crate::ice::FROST, 20);
     run(&mut w, "skip:24h");
     let level = w.state.current();
@@ -145,7 +145,7 @@ fn a_chunks_ice_melts_to_open_water_in_the_warmth() {
 
 #[test]
 fn the_players_chunk_decides_whether_there_is_sky() {
-    let mut w = two_places("local:14,27", "local:15,27");
+    let mut w = two_places("local:21,6", "local:22,6");
     record(&mut w, WEST).kind = LevelKind::Dungeon;
     stand_at(&mut w, west_edge());
     assert!(w.state.sky(&w.content).is_none(), "under a roof of rock");
@@ -155,7 +155,7 @@ fn the_players_chunk_decides_whether_there_is_sky() {
 
 #[test]
 fn a_step_into_another_places_chunk_says_its_arrival_line() {
-    let mut w = two_places("local:14,27", "lictun");
+    let mut w = two_places("local:21,6", "lictun");
     let line = (w.content.arrival("lictun"))
         .expect("an arrival line")
         .to_owned();
@@ -165,7 +165,7 @@ fn a_step_into_another_places_chunk_says_its_arrival_line() {
 
 #[test]
 fn a_step_within_one_place_says_no_arrival_line() {
-    let mut w = two_places("lictun", "local:15,27");
+    let mut w = two_places("lictun", "local:22,6");
     let line = (w.content.arrival("lictun"))
         .expect("an arrival line")
         .to_owned();
@@ -176,7 +176,7 @@ fn a_step_within_one_place_says_no_arrival_line() {
 
 #[test]
 fn a_step_into_a_reach_quests_place_reaches_it() {
-    let mut w = two_places("local:14,27", "fennmynster:3");
+    let mut w = two_places("local:21,6", "fennmynster:3");
     run(&mut w, "quest_given:fen_minster move:E");
     let progress: Vec<_> = (w.quest_progress().into_iter()).map(|(_, p)| p).collect();
     assert_eq!(progress, [(1, 1)]);
@@ -184,7 +184,7 @@ fn a_step_into_a_reach_quests_place_reaches_it() {
 
 #[test]
 fn a_kill_counts_in_the_place_of_its_cell() {
-    let mut w = two_places("local:14,27", "cealdhlaw:1");
+    let mut w = two_places("local:21,6", "cealdhlaw:1");
     let rat = spawn_at(&mut w, "rat", east_edge(), 1, Noticed::ByPlayer);
     let (player, now) = (w.state.player, w.state.time);
     w.dies(rat, Some(player), None, now, &mut Vec::new());

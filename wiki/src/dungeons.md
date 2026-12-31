@@ -135,7 +135,7 @@ off each next arrival twice as long.
 ## The dungeons
 
 **Lytelscræf**, the little cave, is the easiest place to start. Its mouth opens in the foot of the
-western wall two cells from Beorggeat, where you come into the Ascmearc, and you see it from your
+mountains two cells from Beorggeat, where you come into the Ascmearc, and you see it from your
 first step. It has three short floors of cave at [danger](#who-lives-there-and-how-many) 1, 2, and
 3, thinly peopled by the weakest things in the land and nothing else:
 [giant rats](creatures.md#creature-rat), [cave bats](creatures.md#creature-bat),
@@ -158,7 +158,7 @@ open, and the floor shows it on your map. The spot differs from game to game, bu
 game it never moves.
 
 **Cealdhlāw**, the cold barrow, is the first of the Ascmearc's deeper dungeons. Its way in is on the
-downs of Hlāwdūn, east of Cēaptūn. Its first two floors are the barrow's passages and small, mostly
+downs of Hlāwdūn, across the river from Cēaptūn. Its first two floors are the barrow's passages and small, mostly
 round chambers; the four below are the hollows of the hill: many small caves and a few larger ones,
 joined by narrow winding tunnels, one or two abreast. The bends keep an archer's sight short. It is
 [cold](temperature.md) (8 °C). Its traps are [arrows](traps.md#trap-arrow),
