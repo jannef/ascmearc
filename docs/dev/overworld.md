@@ -21,7 +21,7 @@ The rules are in `spec/07-generation.md`; the generators' shared contract is `ma
   walkable cell inside a region (a test checks).
 - **What the campaign's plan places (`WorldDef::place`) is entered on the world's level at its
   depth**, `world:z`, by any way (`World::placed_in_world`): under the map, or a storey of a tower
-  or of Heretogaburg above it. The rest is a level of its own: the endless levels, the Pits, Meyn
+  or of Heretogaburg above it. The rest is a level of its own: the levels under Dēaþwīc, the Pits, Meyn
   Bew, and a campaign with no `data/world.toml`.
 - **Heretogaburg's gate floor stands on the island's square**, as a hand-made level stands on its
   own, the causeway's road laid to its gate: there is no stair out, and what hunts the player may

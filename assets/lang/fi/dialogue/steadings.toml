@@ -209,12 +209,12 @@ mutter = [
 [ascmearc.wulfhere.topic]
 river = { text = "Beorhtburna, kirkas joki, tulee vuorilta alas ja virtaa itään Rīniin. Kirkas ja kylmä, täynnä ankeriaita ja taimenia. Pajumertat yöks, tyhjennetään aamulla. Vaan tulvalla se on paha. Sillon se ottaa, mitä haluaa.", of = "051ab8" }
 fen = { text = "Micelfenn, etelässä, missä Rīn leviää yli äyräittensä. Kaislaa ja mustaa vettä niin pitkälle ku silmä näkee. Valoja siellä öisin, liikkuu ympäriinsä. Väki sanoo, et sinne on uponnu vanha kirkko jonnekin, kellot ja kaikki. Mä oon kuullu ne kellot. Kerran. Mä en kalasta siihen suuntaan enää.", of = "d8a6f7" }
-steps = { text = "Lännessä, tyhjässä ruohikossa, on portaat hakattu paljaaseen kallioon, alaspäin. Ei taloo, ei muuria, vaan portaat. Mun ukki sano, et ne menee alas loputtomiin, eikä koskaan samaan paikkaan kahdesti. Väkee menee sinne. Jotkut tulee ylös, kummien juttujen kanssa.", of = "98ce0f" }
+steps = { text = "Lännessä, tyhjässä ruohikossa, seisoo iso kallio ihan yksinään, ja siihen on hakattu ovi. Mun ukki sano, et portaat siellä menee alas loputtomiin, eikä koskaan samaan paikkaan kahdesti. Väkee menee sinne. Jotkut tulee ylös, kummien juttujen kanssa.", of = "27701c" }
 
 [ascmearc.wulfhere.topic_name]
 river = { text = "Joki", of = "54995b" }
 fen = { text = "Suo", of = "db2ca6" }
-steps = { text = "Portaat ruohikossa", of = "a6b954" }
+steps = { text = "Kallio ruohikossa", of = "44e16f" }
 
 [ascmearc.aebbe]
 greet = { text = "Varo! Sä seisot ankeriasmerran vieressä. Älä potkase sitä.", of = "8a94ec" }

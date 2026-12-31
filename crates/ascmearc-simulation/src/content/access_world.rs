@@ -260,8 +260,9 @@ impl Content {
     /// branch's, made anew from a stream of its own on every arrival, or a Pit's, made the same
     /// again from its id.
     pub fn is_endless_floor(&self, id: &str) -> bool {
-        self.branch_level(id)
-            .is_some_and(|(def, _)| def.endless.is_some() || def.portal.is_some())
+        self.branch_level(id).is_some_and(|(def, depth)| {
+            depth > 0 && (def.endless.is_some() || def.portal.is_some())
+        })
     }
 
     /// Whether `id` is a floor of a Pit, an instance of a portal branch.

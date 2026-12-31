@@ -47,7 +47,7 @@
 #              danger is read as depth 1's, its temperature is kept under the rock alone, and its
 #              size leaves the land room for the rock; a hidden location's stands there from the
 #              start, hidden on the map (default none; not with `kind = "tower"`, `climbs`,
-#              `endless`, `[dungeon.portal]`, or `above`)
+#              `[dungeon.portal]`, or `above`); beside `[dungeon.endless]` it is the one floor kept
 #   [dungeon.endless]  instead of `depth`: floors without end, each made as it is reached and
 #              forgotten when left: `caves` (percent of floors made by `caves_level`), `caves_level`
 #              (the level fields a caves floor changes, over the template: e.g. `{ generator = {

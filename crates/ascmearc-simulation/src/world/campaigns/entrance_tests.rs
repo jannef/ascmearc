@@ -122,7 +122,10 @@ fn an_entrance_is_as_dangerous_as_the_first_level_and_its_folk_are_in_the_cave()
             .filter(|a| folk.contains(&a.creature))
             .map(|a| a.pos)
             .collect();
-        assert!(!of_it.is_empty(), "nobody at {floor}");
+        // Dēaþwīc has no folk of its own: whoever is under its rock strayed there.
+        let within = |a: &&Actor| a.level == SURFACE && a.id != w.state.player;
+        let mut within = (w.state.actors.values()).filter(within).map(|a| a.pos);
+        assert!(within.any(|p| under_rock(&w, p)), "nobody at {floor}");
         for p in of_it {
             assert!(under_rock(&w, p), "{floor}: at {p}");
         }

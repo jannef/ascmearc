@@ -38,7 +38,7 @@ pub(crate) struct Given {
 pub(crate) fn of_floor(content: &Content, seed: u64, id: &str) -> Option<Given> {
     let (def, depth, plan) = super::floor_plan(content, seed, id)?;
     let branch = id.rsplit_once(':')?.0;
-    if def.endless.is_none() {
+    if def.endless.is_none() || depth == 0 {
         let mut floors = of_branch(content, seed, (def, branch));
         return floors.swap_remove((depth - def.first()) as usize);
     }
@@ -127,6 +127,15 @@ pub(crate) fn check(content: &Content, def: &DungeonDef) -> Result<(), String> {
         }
     }
     // The first floor shut, with at most `most` cells kept a boundary.
+    let stacked = |most: usize| {
+        let stack = Stack::of(content, def, false);
+        let open = stack.open(most);
+        let mut floors = (def.first()..).zip(stack.floors.iter().zip(&open));
+        floors.find_map(|(depth, (floor, cells))| {
+            let apart = floor.as_ref()?.apart;
+            cells.is_empty().then_some((depth, apart))
+        })
+    };
     let shut = |most: usize| {
         if def.endless.is_some() {
             // Each plan by a depth that has it, and each lair, in rooms and in caves.
@@ -137,19 +146,15 @@ pub(crate) fn check(content: &Content, def: &DungeonDef) -> Result<(), String> {
                 let caves = def.caves_plan().filter(|_| !def.pinned(d));
                 def.plan(d).into_iter().chain(caves).map(move |p| (d, p))
             });
-            plans.find_map(|p| {
+            let shut = plans.find_map(|p| {
                 let floor = given(content, def, p, false)?;
                 let apart = floor.apart;
                 (Stack::alone(floor).open(most)[0].is_empty()).then_some((p.0, apart))
-            })
+            });
+            // Its entrance's stairs are drawn as a bounded branch's.
+            shut.or_else(|| def.entrance.then(|| stacked(most)).flatten())
         } else {
-            let stack = Stack::of(content, def, false);
-            let open = stack.open(most);
-            let mut floors = (def.first()..).zip(stack.floors.iter().zip(&open));
-            floors.find_map(|(depth, (floor, cells))| {
-                let apart = floor.as_ref()?.apart;
-                cells.is_empty().then_some((depth, apart))
-            })
+            stacked(most)
         }
     };
     // One cell a boundary, each suiting the one below, shows that every floor has some; without

@@ -13,7 +13,7 @@ arrival = { text = "Hiisien merkkejä vanhan linnakkeen kivissä, ja niiden seas
 arrival = { text = "Kummusta hönkii kylmää ilmaa.", of = "3e819a" }
 
 [deathwic]
-arrival = { text = "Portaiden yläpuolelle on hakattu sanoja: mitkään portaat eivät vie kahdesti samaan paikkaan.", of = "5dcb1e" }
+arrival = { text = "Oven yläpuolelle on hakattu sanoja: mitkään portaat eivät vie kahdesti samaan paikkaan.", of = "7bc733" }
 
 [deopgang]
 arrival = { text = "Kauan sitten hakatut, kuluneet lattiat jatkuvat tyyneen, kylmään ilmaan. Kaukana alhaalla kilkattaa vasara.", of = "45926d" }

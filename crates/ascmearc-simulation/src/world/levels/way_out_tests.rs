@@ -80,6 +80,6 @@ fn arriving_on_the_overworld_any_other_way_reveals_nothing() {
     // Out of Dēaþwīc, open to all.
     let mut w = World::new(content, "deathwic", None).expect("a run");
     act(&mut w, "ascend");
-    assert_eq!(w.perception().level_id(), "ascmearc");
+    assert_eq!(w.state.here().id, "deathwic:0");
     assert!(!w.state.revealed.contains("utgang"));
 }

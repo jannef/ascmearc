@@ -260,8 +260,8 @@ reply = "Micelfenn, south, where Rīn loses 'er banks. Reeds and black water as 
 
 [[dialogue.topic]]
 id = "steps"
-name = "The steps in the grass"
-reply = "Out west, in the empty grass, there's steps cut in bare rock goin' down. No 'ouse, no wall, just steps. My grandad said they go down for ever, and never to the same place twice. Folk go in. Some come back up, with odd tales."
+name = "The rock in the grass"
+reply = "Out west, in the empty grass, there's a great rock stood all on its own, with a door cut in it. My grandad said the stairs in there go down for ever, and never to the same place twice. Folk go in. Some come back up, with odd tales."
 
 # Æbbe, his daughter: keen, minds the eel traps.
 [[dialogue]]
