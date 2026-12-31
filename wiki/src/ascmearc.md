@@ -328,12 +328,12 @@ where one lies, its cell is just the swamp or the hills it looks like (see
 [Hidden locations](overworld.md#hidden-locations)). So are the
 [four lairs](dungeon-guide.md#the-lairs-of-the-wanted) of the criminals the
 [Weyfarers' Gilde](guild.md#the-wanted) wants dead: Wyrtholm in the fen, Wulfeshol in Deorcholt,
-Bānfeld on the downs, and Brocenburg in the holly wood. You are shown only one of them.
+Bānfeld on the downs, and Brocenburg in the holly wood. Only one of them is told of.
 
 Under the volcano, **[Ūtgang](dungeon-guide.md#ūtgang)**, a way up from the bottom of Fyrdelf, is
 hidden too, and no one tells of it: you find its mouth, one square east of Fyrdelf's, by climbing
-out of it. Somewhere in the holly wood south of Holtwīc, a fairy mound hides
-**[Ælfhām](dungeon-guide.md#ælfhām)**, the hall of the dark court of the fey.
+out of it or by coming upon it on the land. Somewhere in the holly wood south of Holtwīc, a fairy
+mound hides **[Ælfhām](dungeon-guide.md#ælfhām)**, the hall of the dark court of the fey.
 
 Far to the south, on an island in the grey lake of Grægsæ, stands
 **[Heretogaburg](#leaving-the-march)**, the castle of the dukes of Ascmearc. A causeway of road

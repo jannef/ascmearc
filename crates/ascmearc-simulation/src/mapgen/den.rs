@@ -9,13 +9,13 @@
 //! faction of a type drawn first, each drawn from the population and the strays of that faction
 //! (should none weigh anything at the danger, the first type again). How many: one per
 //! `per_cells` free floor cells of the room, `min` to `max` (never more than its cells). Each lies
-//! on a cell of the room's plain floor drawn among those free (no creature, stairs, light, or
-//! trap), keeps no post (it has none to return to until woken), and is placed asleep
-//! ([`CreatureSpawn::asleep`]). The hoard is one item per four sleepers (at least one) at the
-//! floor's item level + `loot_level`, with the finder's talents, and apart from them its
-//! `swarm.purse` (the purse table's `den` row: coins and loose gems), each on a plain floor cell
-//! of the room drawn anew; the items, the coins, and the gems each from a generator of their own
-//! seeded by one fork of the loot stream ([`Rng::fork`]).
+//! on a cell of the room's plain floor drawn among those free (no creature, stairs, light, or trap;
+//! none before an entrance's mouth, `population::before_mouth`), keeps no post (it has none to
+//! return to until woken), and is placed asleep ([`CreatureSpawn::asleep`]). The hoard is one item
+//! per four sleepers (at least one) at the floor's item level + `loot_level`, with the finder's
+//! talents, and apart from them its `swarm.purse` (the purse table's `den` row: coins and loose
+//! gems), each on a plain floor cell of the room drawn anew; the items, the coins, and the gems
+//! each from a generator of their own seeded by one fork of the loot stream ([`Rng::fork`]).
 //!
 //! The sleepers come from the level's own stream [`Rng::swarm`] (`swarm/<level id>`), drawn
 //! after its population, and the hoards (and their cells) from the level's loot
@@ -54,6 +54,7 @@ pub(super) fn fill(
     let none = Default::default();
     let all_own = plain(content, content.candidates(&spawning.population, &none));
     let all_generic = plain(content, content.candidates(&spawning.generic, &none));
+    let before = super::population::before_mouth(template, content, 0);
     for (i, swarm) in dens {
         let (own, generic) = if swarm.kinds.is_empty() {
             (hostile(content, &all_own), hostile(content, &all_generic))
@@ -68,6 +69,7 @@ pub(super) fn fill(
         let floor = super::hoard::floor(template, i);
         let mut cells: Vec<Pos> = (room.cells().into_iter())
             .filter(|&p| template.free_for(Thing::Creature, p))
+            .filter(|&p| !before.is_some_and(|before| before.contains(p)))
             .collect();
         let count = swarm.sleepers(cells.len());
         let theme = Theme::roll(&mut rng, content, (&own, &generic), danger, spawning, swarm);

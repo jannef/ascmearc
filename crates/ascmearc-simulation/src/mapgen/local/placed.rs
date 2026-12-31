@@ -469,9 +469,11 @@ fn track(land: &mut Land, (from, to): (Pos, Pos), block: (&LevelTemplate, Pos), 
                 true => (1, 0),
                 false => (0, 1),
             });
-            // On the other side, where rock stands on that one.
+            // On the other side, where the rock round an entrance stands on that one.
+            let rock =
+                |q: Pos| land.claim(q) == Claim::Rock && !block_holds(land.content, block, q);
             let beside = [1, -1].map(|k| Pos::new(p.x + k * across.0, p.y + k * across.1));
-            cells.extend((beside.into_iter()).find(|q| land.claim(*q) != Claim::Rock));
+            cells.extend((beside.into_iter()).find(|q| !rock(*q)));
         }
         for q in cells {
             if !road(land, q) {

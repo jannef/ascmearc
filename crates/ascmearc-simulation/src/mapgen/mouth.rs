@@ -10,6 +10,7 @@ use crate::content::{Content, DungeonDef, Fill, Landscape, LevelTemplate, ShopPl
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use ascmearc_floors::Rect;
+use ascmearc_floors::search::flood;
 
 /// How far to each side of the road at the mouth the land comes up to the rock.
 pub(super) const BAY: i32 = 2;
@@ -69,7 +70,9 @@ pub(super) struct Way {
 }
 
 /// Where the mouth on `side` is cut: as near its stair's own line as leads through plain rock to
-/// plain floor, not by a vault (`stamped`), a special room, or a shop, nor to a door.
+/// plain floor, no lock or secret door between it and the stair, and by no floor behind one; not by
+/// a vault (`stamped`), a special room, or a shop, nor to a door, nor where what a vault keeps
+/// is about ([`watched`]).
 pub(super) fn way(
     level: &LevelTemplate,
     content: &Content,
@@ -85,6 +88,11 @@ pub(super) fn way(
     while terrain.in_bounds(edge.step(side)) {
         edge = edge.step(side);
     }
+    // The floor walked to from the stair with no key and no search.
+    let ways = level.ways(content);
+    let known = flood(terrain.width(), terrain.height(), [stair], |p| {
+        ways.unlocked(p)
+    });
     let shop = |p: Pos| {
         let within =
             |s: &ShopPlan| (s.min.x..=s.max.x).contains(&p.x) && (s.min.y..=s.max.y).contains(&p.y);
@@ -93,11 +101,16 @@ pub(super) fn way(
     let taken = |p: Pos| {
         stamped.get(p) == Some(&true) || shop(p) || level.rooms.iter().any(|r| r.contains(p))
     };
-    let plain = |p: Pos| !taken(p) && !Dir::ALL.iter().any(|d| taken(p.step(*d)));
     let def = |p: Pos| content.terrain(terrain[p]);
+    let shut = |p: Pos| terrain.in_bounds(p) && def(p).walkable && !known[p];
+    let plain = |p: Pos| {
+        let bad = |p: Pos| taken(p) || shut(p);
+        !bad(p) && !Dir::ALL.iter().any(|d| bad(p.step(*d)))
+    };
     let leads = |at: Pos| {
-        let bay = [-BAY, BAY + 1].map(|k| across(at, k));
-        if !bay.into_iter().all(|p| terrain.in_bounds(p)) {
+        let mut bay = (-BAY..=BAY + 1).map(|k| across(at, k));
+        let behind = |p: Pos| Dir::ALL.iter().any(|d| shut(p.step(*d)));
+        if !bay.all(|p| terrain.in_bounds(p) && !behind(p)) || watched(level, content, at) {
             return None;
         }
         let (mut p, mut rock) = (at, Vec::new());
@@ -121,6 +134,14 @@ pub(super) fn way(
     (0..most)
         .flat_map(|k| [k, -k])
         .find_map(|k| leads(across(edge, k)))
+}
+
+/// Whether what a vault keeps stands so near the landing `at` that it would refuse the way back to
+/// the map (`world/levels/quick_leave.rs`).
+fn watched(level: &LevelTemplate, content: &Content, at: Pos) -> bool {
+    let pools = level.monsters.iter().flat_map(|m| &m.cells);
+    let mut kept = pools.chain(level.creatures.iter().map(|c| &c.pos));
+    kept.any(|p| p.chebyshev(at) <= content.tuning().quick_leave.reach)
 }
 
 /// Opens the mouth by `way`, in place of the stair the floor was made with, with the end of a road

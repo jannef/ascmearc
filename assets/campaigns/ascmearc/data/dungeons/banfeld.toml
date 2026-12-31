@@ -1,9 +1,9 @@
 # Bānfeld, "the bone field" (the fields: data/dungeons.toml):
 # a barrow field on Hlāwdūn and the grave passages under it, where Brother Osrick, the
-# Resurrection Man the Mynster cast out, keeps what he dug up and what he raised. Its way in on
-# the overworld is hidden until Wat One-Eye's "Wanted" names him (the quest's variant reveals
-# it); the other three lairs stay hidden for that run. Four floors of passages, the unhallowed
-# chapel at the bottom.
+# Resurrection Man the Mynster cast out, keeps what he dug up and what he raised. It is hidden on
+# the overworld until Wat One-Eye's "Wanted" names him (the quest's variant reveals it) or the
+# player comes upon the barrow. The barrow itself, on the land, then four floors of passages, the
+# unhallowed chapel at the bottom.
 
 [[dungeon]]
 id = "banfeld"
@@ -34,6 +34,10 @@ population = [
 stray_pool = "populations"
 # Nobody trades with the dead.
 shops = { chance = 0 }
+
+# The barrow in the downs, smaller than the passages dug on from it.
+[dungeon.entrance]
+size = [56, 21]
 
 # The bottom: the unhallowed chapel.
 [[dungeon.levels]]

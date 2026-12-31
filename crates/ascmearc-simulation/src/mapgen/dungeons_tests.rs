@@ -70,7 +70,7 @@ fn every_way_in_leads_to_its_dungeon_and_back() {
 
 #[test]
 fn a_trip_through_a_hidden_way_and_back_replays_and_saves() {
-    let trip = "travel:fyrdelf:1 ascend reveal:fyrdelf descend ascend ascend";
+    let trip = "travel:wulfeshol:1 ascend reveal:wulfeshol descend ascend ascend";
     let (w, _) = replays_and_saves(ascmearc(), trip);
     assert_eq!(w.perception().level_id(), "ascmearc");
 }
@@ -88,14 +88,14 @@ fn the_starter_cave_is_in_sight_from_the_start_on_the_pass() {
     assert!(ascmearc().perception().is_visible(cave));
 }
 
-/// However the floor nearest the overworld is first reached, its `<` climbs out there.
+/// However a way up's first floor is first reached, its `<` climbs out to its entrance.
 #[test]
 fn a_way_up_leads_from_the_deep_out_to_the_overworld() {
-    for from in [Some("ascmearc"), Some("utgang:2"), None] {
+    for from in [Some("utgang:0"), Some("utgang:2"), None] {
         let top = generate(&CONTENT, ("ascmearc", 1), "utgang:1", from).expect("generates");
         let up = top.stairs.iter().find(|s| s.dir == StairsDir::Up);
         let to = up.and_then(|s| s.to.as_deref());
-        assert_eq!(to, Some("ascmearc"), "{from:?}");
+        assert_eq!(to, Some("utgang:0"), "{from:?}");
     }
 }
 

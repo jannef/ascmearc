@@ -47,8 +47,8 @@ reminder = "{target:A}, for the Gilde's shelf. Bring it 'ere."
 done = "Lovely. That goes on the shelf, an' this goes in yer purse."
 
 # Link 4: one of the four wanted criminals, each at the
-# bottom of a lair of four floors that the variant reveals as the quest is given; the other three
-# lairs stay hidden for that run. A named monster: only the death counts, at any hand. Done, it
+# bottom of a lair of four floors that the variant reveals as the quest is given, unless the player
+# has found it; it reveals no other. A named monster: only the death counts, at any hand. Done, it
 # makes the player an Iron of the Gilde.
 [[quest]]
 id = "guild_wanted"
@@ -59,6 +59,7 @@ type = "kill"
 reward = { gold = 500, xp = 800 }
 alignment = 10
 accept = "I'll mark it on yer map. Mind 'ow you go: this one bites back."
+known = "Found the place already, 'ave yer? Saves me the ink."
 reminder = "{target:Name}, still breathin'. {where:Name}"
 
 [[quest.variant]]

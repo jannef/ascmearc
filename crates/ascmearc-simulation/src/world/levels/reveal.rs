@@ -1,14 +1,16 @@
-//! Hidden locations: a location on the overworld (or a hand-made
-//! level: Gimmwīc's crystal portal; or that and both ends of a portal between two generated
-//! levels, each on a cell its generator picks: the Skeul Hir's to Lytelscræf 2,
-//! `mapgen/hidden.rs`) that is, until a quest reveals it, the plain terrain its cell
-//! shows, in every way (as a secret door is the wall it looks like). Revealing it turns the cell into its entrance, links the entrance to the
-//! level it leads to, and marks it on the player's map (their memory of the overworld), wherever
-//! they are. Climbing out through one reveals it too ([`World::reveal_way_out`], called by
-//! `world/levels/travel.rs::take_stairs`), and so does coming to the place it leads to in the world
-//! ([`World::reveal_way_into`], from `place.rs`). `world/people/quest.rs` reveals at a quest's stage ([`crate::content::RevealWhen`]); the
-//! dev action `reveal:ID` ([`crate::action::Action::Reveal`]) at once. `world/mod.rs` has only
-//! the dispatch line.
+//! Hidden locations: a location on the overworld (or a hand-made level: Gimmwīc's crystal portal;
+//! or that and both ends of a portal between two generated levels, each on a cell its generator
+//! picks: the Skeul Hir's to Lytelscræf 2, `mapgen/hidden.rs`) that is, until a quest reveals it,
+//! the plain terrain its cell shows, in every way (as a secret door is the wall it looks like).
+//! Revealing it turns the cell into its entrance, links the entrance to the level it leads to, and
+//! marks it on the player's map (their memory of the overworld), wherever they are. Climbing out
+//! through one reveals it too ([`World::reveal_way_out`], called by
+//! `world/levels/travel.rs::take_stairs`), and so does coming to the place it leads to in the
+//! world ([`World::reveal_way_into`], from `place.rs`). A dungeon's entrance (`mapgen/mouth.rs`) is
+//! hidden on the map alone: on the land it stands as it is, its location kept at its mouth, and
+//! the sight of that reveals it ([`World::find_mouths`]). `world/people/quest.rs` reveals at a
+//! quest's stage ([`crate::content::RevealWhen`]); the dev action `reveal:ID`
+//! ([`crate::action::Action::Reveal`]) at once. `world/mod.rs` has only the dispatch line.
 
 use crate::content::{Content, SURFACE, StairsLink, place_word};
 use crate::ident::Name;
@@ -105,7 +107,7 @@ pub(super) fn apply_revealed(
 
 /// Reveals hidden location `id` on level `level_id`, if it lies there unrevealed: the cell
 /// becomes its entrance (stairs down, or up as its terrain is), linked to where it leads under
-/// the location's name, and the player remembers it. The end of a portal that leads the other way
+/// the location's name, and the player remembers what changed. The end of a portal that leads the other way
 /// goes by the level it leads to ("Lytelscræf 2").
 fn reveal_on(
     state: &mut WorldState,
@@ -117,8 +119,11 @@ fn reveal_on(
     let level = state.levels.get_mut(level_id)?;
     let at = (level.hidden.iter()).find_map(|(p, h)| (h.id == id).then_some(*p))?;
     let location = level.hidden.remove(&at)?;
-    level.set_terrain((content, lights), [(at, location.terrain)]);
-    level.terrain.remember(at, location.terrain);
+    // Before an entrance's mouth it is ground already: nothing to mark there.
+    if level.terrain.get(at) != Some(&location.terrain) {
+        level.set_terrain((content, lights), [(at, location.terrain)]);
+        level.terrain.remember(at, location.terrain);
+    }
     // Wherever it lies, it goes by the name of the place whose map has it.
     let map = (content.hidden_locations(&state.campaign))
         .find_map(|(place, _, h)| (h.id == id && h.to == location.to).then_some(place));

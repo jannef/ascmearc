@@ -117,6 +117,7 @@ impl World {
         self.learn_traps(events);
         self.chest_wise_look();
         self.perception.remember_in(&mut self.state, &self.content);
+        self.find_mouths();
         self.glimpse_rooms();
         if let Some(text) = enter_room(&mut self.state, &self.content) {
             self.say(text);

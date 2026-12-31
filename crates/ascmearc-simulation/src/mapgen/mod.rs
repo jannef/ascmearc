@@ -107,7 +107,7 @@ pub(crate) use population::route_from;
 /// build with another (`save::SaveError::GeneratorMismatch`), since a stored chunk is kept as its
 /// differences from regenerated terrain (docs/design/continuous-world.md §3.3); the golden chunk
 /// hashes (`golden_tests.rs`) fail until it is bumped.
-pub const MAPGEN_VERSION: u32 = 67;
+pub const MAPGEN_VERSION: u32 = 68;
 
 /// A level's attempts with its own generator (each with its own derived stream), before the
 /// last, which cannot fail.
@@ -1329,6 +1329,8 @@ mod leavings_tests;
 mod mines_tests;
 #[cfg(test)]
 mod minster_tests;
+#[cfg(test)]
+mod mouth_tests;
 #[cfg(test)]
 mod one_way_tests;
 #[cfg(test)]

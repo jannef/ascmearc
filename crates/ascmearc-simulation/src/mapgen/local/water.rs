@@ -575,7 +575,7 @@ fn round(land: &Land, (from, to): (Pos, Pos), block: (Pos, (i32, i32))) -> Vec<P
         if land.on_edge(p) || near(block, p, 1) {
             return None;
         }
-        Some(if land.claim(p) == Claim::Fixed { 4 } else { 1 })
+        Some(if land.claim(p).is_for_good() { 4 } else { 1 })
     };
     cheapest_path(w, h, &[(from, 0)], cost, |p| p == to, 2).unwrap_or_default()
 }
