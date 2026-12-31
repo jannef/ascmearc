@@ -2,16 +2,11 @@
 # orchestra.toml, and which of the four boys has it in cues.toml. It has no hall: they stand on a village green.
 
 [score.piece]
-gain = -7.2
+gain = -10.5
 
 [score.loop]
 from = "1"
 rest = 2
-
-[[score.lane]]    # ours: the singers no louder over the players than four boys are
-voices = ["Froh", "Loge", "Fasolt", "Wotan"]
-param = "gain"
-points = [{ at = "1", value = -5.3 }]
 
 [[score.expression]]    # ours: boys who sing in the street, not on a stage
 word = "plain"

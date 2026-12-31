@@ -248,6 +248,33 @@ fn a_programme_is_one_piece_more_of_its_pieces_scenes() {
     assert_eq!(scenes, [(7, 3), (6, 3)]);
 }
 
+/// What only a troupe's programme plays counts once against `music_kib`.
+#[test]
+fn a_troupes_scenes_are_not_counted_again_as_pieces() {
+    let mut files = programme("leave = \"end\"\nenter = \"1\"\ntied = [\"B\"]");
+    let whole = loaded(&files)
+        .expect("loads")
+        .get("t+u")
+        .expect("the programme")
+        .timed_size;
+    let limits = LIMITS.replace(
+        "music_kib = 32768",
+        &format!("music_kib = {}", whole.div_ceil(1024)),
+    );
+    insert(&mut files, "music/limits.toml", &limits);
+    assert!(refusal(&files).1.contains("`music_kib`"), "a place's");
+    let troupe =
+        "[[cue]]\nperformers = { king = [\"A\", \"A'\"], knight = [\"B\"] }\npiece = \"t+u\"\n";
+    insert(&mut files, "music/cues.toml", troupe);
+    loaded(&files).expect("a troupe's");
+    let alone = format!("{troupe}[[cue]]\nplace = \"title\"\npiece = \"t\"\n");
+    insert(&mut files, "music/cues.toml", &alone);
+    assert!(
+        refusal(&files).1.contains("`music_kib`"),
+        "one that is played alone too"
+    );
+}
+
 #[test]
 fn a_seam_names_what_is_in_its_pieces() {
     let end = "leave = \"end\"\nenter = \"1\"\n";
@@ -389,7 +416,7 @@ fn every_shipped_seam_joins_its_pieces() {
     insert(&mut files, "music/cues.toml", &cues);
     // Every seam's two pieces once more, beside the pieces: far more than a game's cues hold.
     let limits = &files[&(false, "music/limits.toml".to_string())];
-    let limits = limits.replace("music_kib = 36864", "music_kib = 131072");
+    let limits = limits.replace("music_kib = 32768", "music_kib = 131072");
     insert(&mut files, "music/limits.toml", &limits);
     let music = Pieces::load(under(&files, "music/"), &shipped(), &[]).expect("they join");
     assert_eq!(music.performers().len(), seams.len());
@@ -453,6 +480,11 @@ fn a_troupes_cue_gives_each_voice_to_one_performer() {
             "[\"B\"]",
             "[]",
             "each of the `performers` of `t` has a voice",
+        ),
+        (
+            " king = [\"A\"], knight = [\"B\"] ",
+            "",
+            "the `performers` of `t` are nobody",
         ),
         (
             "piece",
@@ -606,16 +638,16 @@ fn every_limit_is_held_to_its_range() {
             "its ceiling is 65536",
         ),
         (
-            "music_kib = 36864",
+            "music_kib = 32768",
             "music_kib = 131073",
             "its ceiling is 131072",
         ),
         (
-            "music_kib = 36864",
-            "music_kib = 36864\ntempo = 1",
+            "music_kib = 32768",
+            "music_kib = 32768\ntempo = 1",
             "unknown field",
         ),
-        ("music_kib = 36864", "", "missing field `music_kib`"),
+        ("music_kib = 32768", "", "missing field `music_kib`"),
     ] {
         let (file, message) = refused_with("music/limits.toml", from, to);
         assert_eq!(file, "music/limits.toml", "{to}");
@@ -845,7 +877,7 @@ fn the_channels_and_the_sizes_are_held_to_the_limits() {
             ),
         ),
         (
-            "music_kib = 36864",
+            "music_kib = 32768",
             "music_kib = 1",
             "music/limits.toml",
             "the limit `music_kib` is 1".to_string(),

@@ -35,7 +35,7 @@ V:CB1 name="Basses"
 V:Pk name="Timpani"
 [V:Froh]
 z16 | % bar 1
-!f!A,7/2 (G,/ G,2 A,3/2) (F,/ F,2) (A, G,) F,4 | % bar 2
+!mf!A,7/2 (G,/ G,2 A,3/2) (F,/ F,2) (A, G,) F,4 | % bar 2
 w: And w- ē _ w- ȳ- scaþ _ ēow, |
 w: ʔɑnd u- e _ ˈu- y- ʃɑθ _ eo̯w |
 [M:3/4]!breath!E,3/2 (F,/ F,3/2) (G,/ G,2) A,2 G,4 | % bar 3
@@ -62,7 +62,7 @@ w: ˈʔæə̯l- _ lɛ _ ˈɡæθ |
 [M:4/4]z16 |] % bar 10
 [V:Loge]
 z16 | % bar 1
-!f!A,7/2 (G,/ G,2 A,3/2) (F,/ F,2) (A, G,) F,4 | % bar 2
+!mf!A,7/2 (G,/ G,2 A,3/2) (F,/ F,2) (A, G,) F,4 | % bar 2
 w: And w- ē _ w- ȳ- scaþ _ ēow, |
 w: ʔɑnd u- e _ ˈu- y- ʃɑθ _ eo̯w |
 [M:3/4]!breath!E,3/2 (F,/ F,3/2) (G,/ G,2) A,2 G,4 | % bar 3
@@ -89,7 +89,7 @@ w: ˈʔæə̯l- _ lɛ _ ˈɡæθ |
 [M:4/4]z16 |] % bar 10
 [V:Fasolt]
 z16 | % bar 1
-!f!A,7/2 (G,/ G,2 A,3/2) (F,/ F,2) (A, G,) F,4 | % bar 2
+!mf!A,7/2 (G,/ G,2 A,3/2) (F,/ F,2) (A, G,) F,4 | % bar 2
 w: And w- ē _ w- ȳ- scaþ _ ēow, |
 w: ʔɑnd u- e _ ˈu- y- ʃɑθ _ eo̯w |
 [M:3/4]!breath!E,3/2 (F,/ F,3/2) (G,/ G,2) A,2 G,4 | % bar 3
@@ -116,7 +116,7 @@ w: ˈʔæə̯l- _ lɛ _ ˈɡæθ |
 [M:4/4]z16 |] % bar 10
 [V:Wotan]
 z16 | % bar 1
-!f!A,7/2 (G,/ G,2 A,3/2) (F,/ F,2) (A, G,) F,4 | % bar 2
+!mf!A,7/2 (G,/ G,2 A,3/2) (F,/ F,2) (A, G,) F,4 | % bar 2
 w: And w- ē _ w- ȳ- scaþ _ ēow, |
 w: ʔɑnd u- e _ ˈu- y- ʃɑθ _ eo̯w |
 [M:3/4]!breath!E,3/2 (F,/ F,3/2) (G,/ G,2) A,2 G,4 | % bar 3
@@ -142,7 +142,7 @@ w: eal- _ le _ gǣþ. |
 w: ˈʔæə̯l- _ lɛ _ ˈɡæθ |
 [M:4/4]z16 |] % bar 10
 [V:Fag1]
-!mp!F,2A,2 C2A,2 G,2B,2 A,4 | % bar 1
+!f!F,2A,2 C2A,2 G,2B,2 A,4 | % bar 1
 A,4 (G,2 A,2) F,2 (A, G,) F,4 | % bar 2
 [M:3/4]E,2 F,2 G,2 A,2 G,4 | % bar 3
 (F,2 A,2) C4 B,3 C | % bar 4
@@ -153,7 +153,7 @@ F,2 A,2 (C4 B,3 C) | % bar 8
 (A, G,) (A, B,) G,4 z4 | % bar 9
 [M:4/4]!accent!F,4 C,4 F,,8 |] % bar 10
 [V:Hrp]
-!mf!F,2[FA]2 C2F2 C,2[EG]2 C2F2 | % bar 1
+!ff!F,2[FA]2 C2F2 C,2[EG]2 C2F2 | % bar 1
 F,2[FA]2 C2F2 F,2[FA]2 C2F2 | % bar 2
 [M:3/4]C,2[EG]2 C2E2 C,2[EG]2 | % bar 3
 F,2[FA]2 C2F2 B,,2[FB]2 | % bar 4
@@ -164,7 +164,7 @@ F,2[FA]2 C2F2 C,2[EG]2 | % bar 8
 F,2[FA]2 C2E2 C,2[EG]2 | % bar 9
 [M:4/4]!arpeggio![F,,F,CFAf]16 |] % bar 10
 [V:Vc1]
-!p!!tenuto!C,16 | % bar 1
+!mf!!tenuto!C,16 | % bar 1
 !tenuto!C,16 | % bar 2
 [M:3/4]!tenuto!C,12 | % bar 3
 !tenuto!C,12 | % bar 4
@@ -175,7 +175,7 @@ F,2[FA]2 C2E2 C,2[EG]2 | % bar 9
 !tenuto!C,12 | % bar 9
 [M:4/4]!tenuto!C,16 |] % bar 10
 [V:CB1]
-!mp!!tenuto!F,,8 !tenuto!C,,4 !tenuto!F,,4 | % bar 1
+!f!!tenuto!F,,8 !tenuto!C,,4 !tenuto!F,,4 | % bar 1
 !tenuto!F,,16 | % bar 2
 [M:3/4]!tenuto!C,,12 | % bar 3
 !tenuto!F,,8 !tenuto!B,,,4 | % bar 4
@@ -195,4 +195,4 @@ z12 | % bar 5
 [M:3/4]z12 | % bar 7
 z12 | % bar 8
 z12 | % bar 9
-[M:4/4]!mp!F,,4 C,4 !accent!F,,8 |] % bar 10
+[M:4/4]!f!F,,4 C,4 !accent!F,,8 |] % bar 10

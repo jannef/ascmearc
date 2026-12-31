@@ -44,7 +44,7 @@ z8 | % bar 4
 z8 | % bar 5
 z8 | % bar 6
 z8 | % bar 7
-z6 !f!F, G, | % bar 8
+z6 !mf!F, G, | % bar 8
 w: Hab- baþ |
 w: ˈhɑb- bɑθ |
 A,2 A, B, C2 D2 | % bar 9
@@ -73,7 +73,7 @@ z8 | % bar 4
 z8 | % bar 5
 z8 | % bar 6
 z8 | % bar 7
-z6 !f!F, G, | % bar 8
+z6 !mf!F, G, | % bar 8
 w: Hab- baþ |
 w: ˈhɑb- bɑθ |
 A,2 A, B, C2 D2 | % bar 9
@@ -96,7 +96,7 @@ w: niht! |
 w: nɪçt |
 [V:Fasolt]
 z8 | % bar 1
-!f!z6 F, G, | % bar 2
+!mf!z6 F, G, | % bar 2
 w: Hab- baþ |
 w: ˈhɑb- bɑθ |
 A,2 A, B, C2 D2 | % bar 3
@@ -114,7 +114,7 @@ w: ˈfɔ- _ rɑn ˈɡɔ- dɛ ˈhɑb- bɑθ |
 F,2 F, F, E,2 E, E, | % bar 7
 w: þanc, hab- baþ þanc! Gō- de |
 w: θɑŋk ˈhɑb- bɑθ θɑŋk ˈɡo- dɛ |
-D,4 z2 !f!F, G, | % bar 8
+D,4 z2 !mf!F, G, | % bar 8
 w: niht! Hab- baþ |
 w: nɪçt ˈhɑb- bɑθ |
 A,2 A, B, C2 D2 | % bar 9
@@ -143,7 +143,7 @@ z8 | % bar 4
 z8 | % bar 5
 z8 | % bar 6
 z8 | % bar 7
-z6 !f!F, G, | % bar 8
+z6 !mf!F, G, | % bar 8
 w: Hab- baþ |
 w: ˈhɑb- bɑθ |
 A,2 A, B, C2 D2 | % bar 9
@@ -173,7 +173,7 @@ z8 | % bar 5
 z8 | % bar 6
 z8 | % bar 7
 z8 | % bar 8
-!mp!A,2 A, B, C2 D2 | % bar 9
+!f!A,2 A, B, C2 D2 | % bar 9
 C B, A, G, F,2 E, F, | % bar 10
 G,2 G,2 G,2 F, G, | % bar 11
 (A, G,) F, E, D,2 A, G, | % bar 12
@@ -188,14 +188,14 @@ z8 | % bar 5
 z8 | % bar 6
 z8 | % bar 7
 z8 | % bar 8
-!mp!A,2 A, B, C2 D2 | % bar 9
+!f!A,2 A, B, C2 D2 | % bar 9
 C B, A, G, F,2 E, F, | % bar 10
 G,2 G,2 G,2 F, G, | % bar 11
 (A, G,) F, E, D,2 A, G, | % bar 12
 F,2 F, F, E,2 E, E, | % bar 13
 D,4 z4 |] % bar 14
 [V:Hrp]
-!mf!D,2[FA]2 A,2E2 | % bar 1
+!ff!D,2[FA]2 A,2E2 | % bar 1
 D,2[FA]2 D2F2 | % bar 2
 F,2[FA]2 B,2F2 | % bar 3
 C,2[EG]2 C2F2 | % bar 4
@@ -210,7 +210,7 @@ D,2[FA]2 D2F2 | % bar 12
 D,2[FA]2 A,2E2 | % bar 13
 D,2[FA]2 D2F2 |] % bar 14
 [V:Vc1]
-!p!!tenuto!A,,8 | % bar 1
+!mf!!tenuto!A,,8 | % bar 1
 !tenuto!A,,8 | % bar 2
 !tenuto!C,4 !tenuto!D,4 | % bar 3
 !tenuto!C,8 | % bar 4
@@ -225,7 +225,7 @@ D,2[FA]2 D2F2 |] % bar 14
 !tenuto!A,,8 | % bar 13
 !tenuto!A,,8 |] % bar 14
 [V:CB1]
-!mp!!tenuto!D,,4 !tenuto!A,,,4 | % bar 1
+!f!!tenuto!D,,4 !tenuto!A,,,4 | % bar 1
 !tenuto!D,,8 | % bar 2
 !tenuto!F,,4 !tenuto!B,,,4 | % bar 3
 !tenuto!C,,4 !tenuto!F,,4 | % bar 4

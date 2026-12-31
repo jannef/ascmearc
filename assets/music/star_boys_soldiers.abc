@@ -40,7 +40,7 @@ V:Pk name="Timpani"
 [V:Froh]
 z8 | % bar 1
 z8 | % bar 2
-!f!C2 C2 C2 C2 | % bar 3
+!mf!C2 C2 C2 C2 | % bar 3
 w: Cem- pan sind wē |
 w: ˈkɛm- pɑn sɪnd we |
 D2 D2 A,4 | % bar 4
@@ -134,7 +134,7 @@ z16 |] % bar 37
 [V:Loge]
 z8 | % bar 1
 z8 | % bar 2
-!f!C2 C2 C2 C2 | % bar 3
+!mf!C2 C2 C2 C2 | % bar 3
 w: Cem- pan sind wē |
 w: ˈkɛm- pɑn sɪnd we |
 D2 D2 A,4 | % bar 4
@@ -228,7 +228,7 @@ z16 |] % bar 37
 [V:Fasolt]
 z8 | % bar 1
 z8 | % bar 2
-!f!C2 C2 C2 C2 | % bar 3
+!mf!C2 C2 C2 C2 | % bar 3
 w: Cem- pan sind wē |
 w: ˈkɛm- pɑn sɪnd we |
 D2 D2 A,4 | % bar 4
@@ -312,7 +312,7 @@ w: us _ |
 F,4 z4 | % bar 30
 w: nū. |
 w: nu |
-[M:4/4]!f!F,2 A,3 F,2 F,2 F,2 A,3 F,2 | % bar 31
+[M:4/4]!ff!F,2 A,3 F,2 F,2 F,2 A,3 F,2 | % bar 31
 w: Ne cō- mon wē mid nā- num |
 w: nɛ ˈko- mɔn we mɪd ˈnɑ- nʊm |
 A,3 F,5 z2 F,2 A,4 | % bar 32
@@ -336,7 +336,7 @@ w: nɪŋ- ɡɛs |
 [V:Wotan]
 z8 | % bar 1
 z8 | % bar 2
-!f!C2 C2 C2 C2 | % bar 3
+!mf!C2 C2 C2 C2 | % bar 3
 w: Cem- pan sind wē |
 w: ˈkɛm- pɑn sɪnd we |
 D2 D2 A,4 | % bar 4
@@ -444,7 +444,7 @@ z8 | % bar 13
 z8 | % bar 14
 z8 | % bar 15
 z8 | % bar 16
-!mf!C2 C2 C2 C2 | % bar 17
+!ff!C2 C2 C2 C2 | % bar 17
 D2 D2 A,4 | % bar 18
 C2 C2 C2 C2 | % bar 19
 D2 D2 A,2 A,2 | % bar 20
@@ -482,7 +482,7 @@ z8 | % bar 13
 z8 | % bar 14
 z8 | % bar 15
 z8 | % bar 16
-!mf!C2 C2 C2 C2 | % bar 17
+!ff!C2 C2 C2 C2 | % bar 17
 D2 D2 A,4 | % bar 18
 C2 C2 C2 C2 | % bar 19
 D2 D2 A,2 A,2 | % bar 20
@@ -504,7 +504,7 @@ z16 | % bar 35
 z16 | % bar 36
 z16 |] % bar 37
 [V:Hrp]
-!mf!F,2[FA]2 C2F2 | % bar 1
+!ff!F,2[FA]2 C2F2 | % bar 1
 F,2[FA]2 C2E2 | % bar 2
 F,2[FA]2 C2F2 | % bar 3
 B,,2[FB]2 C2F2 | % bar 4
@@ -542,7 +542,7 @@ z16 | % bar 35
 z16 | % bar 36
 z16 |] % bar 37
 [V:Vc1]
-!p!!tenuto!C,8 | % bar 1
+!mf!!tenuto!C,8 | % bar 1
 !tenuto!C,8 | % bar 2
 !tenuto!C,8 | % bar 3
 !tenuto!D,4 !tenuto!C,4 | % bar 4
@@ -572,7 +572,7 @@ z16 |] % bar 37
 !tenuto!C,8 | % bar 28
 !tenuto!C,8 | % bar 29
 !tenuto!C,8 | % bar 30
-[M:4/4]!p!!tenuto!C,16 | % bar 31
+[M:4/4]!mf!!tenuto!C,16 | % bar 31
 !tenuto!C,16 | % bar 32
 !tenuto!C,16 | % bar 33
 !tenuto!C,16 | % bar 34
@@ -580,7 +580,7 @@ z16 |] % bar 37
 !tenuto!C,16 | % bar 36
 !tenuto!C,16 |] % bar 37
 [V:CB1]
-!mp!!tenuto!F,,8 | % bar 1
+!f!!tenuto!F,,8 | % bar 1
 !tenuto!F,,4 !tenuto!C,,4 | % bar 2
 !tenuto!F,,8 | % bar 3
 !tenuto!B,,,4 !tenuto!F,,4 | % bar 4
@@ -610,7 +610,7 @@ z16 |] % bar 37
 !tenuto!F,,4 !tenuto!C,,4 | % bar 28
 !tenuto!F,,4 !tenuto!C,,4 | % bar 29
 !tenuto!F,,8 | % bar 30
-[M:4/4]!p!!tenuto!F,,16 | % bar 31
+[M:4/4]!mf!!tenuto!F,,16 | % bar 31
 !tenuto!F,,16 | % bar 32
 !tenuto!F,,16 | % bar 33
 !tenuto!F,,16 | % bar 34
@@ -618,7 +618,7 @@ z16 |] % bar 37
 !tenuto!F,,16 | % bar 36
 !tenuto!F,,16 |] % bar 37
 [V:Pk]
-!mp!!accent!F,,2 z F,, F,,2F,,2 | % bar 1
+!f!!accent!F,,2 z F,, F,,2F,,2 | % bar 1
 !accent!F,,2 z F,, F,,2F,,2 | % bar 2
 !accent!F,,4 F,,2F,,2 | % bar 3
 !accent!F,,4 F,,2F,,2 | % bar 4

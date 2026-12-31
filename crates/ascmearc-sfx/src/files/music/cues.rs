@@ -89,6 +89,9 @@ pub(super) fn read(text: &str) -> Result<(Vec<Cue>, Vec<Performer>), String> {
                 cues.push(Cue { place, piece });
             }
             (None, Some(who), None) | (None, None, Some(who)) => {
+                if who.is_empty() {
+                    return Err(format!("the `performers` of `{piece}` are nobody"));
+                }
                 if together && who.values().any(Vec::is_empty) {
                     return Err(format!("each of the `performers` of `{piece}` has a voice"));
                 }

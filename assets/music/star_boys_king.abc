@@ -36,7 +36,7 @@ V:Vc1 name="Cellos"
 V:CB1 name="Basses"
 [V:Froh]
 z16 | % bar 1
-!f!A,4 D4 A,4 B,4 | % bar 2
+!mf!A,4 D4 A,4 B,4 | % bar 2
 w: Hēah is mīn bēag, |
 w: ˈhæə̯x ɪs min bæə̯x |
 C2 B,2 A,2 G,2 ^F,4 G,4 | % bar 3
@@ -77,7 +77,7 @@ z16 | % bar 15
 z16 | % bar 16
 z16 | % bar 17
 z16 | % bar 18
-z4 !f!D3 B,2 B,2 B,2 B,3 | % bar 19
+z4 !ff!D3 B,2 B,2 B,2 B,3 | % bar 19
 w: Ne- se, þīn cniht dō |
 w: ˈnɛ- zɛ θin knɪçt do |
 B,5 z11 | % bar 20
@@ -100,7 +100,7 @@ z16 | % bar 11
 z16 | % bar 12
 z16 | % bar 13
 z16 | % bar 14
-!f!D,2 D,2 G,3 D,2 D,5 z2 | % bar 15
+!ff!D,2 D,2 G,3 D,2 D,5 z2 | % bar 15
 w: Þēah þū cy- ning sīe, |
 w: θæə̯x θu ˈkʏ- nɪŋ si |
 D,2 D,2 D,2 D,2 G,3 D,5 | % bar 16
@@ -132,7 +132,7 @@ z16 | % bar 6
 z16 | % bar 7
 z16 | % bar 8
 z16 | % bar 9
-!mp!G,2 A,2 B,2 C2 D3 E D4 | % bar 10
+!f!G,2 A,2 B,2 C2 D3 E D4 | % bar 10
 D2 C2 B,2 A,2 B,4 A,2 B,2 | % bar 11
 G,16 | % bar 12
 B,4 A,2 B,2 G,8 | % bar 13
@@ -146,7 +146,7 @@ z16 | % bar 20
 z16 | % bar 21
 z16 |] % bar 22
 [V:Hrp]
-!mf!G,,2[DG]2 A,2D2 G,,2[DG]2 B,2D2 | % bar 1
+!ff!G,,2[DG]2 A,2D2 G,,2[DG]2 B,2D2 | % bar 1
 D,2[^FA]2 A,2D2 D,2[^FA]2 B,2D2 | % bar 2
 C,2[EG]2 A,2D2 D,2[^FA]2 B,2D2 | % bar 3
 D,2[^FA]2 A,2D2 D,2[^FA]2 B,2D2 | % bar 4
@@ -169,7 +169,7 @@ z8 !arpeggio![G,DGB]8 | % bar 20
 z16 | % bar 21
 z16 |] % bar 22
 [V:Vc1]
-!p!!tenuto!D,16 | % bar 1
+!mf!!tenuto!D,16 | % bar 1
 !tenuto!D,16 | % bar 2
 !tenuto!E,4 !tenuto!D,12 | % bar 3
 !tenuto!D,16 | % bar 4
@@ -183,7 +183,7 @@ z16 |] % bar 22
 !tenuto!D,16 | % bar 12
 !tenuto!D,16 | % bar 13
 !tenuto!D,16 | % bar 14
-!p!!tenuto!D,16 | % bar 15
+!mf!!tenuto!D,16 | % bar 15
 !tenuto!D,16 | % bar 16
 !tenuto!D,16 | % bar 17
 !tenuto!D,16 | % bar 18
@@ -192,7 +192,7 @@ z16 |] % bar 22
 !tenuto!D,16 | % bar 21
 !tenuto!D,16 |] % bar 22
 [V:CB1]
-!mp!!tenuto!G,,4 !tenuto!D,,4 !tenuto!G,,8 | % bar 1
+!f!!tenuto!G,,4 !tenuto!D,,4 !tenuto!G,,8 | % bar 1
 !tenuto!D,,12 !tenuto!G,,4 | % bar 2
 !tenuto!C,,4 !tenuto!D,,8 !tenuto!G,,4 | % bar 3
 !tenuto!D,,12 !tenuto!G,,4 | % bar 4
@@ -206,7 +206,7 @@ z16 |] % bar 22
 !tenuto!G,,16 | % bar 12
 !tenuto!G,,4 !tenuto!D,,4 !tenuto!G,,8 | % bar 13
 !tenuto!G,,16 | % bar 14
-!p!!tenuto!G,,16 | % bar 15
+!mf!!tenuto!G,,16 | % bar 15
 !tenuto!G,,16 | % bar 16
 !tenuto!G,,16 | % bar 17
 !tenuto!G,,16 | % bar 18

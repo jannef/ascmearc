@@ -49,7 +49,7 @@ pub use quads::{
     GlyphLook,
 };
 
-pub use together::{Together, of_part};
+pub use together::{GLIDE, LEVEL, Together, of_part};
 
 #[cfg(test)]
 mod tests {

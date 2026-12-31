@@ -46,7 +46,7 @@ z12 | % bar 7
 z12 | % bar 8
 z12 | % bar 9
 z12 | % bar 10
-!f!F,4 (F6 E2) | % bar 11
+!mf!F,4 (F6 E2) | % bar 11
 w: oþ þæt _ |
 w: ʔɔθ θæt _ |
 D4 C4 A,4 | % bar 12
@@ -59,7 +59,7 @@ w: ˈbɛθ- _ lɛ- _ |
 w: em. _ |
 w: ɛm _ |
 [M:4/4][Q:1/4=104]z16 | % bar 15
-z8 !f!A,2 A,2 A,2 A,2 | % bar 16
+z8 !ff!A,2 A,2 A,2 A,2 | % bar 16
 w: Mē þyncþ þæt þū |
 w: me θʏŋkt θæt θu |
 A,2 C3 A,2 A,5 z4 | % bar 17
@@ -83,7 +83,7 @@ z12 | % bar 7
 z12 | % bar 8
 z12 | % bar 9
 z12 | % bar 10
-!f!F,4 (F6 E2) | % bar 11
+!mf!F,4 (F6 E2) | % bar 11
 w: oþ þæt _ |
 w: ʔɔθ θæt _ |
 D4 C4 A,4 | % bar 12
@@ -116,7 +116,7 @@ z12 | % bar 7
 z12 | % bar 8
 z12 | % bar 9
 z12 | % bar 10
-!f!F,4 (F6 E2) | % bar 11
+!mf!F,4 (F6 E2) | % bar 11
 w: oþ þæt _ |
 w: ʔɔθ θæt _ |
 D4 C4 A,4 | % bar 12
@@ -141,7 +141,7 @@ z16 |] % bar 24
 [V:Wotan]
 [M:3/4]z12 | % bar 1
 z12 | % bar 2
-!ff!(A,2 G,2) F,4 F,4 | % bar 3
+!f!(A,2 G,2) F,4 F,4 | % bar 3
 w: Hē- _ rō- dēs, |
 w: ˈhe- _ ro- des |
 !breath!(C,2 E,2) G,4 G,4 | % bar 4
@@ -177,7 +177,7 @@ w: ˈbɛθ- _ lɛ- _ |
 (G,4 F,4) z4 | % bar 14
 w: em. _ |
 w: ɛm _ |
-[M:4/4]!f!C,2 C,2 F,3 C,2 C,2 F,5 | % bar 15
+[M:4/4]!ff!C,2 C,2 F,3 C,2 C,2 F,5 | % bar 15
 w: Ic eom Hē- rō- dēs cy- |
 w: ʔɪç eo̯m ˈhe- ro- dɛs ˈkʏ- |
 C,5 z11 | % bar 16
@@ -204,7 +204,7 @@ w: ter mī- num iel- drum. |
 w: tɛr ˈmi- nʊm ˈʔɛl- drʊm |
 z16 |] % bar 24
 [V:Fag1]
-[M:3/4]!mp!!accent!.F,,2z2 .C,2z2 .C,2z2 | % bar 1
+[M:3/4]!f!!accent!.F,,2z2 .C,2z2 .C,2z2 | % bar 1
 !accent!.F,,2z2 .G,,2z2 .G,,2z2 | % bar 2
 !accent!.F,,2z2 .C,2z2 .C,2z2 | % bar 3
 !accent!.C,,2z2 .G,,2z2 .G,,2z2 | % bar 4
@@ -229,7 +229,7 @@ z16 | % bar 22
 z16 | % bar 23
 z16 |] % bar 24
 [V:Hrp]
-[M:3/4]!mf!F,2[FA]2 C2F2 F,2[FA]2 | % bar 1
+[M:3/4]!ff!F,2[FA]2 C2F2 F,2[FA]2 | % bar 1
 F,2[FA]2 C2E2 C,2[EG]2 | % bar 2
 F,2[FA]2 C2F2 F,2[FA]2 | % bar 3
 C,2[EG]2 C2E2 C,2[EG]2 | % bar 4
@@ -254,7 +254,7 @@ z16 | % bar 22
 z16 | % bar 23
 z16 |] % bar 24
 [V:Vc1]
-[M:3/4]!p!!tenuto!C,12 | % bar 1
+[M:3/4]!mf!!tenuto!C,12 | % bar 1
 !tenuto!C,12 | % bar 2
 !tenuto!C,12 | % bar 3
 !tenuto!C,12 | % bar 4
@@ -268,7 +268,7 @@ z16 |] % bar 24
 !tenuto!C,12 | % bar 12
 !tenuto!C,12 | % bar 13
 !tenuto!C,12 | % bar 14
-[M:4/4]!p!!tenuto!C,16 | % bar 15
+[M:4/4]!mf!!tenuto!C,16 | % bar 15
 !tenuto!C,16 | % bar 16
 !tenuto!C,16 | % bar 17
 !tenuto!C,16 | % bar 18
@@ -279,7 +279,7 @@ z16 |] % bar 24
 !tenuto!C,16 | % bar 23
 !tenuto!C,16 |] % bar 24
 [V:CB1]
-[M:3/4]!mp!!tenuto!F,,12 | % bar 1
+[M:3/4]!f!!tenuto!F,,12 | % bar 1
 !tenuto!F,,4 !tenuto!C,,8 | % bar 2
 !tenuto!F,,12 | % bar 3
 !tenuto!C,,12 | % bar 4
@@ -293,7 +293,7 @@ z16 |] % bar 24
 !tenuto!B,,,4 !tenuto!F,,8 | % bar 12
 !tenuto!F,,12 | % bar 13
 !tenuto!C,,4 !tenuto!F,,8 | % bar 14
-[M:4/4]!p!!tenuto!F,,16 | % bar 15
+[M:4/4]!mf!!tenuto!F,,16 | % bar 15
 !tenuto!F,,16 | % bar 16
 !tenuto!F,,16 | % bar 17
 !tenuto!F,,16 | % bar 18
@@ -304,7 +304,7 @@ z16 |] % bar 24
 !tenuto!F,,16 | % bar 23
 !tenuto!F,,16 |] % bar 24
 [V:Pk]
-[M:3/4]!mp!!accent!F,,2 z F,, F,,2z2 C,2z2 | % bar 1
+[M:3/4]!f!!accent!F,,2 z F,, F,,2z2 C,2z2 | % bar 1
 !accent!F,,2 z F,, C,2C,2 C,4 | % bar 2
 !accent!F,,4 z4 C,2C,2 | % bar 3
 !accent!C,4 z4 C,2C,2 | % bar 4

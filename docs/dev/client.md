@@ -341,7 +341,9 @@ worker does the same (below). Whose turn it is (`turns.rs`) and the ring (`ring.
 
 - **The audio thread only reads**: `Reader::render` copies frames out of the ring; it never
   waits, locks, allocates, or frees. The gain, fades, stops, and levels stay on the audio
-  thread, over what comes out, so they are heard at once.
+  thread, over what comes out, so they are heard at once. Not so a stream's own controls on the desktop, and a
+  troupe's parts anywhere (`ascmearc_engine::Together`): they are rendered in, and a step, a door, or a death is
+  heard in them up to the lead late (`[music.ahead].lead`; the web's `tunes.rs` `LEAD`).
 - **A start is primed**: a stream reaches the mixer with its lead already made.
 - **A stream that begins never silences another**: its long first work is done piece by piece
   (`Stream::ready`) while no other wants a batch; after 2 s it begins without what is missing, with

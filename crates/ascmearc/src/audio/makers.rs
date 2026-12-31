@@ -320,12 +320,17 @@ impl StreamMaker for MusicMaker {
         if held.parts == 0 {
             return one((reel, relief));
         }
+        // The scene it begins with is timed here, once for all the parts.
+        let (mut reel, mut relief) = (reel, relief);
+        for reel in iter::once(&mut reel).chain(&mut relief) {
+            reel.take(mark.map_or(0, |(scene, _)| scene)).ok()?;
+        }
         let part = |part| {
             let of = |reel: &Reel| reel.part(&held.shares, part);
             one((of(&reel), relief.as_ref().map(of)))
         };
         let parts = (0..held.parts).map(part).collect::<Option<Vec<_>>>()?;
-        Some(Box::new(Together::new(parts)?))
+        Some(Box::new(Together::new(parts, self.rate?)?))
     }
 
     fn forget(&mut self, piece: u32) {

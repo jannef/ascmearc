@@ -141,7 +141,7 @@ fn singers(w: &World) -> Vec<(ActorId, Pos)> {
 }
 
 #[test]
-fn the_star_boys_are_each_heard_from_where_they_stand_and_one_who_is_gone_is_not() {
+fn the_star_boys_are_each_heard_from_where_they_stand_and_one_silenced_or_gone_is_not() {
     let mut w = quiet("holtwic");
     let boys = singers(&w);
     assert_eq!(boys.len(), 4);
@@ -156,9 +156,14 @@ fn the_star_boys_are_each_heard_from_where_they_stand_and_one_who_is_gone_is_not
     let mut places: Vec<Pos> = boys.iter().map(|b| b.1).collect();
     places.sort();
     assert_eq!(heard(&w), places);
+    let content = w.content().clone();
+    let silenced = content.status_id("silenced").expect("silenced");
+    let boy = w.state.actors.get_mut(&boys[1].0).expect("the boy");
+    let status = content.status(silenced);
+    boy.edit(&content).effects.add(silenced, status, 3, None);
     w.state.actors.remove(&boys[0].0);
     w.perceive(&mut Vec::new());
-    places.retain(|p| *p != boys[0].1);
+    places.retain(|p| *p != boys[0].1 && *p != boys[1].1);
     assert_eq!(heard(&w), places, "the others go on");
 }
 

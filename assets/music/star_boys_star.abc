@@ -36,7 +36,7 @@ V:Vc1 name="Cellos"
 V:CB1 name="Basses"
 V:Pk name="Timpani"
 [V:Froh]
-!f!z14 C,2 | % bar 1
+!mf!z14 C,2 | % bar 1
 w: Se |
 w: sɛ |
 C,4 (A,2 G,2) (F,2 E,2) (D,2 C,2) | % bar 2
@@ -107,7 +107,7 @@ z16 | % bar 36
 z16 | % bar 37
 z16 | % bar 38
 z16 | % bar 39
-!f!A,2 C3 A,2 A,2 A,5 z2 | % bar 40
+!ff!A,2 C3 A,2 A,2 A,5 z2 | % bar 40
 w: Ān hlā- ford ic eom |
 w: ʔɑn ˈhlɑ- vɔrd ɪç eo̯m |
 A,2 C3 A,2 A,2 C3 A,2 A,2 | % bar 41
@@ -119,7 +119,7 @@ w: wɛ- nɑ ˈlɑn- dɛ |
 z16 | % bar 43
 z16 |] % bar 44
 [V:Loge]
-!f!z14 C,2 | % bar 1
+!mf!z14 C,2 | % bar 1
 w: Se |
 w: sɛ |
 C,4 (A,2 G,2) (F,2 E,2) (D,2 C,2) | % bar 2
@@ -168,7 +168,7 @@ w: ˈmʏ- _ rɑn ʔɑnd |
 w: myr- _ ran. |
 w: ˈmʏ- _ rɑn |
 z16 | % bar 17
-!f!G,2 G,2 G,2 G,2 A,3 G,2 G,3 | % bar 18
+!ff!G,2 G,2 G,2 G,2 A,3 G,2 G,3 | % bar 18
 w: Hēr ic eom, mīn mild- heor- ta |
 w: her ɪç eo̯m min ˈmɪld- heo̯r- tɑ |
 A,3 G,5 z8 | % bar 19
@@ -208,7 +208,7 @@ z16 | % bar 42
 z16 | % bar 43
 z16 |] % bar 44
 [V:Fasolt]
-!f!z14 C,2 | % bar 1
+!mf!z14 C,2 | % bar 1
 w: Se |
 w: sɛ |
 C,4 (A,2 G,2) (F,2 E,2) (D,2 C,2) | % bar 2
@@ -285,7 +285,7 @@ z16 | % bar 42
 z16 | % bar 43
 z16 |] % bar 44
 [V:Wotan]
-z14 !f!C,2 | % bar 1
+z14 !mf!C,2 | % bar 1
 w: Se |
 w: sɛ |
 C,4 (A,2 G,2) (F,2 E,2) (D,2 C,2) | % bar 2
@@ -333,7 +333,7 @@ w: ˈmʏ- _ rɑn ʔɑnd |
 (A,4 G,4) F,4 z4 | % bar 16
 w: myr- _ ran. |
 w: ˈmʏ- _ rɑn |
-!f!F,3 C,2 C,5 z6 | % bar 17
+!ff!F,3 C,2 C,5 z6 | % bar 17
 w: Cniht, mīn þegn! |
 w: ˈknɪçt min θɛjn |
 z16 | % bar 18
@@ -402,7 +402,7 @@ C,5 z11 |] % bar 44
 w: te? |
 w: tɛ |
 [V:Hr1]
-!mp!!tenuto!C4 F8 z4 | % bar 1
+!f!!tenuto!C4 F8 z4 | % bar 1
 C,4 (A,2 G,2) (F,2 E,2) (D,2 C,2) | % bar 2
 (F,4 G,2 B,2) A,4 A,2 G,2 | % bar 3
 (F,4 G,2 B,2) A,2 A,2 A,2 B,2 | % bar 4
@@ -447,7 +447,7 @@ z16 | % bar 42
 z16 | % bar 43
 z16 |] % bar 44
 [V:Hrp]
-!mf!cfaf Bfbf cfaf cfaf | % bar 1
+!ff!cfaf Bfbf cfaf cfaf | % bar 1
 F,2[FA]2 C2F2 F,2[FA]2 C2F2 | % bar 2
 B,,2[FB]2 B,2F2 F,2[FA]2 C2F2 | % bar 3
 B,,2[FB]2 B,2F2 F,2[FA]2 C2F2 | % bar 4
@@ -492,7 +492,7 @@ z16 | % bar 42
 !arpeggio![F,CFA]8 z8 | % bar 43
 z16 |] % bar 44
 [V:Vc1]
-!p!!tenuto!C,16 | % bar 1
+!mf!!tenuto!C,16 | % bar 1
 !tenuto!C,16 | % bar 2
 !tenuto!C,16 | % bar 3
 !tenuto!C,16 | % bar 4
@@ -508,7 +508,7 @@ z16 |] % bar 44
 !tenuto!C,16 | % bar 14
 !tenuto!C,16 | % bar 15
 !tenuto!C,16 | % bar 16
-!p!!tenuto!C,16 | % bar 17
+!mf!!tenuto!C,16 | % bar 17
 !tenuto!C,16 | % bar 18
 !tenuto!C,16 | % bar 19
 !tenuto!C,16 | % bar 20
@@ -537,7 +537,7 @@ z16 |] % bar 44
 !tenuto!C,16 | % bar 43
 !tenuto!C,16 |] % bar 44
 [V:CB1]
-!mp!!tenuto!F,,4 !tenuto!B,,,4 !tenuto!F,,8 | % bar 1
+!f!!tenuto!F,,4 !tenuto!B,,,4 !tenuto!F,,8 | % bar 1
 !tenuto!F,,16 | % bar 2
 !tenuto!B,,,8 !tenuto!F,,8 | % bar 3
 !tenuto!B,,,8 !tenuto!F,,8 | % bar 4
@@ -553,7 +553,7 @@ z16 |] % bar 44
 !tenuto!F,,12 !tenuto!B,,,4 | % bar 14
 !tenuto!F,,4 !tenuto!C,,4 !tenuto!F,,4 !tenuto!C,,4 | % bar 15
 !tenuto!F,,4 !tenuto!C,,4 !tenuto!F,,8 | % bar 16
-!p!!tenuto!F,,16 | % bar 17
+!mf!!tenuto!F,,16 | % bar 17
 !tenuto!F,,16 | % bar 18
 !tenuto!F,,16 | % bar 19
 !tenuto!F,,16 | % bar 20
@@ -597,7 +597,7 @@ z16 | % bar 12
 z16 | % bar 13
 z16 | % bar 14
 z16 | % bar 15
-!mp!z4 z4 F,,4 z4 | % bar 16
+!f!z4 z4 F,,4 z4 | % bar 16
 z16 | % bar 17
 z16 | % bar 18
 z16 | % bar 19

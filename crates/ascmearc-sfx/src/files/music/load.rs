@@ -259,8 +259,14 @@ fn load_packed<'a>(
             return Err(Refused::new(CUES, why));
         }
     }
-    // The audio side may come to hold them all: a level names any, and none is let go in a run.
-    let total: usize = table.pieces.iter().map(|p| p.timed_size).sum();
+    table.cues = cue_list;
+    table.performers = performers;
+    // The audio side may come to hold them all: a level names any but a troupe's scene, and none is let go in a run.
+    let held = table
+        .pieces
+        .iter()
+        .filter(|p| !table.scene_of_a_troupe(&p.id));
+    let total: usize = held.map(|p| p.timed_size).sum();
     let most = u64::from(limits.music_kib) * 1024;
     if total as u64 > most {
         return Err(Refused::new(
@@ -272,8 +278,6 @@ fn load_packed<'a>(
             ),
         ));
     }
-    table.cues = cue_list;
-    table.performers = performers;
     Ok((table, packed))
 }
 
