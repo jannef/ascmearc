@@ -256,13 +256,9 @@ fn a_mods_fault_stops_the_game_with_the_mods_file_named() {
         "campaigns/showcase/data/dungeons/showcase.toml",
         "campaigns/showcase/levels/overworld.toml",
     );
-    let whole = GAME
-        .1
-        .music
-        .all()
-        .iter()
-        .find(|p| p.id.starts_with("star_boys_greeting+"));
-    let troupes = &whole.expect("the troupe's piece").id;
+    let mut pieces = GAME.2.all().iter().map(|piece| &piece.id);
+    let troupes = pieces.find(|id| id.starts_with("star_boys_greeting+"));
+    let troupes = troupes.expect("the troupe's piece");
     let reel = |path: &str, after: &str| {
         let files = ascmearc_assets::files();
         let text = files.under(path)[0].1;
