@@ -29,7 +29,7 @@ reward = { gold = 80, xp = 160, items = ["angelica_root*2"] }
 on_accept = { items = ["potion_of_healing"], once = "hild_welcome", says = "Before you go, child: take this. It is healing, from the Mynster's own still. Drink it when a wound will not close, and not before." }
 alignment = 15
 reveals = { location = "fennmynster" }
-offer = "The chalice came to us from Fennmynster, our mother house, before the water rose over it. I know where it stood: our books still have the way. Go there for me. Go down into it, three levels, and tell me whether anything of it is left."
+offer = "The chalice came to us from Fennmynster, our mother house, before the water took it. I know where it stood: our books still have the way. Go there for me. Go down into it, three levels, and tell me whether anything of it is left."
 accept = "Here, let me show you on your map. The roads stop at Fennhām; past it, keep to the high ground."
 reminder = "Fennmynster, three levels down. It lies in Micelfenn, east of Fennhām."
 done = "Then the crypt is there still, under the water. Here: roots for the fevers you will have caught. Keep them."

@@ -122,7 +122,7 @@ reply = "The Mynster is older than the town wall. Sisters have kept it since the
 [[dialogue.topic]]
 id = "fen"
 name = "The mother house"
-reply = "Fennmynster stood in Micelfenn, the great fen, long ago. The water came up its steps a little more each year, until no one could keep it. What is left of it lies somewhere under the reeds. I would not go looking for it alone."
+reply = "Fennmynster stood in Micelfenn, the great fen, long ago. The water came up its steps a little more each year, until no one could keep it. What is left of it stands somewhere among the reeds. I would not go looking for it alone."
 
 [[dialogue.service]]
 id = "cure"
