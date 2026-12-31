@@ -8,7 +8,7 @@ id = "star_herod"
 name = "boy Herod"
 traits = ["sapient", "breathing"]
 glyph = "@"
-fg = "#d8b040"
+fg = "#d03028"
 faction = "peaceful"
 # One of the people: never greater or lesser than their kind.
 grades = false
@@ -27,7 +27,7 @@ id = "star_king"
 name = "boy king"
 traits = ["sapient", "breathing"]
 glyph = "@"
-fg = "#c878c0"
+fg = "#f0b830"
 faction = "peaceful"
 # One of the people: never greater or lesser than their kind.
 grades = false
@@ -46,7 +46,7 @@ id = "star_knight"
 name = "boy knight"
 traits = ["sapient", "breathing"]
 glyph = "@"
-fg = "#98a8b8"
+fg = "#c8d0dc"
 faction = "peaceful"
 # One of the people: never greater or lesser than their kind.
 grades = false
@@ -65,7 +65,10 @@ id = "star_bearer"
 name = "star-bearer"
 traits = ["sapient", "breathing"]
 glyph = "@"
-fg = "#f0e080"
+fg = "#c8a078"
+# A candle burns inside the star he carries on its pole.
+light = "candle"
+glow = 0.3
 faction = "peaceful"
 # One of the people: never greater or lesser than their kind.
 grades = false
