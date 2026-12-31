@@ -349,17 +349,16 @@ fn poison_poisons_a_degree_and_blight_still_poisons_two() {
         .spells
         .insert(spell_id("blight"), crate::skills::Trained::at(10));
     let content = w.content().clone();
-    let by = w.state.player;
-    w.spell_type_lands(by, kind(&w, "poison"), &[id], &mut Vec::new());
+    strike(&mut w, id, at, "poison", 1, HIT);
     let degree = |w: &World| (w.state.actors[&id].effects.get(poisoned)).map(|e| e.severity);
-    assert_eq!(degree(&w), Some(1), "the type's own");
+    assert_eq!(degree(&w), Some(1), "the harm's own");
     put_back(&mut w, id, at);
     assert_eq!(
         content.spell(spell_id("blight")).effect.laid().map(|s| s.1),
         Some(1)
     );
     cast_untrained(&mut w, "blight", at, Some(id));
-    assert_eq!(degree(&w), Some(2), "its line and the type's");
+    assert_eq!(degree(&w), Some(2), "its line and its harm's");
 }
 
 #[test]

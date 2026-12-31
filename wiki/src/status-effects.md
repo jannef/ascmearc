@@ -126,8 +126,9 @@ say which.
 
 A [fire spell](spell-types.md) sometimes leaves what it harms burning: "You are
 burning!" Burning costs a hit point every ten seconds, faster the more degrees of it you have, and
-each degree burns out in half a minute: "The flames go out." What resists
-[fire](damage-types.md#damage-fire) takes less harm, and what is immune never burns.
+each degree burns out in half a minute: "The flames go out." That is for one who does not resist
+[fire](damage-types.md#damage-fire). Resistance may keep a degree from taking, slows the loss, and
+puts it out sooner, as it does for [poison](#poisoned). What is immune never burns.
 
 Anything burning gives off a small light, so it cannot hide in the dark, and look mode names it:
 "A kobold (hostile, burning)".
@@ -140,22 +141,36 @@ cold spell that harms you.
 
 Every [acid spell](spell-types.md) that harms something leaves it Corroded: "The acid
 keeps eating." A degree costs a hit point every six seconds and is spent in twelve, so it does two
-more hit points per cast: "The acid is spent." What resists [acid](damage-types.md#damage-acid)
-takes less. Look mode names it. It never eats armour.
+more hit points per cast: "The acid is spent." Resistance to
+[acid](damage-types.md#damage-acid) works on it as resistance does on [poison](#poisoned). Look mode names it. It never eats armour.
 
-**Getting rid of it:** nothing ends it sooner; it is spent in twelve seconds a degree.
+**Getting rid of it:** nothing you do ends it sooner; it is spent in twelve seconds a degree.
 
 ## Poisoned
 
-Some creatures' attacks carry poison. Now and then a
+Every hit that does [poison](damage-types.md#damage-poison) damage poisons you one degree, and
+each further hit adds one, up to ten: a venomous weapon or arrow, a spell, a breath, a trap. There
+is no check to resist it. A hit whose poison took no hit point leaves none. Your own venomous
+weapons do the same to your foes.
+
+Some creatures' attacks carry poison besides. Now and then a
 [barrow spider](creatures.md#creature-barrow-spider)'s bite leaves you sick: "You feel sick." So does bad food: [rotten food](food.md#food-spoils)
 (a [corpse](food.md#corpses) too) that stays down, or the flesh of some creatures (see
 [Food and corpses](food.md)).
 
-Poison works slowly. It costs a hit point every couple of minutes, faster the stronger it is, and
-your hit points come back only half as fast.
+Poison costs a hit point every 30 seconds (5 turns) for each degree: at ten degrees, two hit
+points a turn. It wears off a degree every 30 seconds, and your hit points come back only half as
+fast meanwhile.
 
-**Strong poison** (a few doses at once) also makes you weaker and clumsier. Your
+**[Poison resistance](damage-types.md#armour-and-resistance)** does three things. Each degree has
+that chance not to take. The poison costs hit points that much more slowly. And it wears off that
+much faster: at 50 %, in two thirds of the time. Together, a degree that took costs a third as many
+hit points at 50 %, on average. At 100 % you are immune, and rid of any poison you have. A
+vulnerability works the other way: at −50 % each degree has one chance in two of bringing a second,
+the hit points go half as fast again, and it lasts half as long again. A degree then costs two and
+a quarter times as many. Burning and Corroded meet their resistances in the same way.
+
+**Strong poison** (four degrees or more) also makes you weaker and clumsier. Your
 [Strength](stats.md#stat-strength) and [Dexterity](stats.md#stat-dexterity) count one less in
 everything they do, from [hitting](combat.md#hitting) and [Defence](combat.md#defence) to how much
 you can [carry](burden.md#how-much-you-can-carry). The [character screen](the-screen.md#character)

@@ -375,7 +375,12 @@ impl World {
         }
         if amount > 0 {
             let mut made = Vec::new();
-            let died = self.hurt(target, amount, super::fight::Harm::Actor(by), &mut made);
+            let died = self.hurt_by(
+                target,
+                &Blow::plain(amount, kind),
+                super::fight::Harm::Actor(by),
+                &mut made,
+            );
             if died && by == player && seen_them {
                 self.action.news.push(death_message(&end, names.2.clone()));
                 self.action.told.push(target);

@@ -24,6 +24,7 @@
 
 use crate::content::{Content, DamageTypeId};
 use crate::dice::Dice;
+use crate::rng::Rng;
 use serde::{Deserialize, Serialize};
 
 /// The resistance that is immunity: all of a kind is taken off, nothing hurts.
@@ -71,10 +72,59 @@ pub fn resist(amount: i32, percent: i32) -> i32 {
 }
 
 /// The degrees of a status of a damage type that take, of a dose of `severity`, on a target that
-/// resists `percent` of that type ([`resist`]); `None` when nothing is left of it.
-pub fn dose(severity: u16, percent: i32) -> Option<u16> {
-    let taken = u16::try_from(resist(i32::from(severity), percent)).ok()?;
-    (taken > 0).then_some(taken)
+/// resists `percent` of that type: each has `percent` % chance not to, one draw a degree. A
+/// vulnerability gives more: at −50 % each has one chance in two of bringing a second. No draw
+/// where nothing is left to chance (0 %, −100 %, [`IMMUNE`]).
+pub fn dose(severity: u16, percent: i32, rng: &mut Rng) -> u16 {
+    let share = IMMUNE.saturating_sub(percent).max(0).unsigned_abs();
+    let (sure, rest) = (u16::try_from(share / 100).unwrap_or(u16::MAX), share % 100);
+    (0..severity)
+        .map(|_| sure.saturating_add(u16::from(rest > 0 && rng.chance(rest))))
+        .fold(0, u16::saturating_add)
+}
+
+/// How a sufferer's resistance paces a status of a damage type.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Pace {
+    /// Seconds in which it eases by a degree (`None`: it lasts until cured).
+    pub eases: Option<u32>,
+    /// What each second counts toward a tick, in percent.
+    pub ticks: u32,
+}
+
+impl Pace {
+    /// The pace of a status that eases every `eases` seconds on one who resists `percent` of its
+    /// kind: its ticks that share fewer and its easing that much faster (at 50 % in two thirds
+    /// of the time); for a vulnerability more and slower (at −50 % in one and a half times it).
+    pub fn at(eases: Option<u32>, percent: i32) -> Self {
+        let slower = u64::from(100 + percent.min(0).unsigned_abs());
+        let faster = u64::from(100 + percent.max(0).unsigned_abs());
+        let eased = |every: u32| u32::try_from(u64::from(every) * slower / faster);
+        Self {
+            eases: eases.map(|every| eased(every).unwrap_or(u32::MAX).max(1)),
+            ticks: IMMUNE.saturating_sub(percent).max(0).unsigned_abs(),
+        }
+    }
+}
+
+/// A set of damage types: those a blow took hit points by.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct KindSet(u64);
+
+impl KindSet {
+    pub const NONE: Self = Self(0);
+
+    /// This set and `kind` (untyped adds nothing).
+    pub const fn with(self, kind: Option<DamageTypeId>) -> Self {
+        match kind {
+            Some(DamageTypeId(bit)) if bit < 64 => Self(self.0 | 1 << bit),
+            _ => self,
+        }
+    }
+
+    pub const fn has(self, DamageTypeId(bit): DamageTypeId) -> bool {
+        bit < 64 && self.0 >> bit & 1 == 1
+    }
 }
 
 /// The kinds of damage an attack may do, in the order data names them: one, two, or none (an
@@ -474,17 +524,40 @@ mod tests {
     }
 
     #[test]
-    fn a_dose_takes_what_the_resistance_leaves_or_nothing() {
-        for (severity, percent, taken) in [
-            (3, 0, Some(3)),
-            (3, 50, Some(2)),
-            (3, -100, Some(6)),
-            (1, 75, None),
-            (3, 100, None),
-            (0, 0, None),
-        ] {
-            assert_eq!(dose(severity, percent), taken, "{severity} at {percent} %");
+    fn each_degree_of_a_dose_takes_by_its_chance() {
+        let mut rng = Rng::stream(7, "dose");
+        for (percent, sure) in [(0, 10), (100, 0), (250, 0), (-100, 20), (-200, 30)] {
+            assert_eq!(dose(10, percent, &mut rng), sure, "{percent} %");
         }
+        // On both sides of the chance.
+        for (percent, chance, sure) in [(50, 50, 0), (75, 25, 0), (-50, 50, 1), (-150, 50, 2)] {
+            for (draw, taken) in [(chance - 1, sure + 1), (chance, sure)] {
+                let mut rng = (0..)
+                    .map(|seed| Rng::stream(seed, "dose"))
+                    .find(|rng| rng.clone().below(100) == draw)
+                    .expect("a stream");
+                assert_eq!(dose(1, percent, &mut rng), taken, "{percent} %, {draw}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_resistance_paces_ticks_and_easing() {
+        for (percent, eases, ticks) in [
+            (0, 30, 100),
+            (50, 20, 50),
+            (100, 15, 0),
+            (-50, 45, 150),
+            (-200, 90, 300),
+        ] {
+            let pace = Pace::at(Some(30), percent);
+            assert_eq!(
+                (pace.eases, pace.ticks),
+                (Some(eases), ticks),
+                "{percent} %"
+            );
+        }
+        assert_eq!(Pace::at(None, 50).eases, None);
     }
 
     #[test]

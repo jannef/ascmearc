@@ -38,7 +38,7 @@
 //! to-hit, a modifier, a roll, or a penetration.
 
 use crate::content::{Benefit, DamageTypeId};
-use crate::damage::{Damage, Kinds, Met, Protection, Resistances, Rider};
+use crate::damage::{Damage, KindSet, Kinds, Met, Protection, Resistances, Rider};
 use crate::dice::{Dice, Roll};
 use crate::msg;
 use crate::rng::Rng;
@@ -535,13 +535,14 @@ impl Strike {
 /// An attack resolved: what came of it, the damage it does (0 for a miss or a hit soaked or
 /// resisted to nothing, else at least 1), the hit points the target gets back of what it absorbed,
 /// and the kind its own dice did (what it is said with;
-/// `None` for an untyped attack or a miss).
+/// `None` for an untyped attack or a miss), and every kind that took hit points.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Blow {
     pub strike: Strike,
     pub damage: i32,
     pub heals: i32,
     pub kind: Option<DamageTypeId>,
+    pub did: KindSet,
 }
 
 impl Blow {
@@ -552,6 +553,7 @@ impl Blow {
             damage: 0,
             heals: 0,
             kind: None,
+            did: KindSet::NONE,
         }
     }
 
@@ -562,6 +564,11 @@ impl Blow {
             damage,
             heals: 0,
             kind,
+            did: if damage > 0 {
+                KindSet::NONE.with(kind)
+            } else {
+                KindSet::NONE
+            },
         }
     }
 }
@@ -639,15 +646,22 @@ pub fn strike_with(profile: &Profile, target: &Target, rng: &mut Rng, reroll_fum
             damage: 0,
             heals: 0,
             kind,
+            did: KindSet::NONE,
         };
     }
     // Then what the target resists of each kind, on its own.
     let met = (target.resistances).meets(Damage::new(main, kind));
+    let Blow { mut did, .. } = Blow::plain(met.harm, kind);
     let (mut damage, mut heals) = (met.harm, met.heals);
     for &(kind, rolled) in &riders {
         let met = (target.resistances).meets(Damage::new(rolled, Some(kind)));
         damage = damage.saturating_add(met.harm);
         heals = heals.saturating_add(met.heals);
+        did = if met.harm > 0 {
+            did.with(Some(kind))
+        } else {
+            did
+        };
     }
     let strike = match damage {
         0 => Strike::harmless(met),
@@ -658,6 +672,7 @@ pub fn strike_with(profile: &Profile, target: &Target, rng: &mut Rng, reroll_fum
         damage,
         heals,
         kind,
+        did,
     }
 }
 

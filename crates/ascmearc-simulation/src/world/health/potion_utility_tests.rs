@@ -146,7 +146,7 @@ fn clear_head_ends_the_clouded_mind_and_the_numbed_body() {
         let status = w.content.status_id(id).expect(id);
         w.afflict(player, status, 1, None, &mut events);
     }
-    w.afflict(player, poisoned, 2, None, &mut events);
+    w.afflict(player, poisoned, 9, None, &mut events);
     run(&mut w, "eat:a");
     for id in CLEARED {
         let status = w.content.status_id(id).expect(id);

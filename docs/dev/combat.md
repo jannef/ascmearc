@@ -77,8 +77,10 @@ wiki's. Magic's side of a fight (the cast path, mana, resources) is `magic.md`.
   lowers it. So does what a trait `absorbs` (the undead, necrotic): every way of harm meets a
   target through `Resistances::meets`, which says what it takes and what heals it.
 - Untyped on purpose: starving and choking, a disease's hit points, and every status tick.
-  The poisoned status is a typed dose (immune: refused; else resisted on the severity).
-- A weapon's or a trap's damage type has no rule beyond resistance and protection. A burst
+  A status with a `damage_type` is resisted by its sufferer (`damage::dose`, `damage::Pace`).
+- Harm of a damage type is done through `World::hurt_by`, which gives the statuses that kind of
+  harm causes (`harm_gives`: poison poisons, whatever deals it).
+- A weapon's or a trap's damage type has no other rule beyond resistance and protection. A burst
   melts ice because its data says `heat`, not because of its kind. Bludgeoning does nothing to
   ice or walls, and a weapon's electricity does not arc through water. Arcing, melting, and
   shoving are the spell types' alone (`magic.md` "Spell types").

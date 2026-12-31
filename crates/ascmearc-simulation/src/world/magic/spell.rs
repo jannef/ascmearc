@@ -590,7 +590,7 @@ impl World {
             return 0;
         }
         self.spill(by.0, target, source, blow, 0);
-        if self.hurt(target, taken, Harm::Actor(by), events) {
+        if self.hurt_by(target, &blow, Harm::Actor(by), events) {
             // Of Siphoning and of the Hunt: a kill of one's own close by (`siphon.rs`).
             self.siphon(by, (target, to));
         } else {

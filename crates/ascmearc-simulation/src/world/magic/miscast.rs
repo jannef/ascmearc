@@ -291,7 +291,12 @@ impl World {
                         true => Harm::Spared,
                         false => Harm::Place,
                     };
-                    self.hurt(caster, amount, harm, events);
+                    self.hurt_by(
+                        caster,
+                        &crate::combat::Blow::plain(amount, kind),
+                        harm,
+                        events,
+                    );
                 }
             }
             MishapEffect::Refund => {

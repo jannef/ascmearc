@@ -1,6 +1,3 @@
-# Poison works slowly: a hit point every two minutes for each degree, easing a degree every two
-# minutes, so a stronger dose lasts longer; strong poison weakens. A sick head gathers mana at
-# half the pace.
 [[status]]
 id = "burning"
 name = "Burning"

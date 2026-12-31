@@ -631,9 +631,13 @@ pub struct StatusDef {
     pub follows: Option<Ref<StatusDef>>,
     /// The blows that cause it, if any.
     pub wound: Option<Wound>,
-    /// The kind of damage it is (poison): a resistance to it shrinks
-    /// every dose, immunity refuses it. `None`: nothing resists it (bleeding).
+    /// The kind of damage it is (poison): a resistance to it keeps degrees of a dose from
+    /// taking, lessens its ticks, and eases it faster, and immunity refuses it
+    /// ([`crate::damage::Pace`]). `None`: nothing resists it (bleeding).
     pub damage_type: Option<Ref<DamageTypeDef>>,
+    /// The degrees of it that every hit doing harm of its `damage_type` gives (Poisoned, 1).
+    #[serde(default)]
+    pub harm_gives: u16,
     /// The means that cure it (`clear_head`): [`crate::World`]'s cure takes one of these.
     #[serde(default)]
     pub cured_by: Vec<String>,
@@ -829,6 +833,12 @@ fn check(def: &mut StatusDef) -> Result<(), String> {
     if def.mana_damage > 0 && def.tick.is_none() {
         return Err("`mana_damage` needs a `tick`".into());
     }
+    if def.harm_gives > 0 && def.damage_type.is_none() {
+        return Err("harm_gives: needs a `damage_type`".into());
+    }
+    if def.harm_gives > def.max {
+        return Err(format!("harm_gives: at most {} (max)", def.max));
+    }
     // One from past the status's max would never count.
     if let Some(p) = def.penalty
         && p.from > def.max
@@ -978,6 +988,14 @@ mod tests {
                 "unknown variant `stack`",
             ),
             (format!("{BLEEDING}colour = 1\n"), "unknown field `colour`"),
+            (
+                format!("{BLEEDING}harm_gives = 1\n"),
+                "harm_gives: needs a `damage_type`",
+            ),
+            (
+                format!("{BLEEDING}damage_type = \"poison\"\nharm_gives = 6\n"),
+                "harm_gives: at most 5 (max)",
+            ),
         ] {
             let e = parse("status.toml", &text).unwrap_err();
             assert!(e.message.contains(why), "{why}: {}", e.message);

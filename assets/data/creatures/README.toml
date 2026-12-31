@@ -359,7 +359,7 @@
 #             always takes; an aura of fear checks willpower), every (seconds between touches, 6 to 600, default 12: the `aura`
 #             status of status/, a degree per 6 s), heard = true with loudness (it reaches by
 #             hearing, as a voice that loud where it stands, through walls; default 50; else by
-#             line of sight), damage_type (the resistance that takes its share of the dose), and
+#             line of sight), damage_type (the resistance that keeps each degree from taking by its chance), and
 #             unseen (the words when the player does not see it: "A wail rises through the
 #             walls.")
 #   innate    statuses it is made with and keeps, refreshed each turn it takes, never shown in the

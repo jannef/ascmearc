@@ -29,6 +29,7 @@
 
 use super::cast::Cast;
 use crate::action::Event;
+use crate::combat::Blow;
 use crate::content::{CreatureId, CreatureSpawn, LevelKind, SpellPurpose};
 use crate::damage::Damage;
 use crate::dice::Dice;
@@ -238,7 +239,8 @@ impl World {
         let force = self.content.damage_type_id("force");
         let amount = self.taken_or_absorbed(caster, Damage::new(amount, force), events);
         if amount > 0 {
-            self.hurt(caster, amount, Harm::Place, events);
+            let blow = Blow::plain(amount, force);
+            self.hurt_by(caster, &blow, Harm::Place, events);
         }
     }
 }

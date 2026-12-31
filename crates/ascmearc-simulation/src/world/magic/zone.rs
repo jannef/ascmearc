@@ -9,8 +9,8 @@
 //!   rule. A flyer keeps above it, as above rime and slick. Each
 //!   cell sheds a fire's light; ice under it melts as it is laid; a cold
 //!   spell's `douses` puts it out cell by cell ([`LevelState::clear_zone_cells`]).
-//! - **fouled** (Reek): a creature that starts its turn in it suffers the poison type's rule, no
-//!   harm (the poison-immune nothing, `afflict`). It does not block sight.
+//! - **fouled** (Reek): a creature that starts its turn in it is poisoned a degree, as by poison
+//!   harm, but takes none (the poison-immune nothing, `afflict`). It does not block sight.
 //! - **rime** (Hagolscūr's hail, `world/combat/hail.rs`): ice on the ground; a creature that
 //!   starts its turn on it suffers the cold type's rule (Sluggish), no harm, as in a cloud.
 //! - **slick** (Slick): a step onto it or off it is a Dexterity check against
@@ -45,7 +45,7 @@ use super::spell::Caster;
 use crate::action::{Event, Stumble};
 use crate::check;
 use crate::content::{BurstIce, Content, LightId, SpellId, Trait, ZoneKind};
-use crate::damage::Damage;
+use crate::damage::{Damage, KindSet};
 use crate::geom::Pos;
 use crate::lang::{Arg, Msg};
 use crate::light::Light;
@@ -390,7 +390,7 @@ impl World {
         }
     }
 
-    /// A foul cloud poisons actor `id` by the poison type's rule, which a poison-immune creature
+    /// A foul cloud poisons actor `id` as harm by poison does, which a poison-immune creature
     /// takes nothing of; rime chills it by the cold type's (`of`: the zone's kind). A creature
     /// the player's zone reaches turns on them, as their spells do.
     fn zone_fouls(&mut self, id: ActorId, of: ZoneKind, zone: ZoneOf, events: &mut Vec<Event>) {
@@ -402,6 +402,7 @@ impl World {
         if zone.by == self.state.player && id != zone.by {
             self.provoke(id);
         }
+        self.harm_gives(id, KindSet::NONE.with(kind), Some(zone.by), events);
         self.spell_type_lands(zone.by, kind, &[id], events);
     }
 
