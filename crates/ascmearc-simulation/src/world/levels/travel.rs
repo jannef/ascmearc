@@ -10,8 +10,8 @@ use crate::action::Event;
 use crate::burden;
 use crate::content::{
     ActionKind, Activity, CombatStance, Content, CreatureId, CreatureSpawn, LevelKind,
-    LevelTemplate, LightId, Placement, SURFACE, StairsDir, TerrainId, Trait, place_word,
-    world_depth,
+    LevelTemplate, LightId, Placement, SURFACE, StairsDir, TerrainId, Trait, local_area_id,
+    place_word, world_depth,
 };
 use crate::equipment::Equipment;
 use crate::geom::{Dir, Pos};
@@ -246,7 +246,7 @@ impl World {
         }
         let what = Phrase::id(format!("terrain:{}", self.content.terrain(terrain).id));
         let what = Msg::new(msg::levels::EXPLORE).role("what", what);
-        self.descend_onto_walk(at, what, events)
+        self.descend_onto_walk((at, None), what, events)
     }
 
     /// Whether the player stands on a portal.
@@ -290,16 +290,20 @@ impl World {
         if self.refused_overloaded() {
             return false;
         }
-        // A hand-made level placed on the surface is its square there (`walk_map.rs`): `>` on
-        // its map cell comes down onto the walk; a way up from below comes out on its stairs.
+        // A hand-made level placed on the surface is its square there (`walk_map.rs`), as a
+        // steading is: `>` on its map cell comes down onto the walk; a way up from below comes out
+        // on its stairs.
         let place = (link.name.clone()).unwrap_or_else(|| self.level_name(&to));
-        if kind == LevelKind::Overworld
-            && let Some((on, lies)) = self.placed_in_world(&to)
-            && on == SURFACE
-        {
+        let square = match kind {
+            LevelKind::Overworld if to == local_area_id(here) => Some(here),
+            LevelKind::Overworld => (self.placed_in_world(&to))
+                .filter(|(on, _)| on == SURFACE)
+                .map(|(_, lies)| Pos::new(lies.chunk().x, lies.chunk().y)),
+            _ => None,
+        };
+        if let Some(at) = square {
             let what = Msg::new(msg::levels::ENTER_PLACE).role("place", place);
-            let c = lies.chunk();
-            return self.descend_onto_walk(Pos::new(c.x, c.y), what, events);
+            return self.descend_onto_walk((at, self.settlement_centre(at)), what, events);
         }
         let portal = self.on_portal();
         let from = self.state.current_level.clone();

@@ -19,9 +19,10 @@
 //!   ([`World::descend_onto_walk`]): the surface is anchored at the square, its focus made or
 //!   loaded back and thawed at once (moved on by the time away), its ring queued; then the player
 //!   comes down in it on the side they came from (`reach::arrival`), or nearest its middle if
-//!   they did not walk onto it. Straight back down onto the surface held, its anchor stays
-//!   (`World::anchor_arrival`), its focus thaws, and the player comes down on the cell they
-//!   went up from. A dungeon's location square still leads into its level, by its
+//!   they did not walk onto it; in a settlement's always in its centre, straight back
+//!   down too ([`World::settlement_centre`]). Straight back down onto the surface held, its
+//!   anchor stays (`World::anchor_arrival`), its focus thaws, and the player comes down on the
+//!   cell they went up from. A dungeon's location square still leads into its level, by its
 //!   stairs; a hand-made level placed on the surface (`data/world.toml`), and a castle's gate floor,
 //!   is its square, so `>` on its map cell comes down there, and its floors' way up comes out on
 //!   its stairs there ([`World::placed_in_world`]).
@@ -33,7 +34,9 @@
 
 use crate::action::Event;
 use crate::chunk::{CHUNK, Chunk, chunks_of};
-use crate::content::{Content, Placed, Placement, SURFACE, StairsDir, StairsLink, world_depth};
+use crate::content::{
+    Content, Placed, Placement, SURFACE, StairsDir, StairsLink, local_area_id, world_depth,
+};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use crate::lang::{Arg, Msg};
@@ -42,6 +45,7 @@ use crate::msg;
 use crate::world::World;
 use crate::world::turn::anchor::focus_of;
 use crate::world::turn::record::Residency;
+use crate::world::turn::stamp::shifted;
 
 /// The map of `campaign` and its square over cell `at` of `level`, where `level` is the surface.
 /// On a hand-made level placed on the surface but a level of its own in the run (a dev scenario
@@ -145,11 +149,30 @@ impl World {
         deep && map.is_some_and(|m| m.id == to) && self.make_surface()
     }
 
-    /// `>` on the map's cell `at` onto the walk, saying `what` (module docs). Whether it was
-    /// done.
+    /// The centre of the settlement on the map's cell `at`, where `>` comes down: a hand-made
+    /// level's player start, else its generated square's (a steading's yard). `None` on any other
+    /// cell.
+    pub(super) fn settlement_centre(&self, at: Pos) -> Option<Pos> {
+        let (content, campaign) = (&self.content, self.state.campaign.as_str());
+        let map = content.overworld_of(campaign)?;
+        if !content.terrain(*map.terrain.get(at)?).settlement {
+            return None;
+        }
+        let c = Chunk::new(at.x, at.y);
+        if let Some(Placed::Level(id, level)) = content.placed_at(campaign, c) {
+            let lies = content.world_of(campaign)?.place(id)?;
+            return Some(lies.cell(level.player_start?));
+        }
+        let of = (campaign, self.state.seed);
+        let square = (self.lay.as_ref()?.terrain(content, of, &local_area_id(at))).ok()?;
+        Some(shifted(square.template().player_start?, c.origin()))
+    }
+
+    /// `>` on the map's cell `at` onto the walk, saying `what` (module docs), at `centre` if it is
+    /// given. Whether it was done.
     pub(in crate::world) fn descend_onto_walk(
         &mut self,
-        at: Pos,
+        (at, centre): (Pos, Option<Pos>),
         what: Msg,
         events: &mut Vec<Event>,
     ) -> bool {
@@ -168,7 +191,7 @@ impl World {
         // The arrival's focus first, so where the player comes down is sought in the square
         // as it is (`anchor.rs`); the travel's own anchoring then finds it done.
         let thawed = self.anchor_arrival(SURFACE, back.unwrap_or(c.origin()));
-        let landing = back.unwrap_or_else(|| self.walk_landing(c, side));
+        let landing = (centre.or(back)).unwrap_or_else(|| self.walk_landing(c, side));
         if let Err(err) = self.travel(SURFACE, Some(landing)) {
             self.say(Msg::new(msg::levels::CANNOT_GO).role("error", Arg::text(err.to_string())) /* lang: error */);
             return false;

@@ -178,6 +178,7 @@ impl Content {
                 levels: spec.levels,
                 crossing: spec.crossing.map(Ref::id),
                 cut: spec.cut.map(Ref::id),
+                settlement: spec.settlement,
                 opens_to: spec.opens_to.map(Ref::id),
                 closes_to: spec.closes_to.map(Ref::id),
                 kicked_in: spec.sturdiness.filter(|_| spec.opens_to.is_some()),

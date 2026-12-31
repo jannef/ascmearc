@@ -168,6 +168,9 @@ pub(super) struct TerrainSpec {
     /// Overworld terrain that is a way through the mountains (the pass): on the walk its square
     /// is rock with a way of this ground cut through it.
     pub cut: Option<Ref<TerrainDef>>,
+    /// Overworld terrain where people live: `>` comes down in the middle of its square.
+    #[serde(default)]
+    pub settlement: bool,
     /// For a closed door: the terrain it becomes when opened.
     pub opens_to: Option<Ref<TerrainDef>>,
     /// For an open door: the terrain it becomes when closed.
@@ -590,6 +593,9 @@ pub struct TerrainDef {
     /// Overworld terrain that is a way through the mountains (the pass): on the walk its square
     /// is rock with a way of this ground cut through it (`mapgen/fill.rs`).
     pub cut: Option<TerrainId>,
+    /// Overworld terrain where people live (a town, a steading): `>` comes down in the middle of
+    /// its square, whatever side the player came from (`world/levels/walk_map.rs`).
+    pub settlement: bool,
     pub opens_to: Option<TerrainId>,
     pub closes_to: Option<TerrainId>,
     /// Gameplay: a closed door a kick can break, its sturdiness: a kick breaks it with a chance
