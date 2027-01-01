@@ -8,5 +8,4 @@ object = "great_sword"
 affixes = ["accurate=6", "sharp=6", "heavy=3d8", "keen=2"]
 level = 50
 quality = "masterwork"
-parts = [{ of = "steel" }]
 lore = "It stood in an ash tree until one man could draw it. It has been broken once, and not by him."
