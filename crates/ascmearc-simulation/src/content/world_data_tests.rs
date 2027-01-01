@@ -1,11 +1,11 @@
 //! The world's data (`content/world_data.rs`): the surface's levels placed in their chunks, and
 //! the load checks (docs/design/continuous-world.md §4).
 
-use super::{Content, ContentFiles, MARGIN, Placed, SurfaceChunk, local_area_id};
+use super::{Content, ContentFiles, MARGIN, SurfaceChunk, local_area_id};
 use crate::chunk::{CHUNK, Chunk};
 use crate::geom::Pos;
 use crate::mapgen::local::CRAG;
-use crate::test_support::{CONTENT, builtin};
+use crate::test_support::builtin;
 
 const WORLD: &str = "campaigns/ascmearc/data/world.toml";
 
