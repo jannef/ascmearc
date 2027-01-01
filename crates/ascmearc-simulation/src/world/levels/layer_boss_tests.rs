@@ -3,7 +3,7 @@
 //! slain, an ordinary floor after, and the content's checks.
 
 use crate::action::{Action, parse_actions};
-use crate::content::StairsDir;
+use crate::content::{CreatureSpawn, StairsDir};
 use crate::mapgen;
 use crate::test_support::{CONTENT, Noticed, refused, refused_files, scene, spawn_at, times_said};
 use crate::world::*;
@@ -260,6 +260,14 @@ fn every_boss_depth_makes_its_lair() {
         );
         let placed = (level.creatures.iter()).filter(|c| c.creature == boss.creature);
         assert_eq!(placed.count(), 1, "{id}");
+        // Nobody of the floor's own stands before its way down.
+        let way = *level.hidden.keys().next().expect("its way down");
+        let mut near = (level.creatures.iter()).filter(|c| c.pos.chebyshev(way) <= 5);
+        let of_the_lair = |c: &CreatureSpawn| {
+            let faction = |id| &CONTENT.creature(id).faction;
+            faction(c.creature) == faction(boss.creature)
+        };
+        assert!(near.all(of_the_lair), "{id}: a stranger in its lair");
     }
 }
 
