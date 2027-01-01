@@ -114,3 +114,28 @@ fn from_holtwic_to_the_top_and_the_hand_in_replays_and_saves() {
     let (w, _) = replays_and_saves(start, &actions);
     assert_eq!(stage(&w, ROWAN), Some(Stage::Done), "{:?}", texts(&w));
 }
+
+/// The wizards' towers found first, whoever would mark one says that there is nothing to mark.
+#[test]
+fn a_tower_found_already_is_not_marked() {
+    let mut w = quiet("holtwic");
+    run(&mut w, "reveal:drytorr reveal:wedertorr reveal:steorratorr");
+    run(&mut w, &format!("quest_done:{FIRST}"));
+    ask(&mut w, "wynflaed", HAND_IN);
+    w.travel("drytorr_top", None).expect("the top");
+    ask(&mut w, "ordgar", HAND_IN);
+    run(&mut w, "levelup:auto");
+    ask(&mut w, "ordgar", "quest-the_wizards_quarrel");
+    let count = |part: &str| texts(&w).iter().filter(|t| t.contains(part)).count();
+    assert_eq!(count("I've nothing to mark"), 1);
+    assert_eq!(count("I have nothing to mark"), 1);
+    for marks in [
+        "I'll mark the tower",
+        "I have marked them both",
+        "on your map.",
+    ] {
+        // The dev action's own word of the three marks nothing by anybody.
+        let by_them = |t: &&String| t.contains(marks) && !t.contains("(dev)");
+        assert_eq!(texts(&w).iter().filter(by_them).count(), 0, "{marks}");
+    }
+}

@@ -106,8 +106,8 @@ type = "reach"
 target = "deathwic:6"
 reward = { gold = 600, xp = 900 }
 alignment = 5
-offer = "There's a stair in the grass south o' Beorhtburna, Dēaþwīc, off west o' the road, an' it don't go nowhere twice. The Gilde wants one o' ours stood on the sixth floor down, past the fifth, mind, an' whatever keeps it. Come back an' tell me what the air's like."
+offer = "There's a big old rock stood in the grass south o' Beorhtburna, Dēaþwīc, off west o' the road, an' the stairs in it don't go nowhere twice. The Gilde wants one o' ours stood on the sixth floor down, past the fifth, mind, an' whatever keeps it. Come back an' tell me what the air's like."
 accept = "Six floors. Count the steps, an' don't trust the ones behind you."
 reminder = "Dēaþwīc, south o' Beorhtburna, off west o' the road. The sixth floor down, past the fifth."
 done = "Six down an' back up with yer 'ead on! Steel, that is. The Gilde don't say it twice."
-where = "Dēaþwīc lies in the grass south of Beorhtburna, west of the road."
+where = "Dēaþwīc stands in the grass south of Beorhtburna, west of the road."

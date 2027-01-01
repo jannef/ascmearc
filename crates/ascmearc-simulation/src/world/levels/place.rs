@@ -73,14 +73,17 @@ impl World {
         }
     }
 
-    /// Phase 4, after perception: a hidden entrance is found by the sight of its mouth, or of its
-    /// paving if it is drawn by hand, or from within, however the player came there.
+    /// Phase 4, after perception: a hidden entrance is found by the sight of its mouth, or of any
+    /// floor of it, paved or roofed, if it is drawn by hand, or from within, however the player
+    /// came there.
     pub(in crate::world) fn find_mouths(&mut self) {
         let (level, me) = (self.state.current(), self.player_pos());
         let seen = |landing: Pos, place: &str| match self.content.drawn(place) {
             None => self.perception.is_visible(landing),
-            Some(_) => (level.place_area(landing).cells())
-                .any(|p| self.content.is_paved(place, p) && self.perception.is_visible(p)),
+            Some(_) => (level.place_area(landing).cells()).any(|p| {
+                self.perception.is_visible(p)
+                    && level.comes_to(&self.content, (level.id(), place), p)
+            }),
         };
         let found: Vec<String> = (level.hidden.keys())
             .map(|&landing| (landing, level.record_at(landing).id.to_string()))

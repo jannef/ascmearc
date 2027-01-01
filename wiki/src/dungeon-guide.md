@@ -9,19 +9,25 @@ page of its own: [Hellegeat, the Pits](pits.md).
 
 ## Dēaþwīc
 
-**Dēaþwīc** has no last floor, and it forgets. Anyone may walk there and go
-down. Every staircase, up or down, leads to a floor that has never been there before. Whatever you
-left on the floor behind you is gone for good: every creature, [pile](objects.md#piles), and
-[chest](chests.md), and your memory of it too. Going down and straight back up brings you to a
-different floor, standing on a staircase down. Twenty floors down is twenty new floors back up. Up
-from the first floor you come out on the overworld. Its rooms are of every shape and
-size. About one floor in seven is caves instead, and there every kind of cave the Ascmearc has can
-lie beside another: hewn rooms, ruins, pillared halls, and winding cracks.
+**Dēaþwīc** has no last floor, and it forgets. Its way in is a lone crag in the grass south of
+Beorhtburna, and anyone may walk in. The few rooms cut in the crag are at
+[danger](dungeons.md#who-lives-there-and-how-many) 1. They stay as you leave them, and the stairs
+down are in one of them.
+
+Below the crag, every staircase, up or down, leads to a floor that has never been there before.
+Whatever you left on the floor behind you is gone for good: every creature,
+[pile](objects.md#piles), and [chest](chests.md), and your memory of it too. Going down and straight
+back up brings you to a different floor, standing on a staircase down. Twenty floors down is twenty
+new floors back up. Up from the first floor you come out in the crag, always the same.
+
+The rooms are of every shape and size. About one floor in seven is caves instead, and there every
+kind of cave the Ascmearc has can lie beside another: hewn rooms, ruins, pillared halls, and winding
+cracks.
 
 {{#include generated/dungeon-endless.md}}
 
-The first floor's [danger](dungeons.md#who-lives-there-and-how-many) is 1, and each floor down adds
-2: the fifth stands at 9, the fiftieth at 99. Nothing lives here of its own: every draw is a
+The first floor's danger is 1 too, and each floor down adds 2: the fifth stands at 9, the fiftieth
+at 99. Nothing lives here of its own: every draw is a
 [stray](dungeons.md#who-lives-there-and-how-many), so anything that may stray in the Ascmearc comes
 at its danger. No creature stands higher than the top of that roster, so from the floor in the table
 on, the draws stay as they are while the floors go on. [Items](magic-items.md) stop improving where
@@ -96,7 +102,7 @@ gifts drawn at random, and a hard pull toward evil (see [Profane gifts](profane-
 Micelfenn: its ruin above the water, and under it eight floors of cellars and crypts, at 6 °C. No
 road leads there. Sister Hild marks it on your map as you take up her [quest](quests.md) **The fen
 minster**, the one after she has her chalice back. The ruin stands there before that too: walk into
-the fen until you see its paving and you have found it (see
+the fen until you see its floor and you have found it (see
 [Hidden locations](overworld.md#hidden-locations)).
 
 Press `>` on its cell and you stand on a hump of grass in the fen, with the west front of the church

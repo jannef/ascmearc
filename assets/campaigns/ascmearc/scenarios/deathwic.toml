@@ -1,6 +1,5 @@
 # A dev scenario of the Ascmearc: straight onto the first floor of
-# Dēaþwīc. Unlike the other branches' scenarios its `<` leads out: an endless branch's first
-# floor always climbs out to the overworld.
+# Dēaþwīc; its `<` leads up into the crag in the grass.
 name = "Dēaþwīc"
 description = "Straight into Dēaþwīc: floors without end, none of them there twice."
 start_level = "deathwic:1"

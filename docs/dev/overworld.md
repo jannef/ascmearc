@@ -21,7 +21,7 @@ The rules are in `spec/07-generation.md`; the generators' shared contract is `ma
   walkable cell inside a region (a test checks).
 - **What the campaign's plan places (`WorldDef::place`) is entered on the world's level at its
   depth**, `world:z`, by any way (`World::placed_in_world`): under the map, or a storey of a tower
-  or of Heretogaburg above it. The rest is a level of its own: the endless levels, the Pits, Meyn
+  or of Heretogaburg above it. The rest is a level of its own: the levels under Dēaþwīc, the Pits, Meyn
   Bew, and a campaign with no `data/world.toml`.
 - **Heretogaburg's gate floor stands on the island's square**, as a hand-made level stands on its
   own, the causeway's road laid to its gate: there is no stair out, and what hunts the player may
@@ -35,7 +35,7 @@ The rules are in `spec/07-generation.md`; the generators' shared contract is `ma
   unless the map has its own: the dungeon's is then said on the floor below. The player
   arrives in it at the first step into it, by `>` or on foot (`World::cave_step`).
 - **A hidden entrance is hidden on the map alone** (the owner): it stands from the start, and the
-  sight of its mouth, or of a drawn one's paving, finds it (`World::find_mouths`).
+  sight of its mouth, or of a drawn one's floor, finds it (`World::find_mouths`).
 - The way to the ducal ring uses no passage and no portal, so nothing that shuts one closes it.
 - **While the player is on a storey, the land under it is held**: loaded and frozen
   (`World::hold_land`), so its air shows the land as it stood.
@@ -165,7 +165,7 @@ the world fields. **A new land is a table there**; the loader refuses a land wit
 - **The rim rule**: the courses (river and lake bands, streams, the road) are laid first, then
   the whole rim is sealed and only field passes write it, from world fields and hashes of the
   world cell. A retry never changes an edge. The rock round an entrance (`placed::crag`) is laid
-  first of all, over the rim too on a mountain's side, off that side's ports.
+  first of all, over the rim too on a mountain's side, where no port lies.
 - **The bands are one world function**: a lake's or river's water at a cell depends on the world
   alone, never on the square asking, so water runs on across a chunk line as one body and deep
   meets deep. A river's **course** is drawn from the map alone.

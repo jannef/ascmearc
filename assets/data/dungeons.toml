@@ -47,7 +47,7 @@
 #              danger is read as depth 1's, its temperature is kept under the rock alone, and its
 #              size leaves the land room for the rock; a hidden location's stands there from the
 #              start, hidden on the map (default none; not with `kind = "tower"`, `climbs`,
-#              `endless`, `[dungeon.portal]`, or `above`)
+#              `[dungeon.portal]`, or `above`); beside `[dungeon.endless]` it is the one floor kept
 #     map      the entrance alone: a hand-made outdoor level of the same campaign it is, in place of a
 #              generator's cave (`map = "fennmynster_ruin"`), with a player start (where `>` on the
 #              map comes down), one `>` without `to`, and a `ground`, the paving its folk, loot, and
