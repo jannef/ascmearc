@@ -201,6 +201,9 @@ pub(super) struct CreatureSpec {
     pub combat: Combat,
     /// How far a `ranged` or `caster` creature reaches, in cells.
     pub range: Option<i32>,
+    /// A healer's: how many cells it goes to heal a friend (0: it heals those beside it).
+    #[serde(default)]
+    pub tends: i32,
     /// The spells a `caster` starts with, ids in `data/spells/`.
     #[serde(default)]
     pub spells: Vec<Ref<SpellData>>,
@@ -765,6 +768,7 @@ impl CreatureSpec {
             xp_percent: self.xp_percent,
             unique: self.unique,
             stray: self.stray,
+            tends: self.tends,
             rarity: r.rarity,
             dread: self.dread,
             leavings: self.leavings,
@@ -901,6 +905,9 @@ pub struct CreatureDef {
     pub combat: Combat,
     /// How far its attacks reach, in cells: 1 for melee.
     pub range: i32,
+    /// From how many cells off a healer goes to a friend below half its hit points
+    /// (`World::tends_to`); 0: it heals only those beside it.
+    pub tends: i32,
     /// Gameplay: the spells a `caster` is made knowing (`world/creatures/creature_cast.rs`), in
     /// no order that matters; empty for every other type. Rules only (the wiki states them).
     pub spells: Vec<super::SpellId>,
