@@ -145,11 +145,17 @@ pub(super) fn dungeons(content: &Content) -> String {
             (Some(rule), Some(_)) => rule_text(rule, true),
             _ => "0".into(),
         };
+        // Its entrance's own, where it has another.
+        let entrance = (d.plan(0).and_then(|p| p.spawning.as_ref())).map(|s| s.count);
+        let count = |count| match entrance.filter(|own| *own != count) {
+            Some(own) => format!("{}; the entrance {}", count_text(count), count_text(own)),
+            None => count_text(count),
+        };
         let (lives, strays, count, back) = match &d.spawning {
             Some(s) => (
                 population_text(content, s),
                 strays_text(s),
-                count_text(s.count),
+                count(s.count),
                 spawn_text(content, s),
             ),
             None => (
@@ -252,11 +258,12 @@ pub(super) fn dungeon_floors(content: &Content) -> String {
     let mut any = false;
     for d in branches {
         let Some(s) = &d.spawning else { continue };
-        // Its floors are drawn as they are made: `endless_branches` tells them.
-        if d.endless.is_some() {
-            continue;
-        }
         for depth in d.depths() {
+            // An endless branch's are drawn as they are made, but for its entrance:
+            // `endless_branches` tells them.
+            if d.endless.is_some() && depth > 0 {
+                continue;
+            }
             let Some(plan) = d.plan(depth) else { continue };
             let Some(rule) = plan.danger else { continue };
             any = true;
@@ -294,7 +301,9 @@ pub(super) fn dungeon_floors(content: &Content) -> String {
                 d.level_name(depth),
                 plan.width,
                 plan.height,
-                if drawn.is_empty() {
+                if s.odds.stray == 100 {
+                    "strays alone".to_string()
+                } else if drawn.is_empty() {
                     "nothing".to_string()
                 } else {
                     drawn.join(", ")

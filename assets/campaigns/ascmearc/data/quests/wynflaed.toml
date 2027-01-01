@@ -42,6 +42,7 @@ alignment = 10
 reveals = { location = "drytorr" }
 offer = "There's a learned man keeps a tower in the wood, my dear, Master Ordgar, south-west of the mound. Books and brass and the stars. Take him this from me: rowan, and red thread. He'll know whose it is."
 accept = "Here, I'll mark the tower for you. Mind the stair: he keeps it hard on callers, and he's not one for visitors."
+known = "You know the tower already, my dear, so I've nothing to mark for you. Mind the stair."
 reminder = "My rowan's for Master Ordgar, my dear, at the top of his tower in the wood."
 done = "Rowan and red thread. Wynflæd's, and sent with a purpose; she does nothing idly. Then you are what she thinks you are, and I have a use for you. Do sit. I have a quarrel I cannot walk to, and you have earned the hearing of it on my stair. Ask me of it."
 where = "Drȳtorr stands in Holegnwudu, south-west of the fairy mound; the wizard keeps the top floor."

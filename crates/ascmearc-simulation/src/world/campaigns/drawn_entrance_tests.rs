@@ -63,10 +63,10 @@ fn down_on_a_drawn_entrance_lands_on_its_start_in_sight_of_it() {
     }
 }
 
-/// Nobody has told of it: `>` comes down as on any square, and the sight of its paving finds it, by
+/// Nobody has told of it: `>` comes down as on any square, and the sight of its floor finds it, by
 /// day or, where a fire of its own shows it, by night, not the square itself.
 #[test]
-fn a_hidden_drawn_entrance_is_found_by_the_sight_of_its_paving() {
+fn a_hidden_drawn_entrance_is_found_by_the_sight_of_its_floor() {
     let map = CONTENT.overworld_of("ascmearc").expect("a map");
     let (mut by_night, mut missed) = (0, 0);
     for (id, at) in drawn() {
@@ -76,9 +76,9 @@ fn a_hidden_drawn_entrance_is_found_by_the_sight_of_its_paving() {
         let lies = CONTENT.world_of("ascmearc").and_then(|w| w.place(&id));
         let start = CONTENT.drawn(&id).and_then(|map| map.player_start);
         let start = (lies.zip(start).map(|(l, p)| l.cell(p))).expect("a start");
-        let paved = |w: &World| {
+        let in_sight = |w: &World| {
             let square = w.state.current().place_area(start);
-            (square.cells()).any(|p| CONTENT.is_paved(&id, p) && w.perception.is_visible(p))
+            (square.cells()).any(|p| w.perception.is_visible(p) && is_within(w, &id, p))
         };
         let found = |w: &World| w.state.revealed.contains(&hidden.id);
         let sides = [Dir::N, Dir::E, Dir::S, Dir::W].into_iter();
@@ -91,11 +91,11 @@ fn a_hidden_drawn_entrance_is_found_by_the_sight_of_its_paving() {
             act(&mut w, "descend");
             assert_ne!(w.player_pos(), start, "{id}: as on any square");
             alone(&mut w);
-            let mut seen = paved(&w);
+            let mut seen = in_sight(&w);
             assert_eq!(found(&w), seen, "{id}: night {night}, on the {came:?} way");
             missed += i32::from(!seen);
             stand_and_look(&mut w, start);
-            seen |= paved(&w);
+            seen |= in_sight(&w);
             assert_eq!(found(&w), seen, "{id}: night {night}, before it");
             assert!(night || seen, "{id}: seen by day");
             by_night += i32::from(night && seen);
@@ -109,6 +109,33 @@ fn a_hidden_drawn_entrance_is_found_by_the_sight_of_its_paving() {
     }
     assert!(by_night > 0, "none seen by its own light");
     assert!(missed > 0, "all seen from anywhere in the square");
+}
+
+/// From the fen north of the nave by night, the fire in Fennmynster's tower shows four cells of the
+/// floor under its roof, and no paving: that is enough to have found it.
+#[test]
+fn fennmynster_is_found_by_its_towers_fire() {
+    let id = "fennmynster:0";
+    let map = CONTENT.overworld_of("ascmearc").expect("a map");
+    let at = CONTENT.location_of(map, id).expect("a cell of the map");
+    let lies = CONTENT.world_of("ascmearc").and_then(|w| w.place(id));
+    let cell = |x, y| lies.expect("a place").cell(Pos::new(x, y));
+    let mut w = quiet("ascmearc");
+    stand_at(&mut w, at);
+    act(&mut w, "skip:14h");
+    w.state.last_step = Some(Dir::N);
+    act(&mut w, "descend");
+    alone(&mut w);
+    let found = |w: &World| w.state.revealed.contains("fennmynster");
+    assert!(!found(&w), "out of sight of it");
+    stand_and_look(&mut w, cell(36, 8));
+    let level = w.state.current();
+    for p in [(21, 21), (20, 22), (19, 23), (18, 24)].map(|(x, y)| cell(x, y)) {
+        assert!(w.perception.is_visible(p) && level.roofed_at(&w.content, p));
+    }
+    let mut square = level.place_area(cell(0, 0)).cells();
+    assert!(!square.any(|p| CONTENT.is_paved(id, p) && w.perception.is_visible(p)));
+    assert!(found(&w));
 }
 
 #[test]

@@ -19,7 +19,7 @@ pub(crate) fn walked(level: &LevelTemplate, from: Pos, way: impl Fn(Pos) -> bool
 pub(crate) fn floors(content: &Content) -> Vec<(&str, String)> {
     let depths = |def: &DungeonDef| -> Vec<u32> {
         match def.endless {
-            Some(_) => [vec![1, 2], def.pinned_floors(), vec![30]].concat(),
+            Some(_) => (def.depths().chain([2, 30]).chain(def.pinned_floors())).collect(),
             None => (def.first_generated()..=def.depth).collect(),
         }
     };
