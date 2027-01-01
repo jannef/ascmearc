@@ -10,7 +10,7 @@ only = "donner"
 description = "Thunder sits in your bones: lightning cannot harm you, you are stronger, and your blows sometimes stun. Your hands are never quite steady."
 line = "Something rolls through your bones, far off, and then near."
 effects = [
-    { kind = "resist", to = "electricity", value = 100 },
+    { kind = "resist", damage = "electricity", value = 100 },
     { kind = "stat", stat = "strength", value = 2 },
     { kind = "blow_on_hit", status = "stunned", chance = 15, severity = 1 },
     { kind = "stat", stat = "dexterity", value = -1 },

@@ -386,7 +386,8 @@ impl World {
             if let Some(id) = content.weapon_skills().id(name) {
                 let me = self.player_mut();
                 let value = i32::from(me.weapon_skills.get(id).value) + i32::from(by);
-                me.weapon_skills.raise_to(id, content.skill_rolls().held(value));
+                me.weapon_skills
+                    .raise_to(id, content.skill_rolls().held(value));
             }
         }
     }

@@ -454,6 +454,9 @@
 #   menu, each one's id the ability's id, `use:rage`):
 #   unarmed_die { sides }         blows with nothing in hand and kicks roll at least one die of
 #                                 that many sides: a floor under the Unarmed `die` curve
+#   blow_on_hit { status, chance, severity }   every melee blow that hits, with a weapon or
+#                                 without, causes that many degrees of that status, by that
+#                                 chance in percent
 #   unarmed_on_hit { status, chance, severity }   a blow with nothing in hand (not a kick)
 #                                 that hits causes severity degrees of status (an id in
 #                                 ../status/) by chance percent (1 to 100), as a natural attack's
