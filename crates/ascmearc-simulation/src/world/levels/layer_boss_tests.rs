@@ -265,9 +265,17 @@ fn every_boss_depth_makes_its_lair() {
         );
         let placed = (level.creatures.iter()).filter(|c| c.creature == boss.creature);
         assert_eq!(placed.count(), 1, "{id}");
-        // Nobody of the floor's own stands before its way down.
+        // Nobody of the floor's own stands in its lair: the room round its way down.
         let way = *level.hidden.keys().next().expect("its way down");
-        let mut near = (level.creatures.iter()).filter(|c| c.pos.chebyshev(way) <= 5);
+        let in_room = |p: Pos| {
+            (level.terrain.get(p)).is_some_and(|t| {
+                let def = CONTENT.terrain(*t);
+                def.walkable && !def.is_door()
+            })
+        };
+        let (w, h) = (level.terrain.width(), level.terrain.height());
+        let room = ascmearc_floors::search::walks(w, h, [way], in_room);
+        let mut near = (level.creatures.iter()).filter(|c| room[c.pos] != u32::MAX);
         let of_the_lair = |c: &CreatureSpawn| {
             let faction = |id| &CONTENT.creature(id).faction;
             faction(c.creature) == faction(boss.creature)
