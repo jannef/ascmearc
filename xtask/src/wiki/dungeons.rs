@@ -4,7 +4,7 @@
 use super::util::{Term, link, percent};
 use ascmearc_simulation::content::danger::{self, Odds, StrayPool, TOO_WEAK};
 use ascmearc_simulation::content::{
-    Content, Count, DangerRule, Generator, Spawning, Stance, TrapId,
+    Content, Count, DangerRule, Generator, LayerBoss, Spawning, Stance, TrapId,
 };
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
@@ -224,14 +224,20 @@ pub(super) fn endless_branches(content: &Content) -> String {
 }
 
 /// The layer bosses of the branches without end: by branch id, then depth, the keeper of each
-/// layer (linked to its creature row), its level, and its lair's name.
+/// layer (linked to its creature row), its level, and its lair's name; then, in a sentence, the
+/// keepers that stand on no floor.
 pub(super) fn layer_bosses(content: &Content) -> String {
     let mut out =
         String::from("| Place | Floor | Keeper | Level | Lair |\n|---|:---:|---|:---:|---|\n");
     let mut branches: Vec<_> = content.dungeons().collect();
     branches.sort_by(|a, b| a.id.cmp(&b.id));
+    let keeper = |boss: &LayerBoss| {
+        let creature = content.creature(boss.creature);
+        format!("[{}](creatures.md#creature-{})", creature.name, creature.id)
+    };
     // A Pit's warden is told on the Pits' page.
-    for d in branches.into_iter().filter(|d| d.endless.is_some()) {
+    branches.retain(|d| d.endless.is_some());
+    for d in &branches {
         for boss in &d.bosses {
             let creature = content.creature(boss.creature);
             let lair = (content.vaults().iter())
@@ -239,10 +245,24 @@ pub(super) fn layer_bosses(content: &Content) -> String {
                 .map_or(boss.vault.as_str(), |v| v.template.name.as_str());
             let _ = writeln!(
                 out,
-                "| {} | {} | [{}](creatures.md#creature-{}) | {} | {lair} |",
-                d.name, boss.depth, creature.name, creature.id, creature.level
+                "| {} | {} | {} | {} | {lair} |",
+                d.name,
+                boss.depth,
+                keeper(boss),
+                creature.level
             );
         }
+    }
+    let unplaced: Vec<String> = (branches.iter())
+        .flat_map(|d| d.unplaced_bosses.iter().map(keeper))
+        .collect();
+    if !unplaced.is_empty() {
+        let _ = writeln!(
+            out,
+            "\nThe creature tables also list keepers that stand on no floor, so you will not meet \
+             them: {}.",
+            unplaced.join(", ")
+        );
     }
     out
 }

@@ -1,0 +1,16 @@
+# Campaign-owned: Mime's signature gift, given sure by its
+# corpse's `on_eat.gives` and never drawn (`only`, weight 0). Its tier groups it in the wiki.
+[[gift]]
+id = "smiths_spite"
+name = "Smith's spite"
+kind = "mixed"
+tier = "lesser"
+weight = 0
+only = "mime"
+description = "You have a smith's eye and a poisoner's stomach: poison does nothing to you, and every piece of armour you wear protects you better, but people take against you on sight."
+line = "You settle your straps without thinking, and each one sits better than before. Your mouth has set in a sneer."
+effects = [
+    { kind = "resist", damage = "poison", value = 100 },
+    { kind = "protection", value = 1, per_piece = true },
+    { kind = "stat", stat = "presence", value = -2 },
+]

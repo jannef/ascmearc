@@ -1,0 +1,29 @@
+# Vault of the Ascmearc: the smithy, the lair of Mime the Smith, who keeps Dēaþwīc's tenth floor. A
+# long workshop by the light of its forge, benches and an anvil to get behind or be caught behind,
+# and his traps in the floor between the door and him. Dēaþwīc's boss row for its tenth floor names
+# it, so it is stamped there, for certain, until he is slain, and nowhere else. Its `>` is the
+# floor's only way down: laid as plain floor, it opens when he dies (`world/levels/layer_boss.rs`).
+name = "The smithy"
+dungeons = ["deathwic"]
+map = '''
+#######################
+#..a...t....f..t.Ω..t.#
+#....t.....tt.........#
++..f....tt....f..π.M>.#
+#....t.....t..........#
+#..r...t....a..t.Ω..m.#
+#######################
+'''
+
+[legend]
+"t" = "workbench"
+"π" = "anvil"
+"Ω" = "brazier"
+# He waits for nobody: he throws at whoever he sees.
+"M" = { terrain = "floor", creature = "mime" }
+# His traps, hidden: shot, and fire.
+"a" = { terrain = "floor", trap = "arrow" }
+"f" = { terrain = "floor", trap = "fireball" }
+# What his customers never collected, rolled when the level is made.
+"r" = { terrain = "floor", loot = "rare" }
+"m" = { terrain = "floor", loot = "magic" }

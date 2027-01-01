@@ -1,0 +1,10 @@
+# A dev scenario of the Ascmearc: straight onto the fifth floor of Dēaþwīc, the first layer
+# boss's, Fasolt the Builder in his unpaid hall with the floor's way down hidden in it. A new
+# character here is level 1: give them levels with the dev `xp:` and `levelup:auto` first. Its `<`
+# climbs to a new fourth floor, as on any floor.
+name = "Fasolt"
+description = "Dēaþwīc's fifth floor, kept by Fasolt the Builder in his unpaid hall: no way down until he dies."
+start_level = "deathwic:5"
+seed = 1
+character = { race = "human", class = "warrior", name = "Wulfric" }
+wield = ["lantern"]

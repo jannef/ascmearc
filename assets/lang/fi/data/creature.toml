@@ -1116,6 +1116,20 @@ verb = { text = "puhkeaa", of = "034af8" }
 verb = { text = "viiltää", of = "a9ec69" }
 you = { text = "viillät", of = "562d35" }
 
+[fasolt]
+first_sight = { text = "\"Rakensin jumalille heidän salinsa\", Fasolt sanoo. \"Siitä he lupasivat minulle vaimon ja maksoivat kultaa, ja yhden sormuksen tähden veljeni tappoi minut.\"", of = "e867f6" }
+last_words = { text = "\"Pidin sitä sormusta yhden henkäyksen ajan\", Fasolt sanoo. \"Kuka sen löytääkin, jättäköön sen maahan.\"", of = "391ee2" }
+
+
+[fasolt.attack.0]
+verb = { text = "nuijii", of = "48ad7a" }
+you = { text = "nuijit", of = "072ae0" }
+
+
+[fasolt.on_eat]
+message = { text = "Kunnon lihaa, ja aivan liian paljon.", of = "269edf" }
+
+
 [fen_ghoul.attack.0]
 verb = { text = "kynsii", of = "46f960" }
 you = { text = "kynsit", of = "25052a" }
@@ -1685,6 +1699,23 @@ you = { text = "kynsit", of = "25052a" }
 [mezzoloth.attack.0]
 verb = { text = "kynsii", of = "46f960" }
 you = { text = "kynsit", of = "25052a" }
+
+[mime]
+first_sight = { text = "\"Minä kasvatin pojan, ja hän olisi hakenut minulle sormuksen\", Mime sanoo. \"Maustoin vain hänen juomansa. Mitä sinulle saisi olla?\"", of = "c696fb" }
+last_words = { text = "\"Paras työni\", Mime sanoo, \"ja taas se päätyy jollekulle, jolla on miekka.\"", of = "21c751" }
+
+
+[mime.attack.0]
+verb = { text = "lyö", of = "6fdbe3" }
+you = { text = "lyöt", of = "b4af6a" }
+
+
+[mime.on_eat]
+message = { text = "Hän on lionnut omissa keitoksissaan niin kauan, että lihaksi sitä on vaikea kutsua.", of = "7aaf60" }
+
+
+[mime.throw]
+verb = { text = "sinkoaa", of = "29f535" }
 
 [mimic_1.attack.0]
 verb = { text = "iskee", of = "b49b97" }

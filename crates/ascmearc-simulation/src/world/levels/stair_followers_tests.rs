@@ -239,7 +239,7 @@ fn peaceful_ones_keepers_bosses_and_those_who_keep_their_place_stay() {
         "creature = \"shopkeeper\", faction = \"outraged\"",
         "creature = \"meenlock\"",
         // The boss of an endless branch's floor keeps to its lair.
-        "creature = \"gnaegan\"",
+        "creature = \"fasolt\"",
     ] {
         let mut w = world_of(&Fixture {
             k,
@@ -449,7 +449,7 @@ fn a_walk_with_followers_replays() {
 #[test]
 fn a_sheeped_boss_keeps_its_place() {
     let mut w = world_of(&Fixture {
-        k: "creature = \"gnaegan\"",
+        k: "creature = \"fasolt\"",
         ..Fixture::default()
     });
     let k = beside(&w);

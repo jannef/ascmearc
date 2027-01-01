@@ -7,7 +7,8 @@
 //! Two limits, each optional: a `cooldown` (seconds), a status as every ability
 //! limit's (`ability.rs`): [`STATUS`], given `ceil(cooldown / eases)` degrees, as a spinning's
 //! (`spin.rs`); and a `supply` (dice), the throw's object a creature of the type is made carrying
-//! (`gear.rs`), one spent by each throw, none left none thrown.
+//! (`gear.rs`), one spent by each throw, none left none thrown. A bomber of several kinds of flask
+//! names the rest in `also`: it is made with a supply of each, and throws the kind it has most of.
 
 use super::Content;
 use super::creature::{NaturalAttack, NaturalAttackSpec};
@@ -26,11 +27,13 @@ pub const STATUS: &str = "thrown";
 /// default the object's name), `cost` (its energy; default `throw` in `data/actions.toml`), and
 /// `to_hit`, `threat`, `crit`, and `on_hit` as for a natural attack, `cooldown` (seconds), and
 /// `supply` (dice: how many of `object` it is made carrying). `damage` may be left out only when
-/// `object` is a flask.
+/// `object` is a flask, and `also` (more flasks) is given only with a `supply` and no `damage`.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct ThrowSpec {
     pub object: Ref<ObjectDef>,
+    #[serde(default)]
+    pub also: Vec<Ref<ObjectDef>>,
     pub name: Option<String>,
     pub damage: Option<Dice>,
     #[serde(default, deserialize_with = "super::object::kinds")]
@@ -57,6 +60,8 @@ pub struct Throw {
     pub attack: NaturalAttack,
     /// What flies, for its look ([`crate::action::Event::Missile`]).
     pub object: ObjectId,
+    /// The other flasks it is made carrying a supply of, and throws in turn with `object`.
+    pub also: Vec<ObjectId>,
     /// How far it flies, in cells.
     pub range: i32,
     /// What a throw costs in energy, if its type says; `None`: the `throw` action's cost.
@@ -69,6 +74,13 @@ pub struct Throw {
     pub supply: Option<Dice>,
 }
 
+impl Throw {
+    /// Everything it throws: its `object`, then what it throws `also`.
+    pub fn objects(&self) -> impl Iterator<Item = ObjectId> + '_ {
+        [self.object].into_iter().chain(self.also.iter().copied())
+    }
+}
+
 impl ThrowSpec {
     /// Checks the throw and resolves it.
     pub(super) fn resolve(self, content: &Content) -> Result<Throw, String> {
@@ -76,6 +88,18 @@ impl ThrowSpec {
         if self.damage.is_none() && object.flask.is_none() {
             let id = &object.id;
             return Err(format!("throw: no `damage`, and `{id}` is no flask"));
+        }
+        let also: Vec<_> = self.also.iter().map(|o| o.id()).collect();
+        if !also.is_empty() {
+            if self.supply.is_none() || self.damage.is_some() {
+                return Err("throw: `also` needs a `supply` and no `damage`".into());
+            }
+            if let Some(odd) = also.iter().find(|&&o| content.object(o).flask.is_none()) {
+                return Err(format!(
+                    "throw: also `{}`, which is no flask",
+                    content.object(*odd).id
+                ));
+            }
         }
         let cooldown = (self.cooldown)
             .map(|secs| {
@@ -105,6 +129,7 @@ impl ThrowSpec {
         Ok(Throw {
             attack,
             object: self.object.id(),
+            also,
             range: self.range,
             cost: self.cost,
             cooldown,

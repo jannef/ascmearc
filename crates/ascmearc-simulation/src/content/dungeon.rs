@@ -138,9 +138,9 @@
 //!                               # nowhere; its death seals its own Pit (`world/levels/pit.rs`)
 //!
 //! [[dungeon.endless.boss]]      # optional, one per layer: a layer boss and its lair
-//! depth = 5                     # the floor (each depth once)
-//! creature = "gnaegan"          # a unique type, placed by the lair alone
-//! vault = "gnaegans_midden"     # the lair: a vault placing the boss, with a `>` (hidden)
+//! depth = 5                     # the floor (each depth once); left out: kept, on no floor
+//! creature = "fasolt"           # a unique type, placed by the lair alone
+//! vault = "fasolts_hall"        # the lair: a vault placing the boss, with a `>` (hidden)
 //!
 //! [dungeon.level.room_effects]  # optional: the level's own special-room odds
 //! chance = 25                   # percent a room is special; default the shared `chance`
@@ -429,7 +429,8 @@ struct EndlessSpec {
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct BossSpec {
-    depth: u32,
+    /// Left out: the boss and its lair are kept and checked, and stand on no floor.
+    depth: Option<u32>,
     creature: Ref<CreatureDef>,
     #[serde(deserialize_with = "Ref::<super::Vault>::name")]
     vault: String,
@@ -801,6 +802,8 @@ pub struct DungeonDef {
     /// An endless branch's layer bosses, by depth, or a portal branch's one (every Pit's
     /// warden); none for any other branch.
     pub bosses: Vec<LayerBoss>,
+    /// The bosses whose row names no depth: on no floor, but checked as any, their lairs pinned.
+    pub unplaced_bosses: Vec<LayerBoss>,
     /// An endless branch's `dread_one_in` by danger (`[dungeon.endless.dread]`), if it gives one.
     pub dread: Option<DreadCurve>,
     /// The branch's folk as its template gives them: what lives on its floors unless a row says
@@ -1149,34 +1152,36 @@ impl DungeonDef {
 
 /// An endless branch's `[[dungeon.endless.boss]]` rows, or a portal branch's `boss`, by depth:
 /// each depth once and one the branch has (`deepest`: none for an endless branch), each creature
-/// known. What the content alone can tell (unique, the lair's marks) `Content` checks.
+/// known. Then the rows without a depth, as at depth 0. What the content alone can tell (unique,
+/// the lair's marks) `Content` checks.
 fn resolve_bosses(
     id: &str,
     rows: &[BossSpec],
     deepest: Option<u32>,
-) -> Result<Vec<LayerBoss>, String> {
-    let mut bosses: Vec<LayerBoss> = Vec::new();
+) -> Result<(Vec<LayerBoss>, Vec<LayerBoss>), String> {
+    let (mut bosses, mut unplaced) = (Vec::<LayerBoss>::new(), Vec::new());
     for row in rows {
-        if row.depth == 0 || deepest.is_some_and(|d| row.depth > d) {
-            return Err(format!(
-                "dungeon `{id}`: a boss at depth {}, which it does not have",
-                row.depth
-            ));
-        }
-        if bosses.iter().any(|b| b.depth == row.depth) {
-            return Err(format!(
-                "dungeon `{id}`: two layer bosses at depth {}",
-                row.depth
-            ));
-        }
-        bosses.push(LayerBoss {
-            depth: row.depth,
+        let boss = |depth| LayerBoss {
+            depth,
             creature: row.creature.id(),
             vault: row.vault.clone(),
-        });
+        };
+        let Some(depth) = row.depth else {
+            unplaced.push(boss(0));
+            continue;
+        };
+        if depth == 0 || deepest.is_some_and(|d| depth > d) {
+            return Err(format!(
+                "dungeon `{id}`: a boss at depth {depth}, which it does not have"
+            ));
+        }
+        if bosses.iter().any(|b| b.depth == depth) {
+            return Err(format!("dungeon `{id}`: two layer bosses at depth {depth}"));
+        }
+        bosses.push(boss(depth));
     }
     bosses.sort_by_key(|b| b.depth);
-    Ok(bosses)
+    Ok((bosses, unplaced))
 }
 
 /// `percent` of `danger`, rounded down.
@@ -1701,7 +1706,7 @@ impl DungeonFile {
                 (None, None) => &[],
             };
             let deepest = spec.endless.is_none().then_some(depth_of);
-            let bosses = resolve_bosses(&id, rows, deepest).map_err(err)?;
+            let (bosses, unplaced_bosses) = resolve_bosses(&id, rows, deepest).map_err(err)?;
             let dread = (spec.endless.as_mut())
                 .and_then(|e| e.dread.take())
                 .map(DreadCurveSpec::resolve)
@@ -1730,6 +1735,7 @@ impl DungeonFile {
                 id,
                 depth: depth_of,
                 bosses,
+                unplaced_bosses,
                 dread,
                 above: spec.above,
                 below: spec.below,

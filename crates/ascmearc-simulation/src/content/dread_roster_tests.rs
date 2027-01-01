@@ -17,14 +17,15 @@ fn no_unique_is_dread() {
 }
 
 #[test]
-fn every_dread_type_has_a_first_sight_line_and_nothing_else_does() {
-    // §9 channel 4: every dread type gets one; the traits do not.
+fn only_a_dread_type_or_a_unique_that_speaks_has_a_first_sight_line() {
+    // §9 channel 4: every dread type gets one; the traits do not. A unique with last words
+    // says who it was at first sight too (the fallen of the Ring, #4660).
     let content = builtin();
     for def in content.creature_defs() {
         assert_eq!(
             def.first_sight.is_some(),
-            def.dread,
-            "{}: a first-sight line exactly when dread",
+            def.dread || (def.unique && def.last_words.is_some()),
+            "{}: a first-sight line exactly when dread, or a unique that speaks",
             def.id
         );
     }

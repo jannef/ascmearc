@@ -1,0 +1,16 @@
+# Campaign-owned: Fasolt's signature gift, given sure by its
+# corpse's `on_eat.gives` and never drawn (`only`, weight 0). Its tier groups it in the wiki.
+[[gift]]
+id = "giants_wage"
+name = "Giant's wage"
+kind = "mixed"
+tier = "lesser"
+weight = 0
+only = "fasolt"
+description = "You have a giant's back and a giant's luck in bargains: you are stronger and carry twice the load, but every shopkeeper asks more of you."
+line = "Your shoulders broaden until the seams give, and somewhere a bargain is broken."
+effects = [
+    { kind = "carry_percent", value = 100 },
+    { kind = "stat", stat = "strength", value = 2 },
+    { kind = "favour_percent", value = -15 },
+]

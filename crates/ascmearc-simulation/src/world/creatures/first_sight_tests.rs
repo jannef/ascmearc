@@ -50,3 +50,35 @@ fn a_rank_is_named_by_its_own_line() {
     ];
     assert_eq!(lines.map(|line| times_said(&w, line)), [1, 0]);
 }
+
+/// Last words are said as their speaker dies, to a player who sees it and to no other.
+#[test]
+fn last_words_are_said_where_the_player_sees_the_death() {
+    let words = "\\\"So it ends,\\\" the kobold says.";
+    let world = || {
+        scene(HALL)
+            .legend('p', "creature = \"kobold\", faction = \"peaceful\"")
+            .legend('n', "creature = \"kobold\", faction = \"peaceful\"")
+            .edit(
+                "creatures",
+                "id = \"kobold\"\n",
+                &format!("id = \"kobold\"\nlast_words = \"{words}\"\n"),
+            )
+            .world()
+    };
+    for (seen, times) in [(true, 1), (false, 0)] {
+        let mut w = world();
+        run(&mut w, "wait");
+        let at = |a: &Actor| w.perception.is_visible(a.pos) == seen && a.id != w.state.player;
+        let id = (w.state.actors.values().find(|a| at(a)))
+            .expect("a kobold")
+            .id;
+        // It bleeds to death on its own turn.
+        let bleeding = w.content.status_id("bleeding").expect("a status");
+        w.state.actors.get_mut(&id).expect("the kobold").hp = 1;
+        w.afflict(id, bleeding, 9, None, &mut Vec::new());
+        run(&mut w, "wait*3");
+        assert!(!w.state.actors.contains_key(&id), "it died");
+        assert_eq!(times_said(&w, "\"So it ends,\" the kobold says."), times);
+    }
+}

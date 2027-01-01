@@ -1,0 +1,47 @@
+# Campaign-owned: the Ascmearc's own type, which only its files
+# may name.
+#
+# The first of the fallen of the Ring who keep Dēaþwīc (#4660), on its fifth floor: Fasolt, the giant
+# who built the gods' hall for a promised wife, was paid in gold instead, and was killed by his
+# brother for the ring in it. Once a run (`unique`), in no population: only his unfinished hall
+# places him. His fight is his size: more hit points and harder blows than anything near his floor,
+# all of them slow, and no skill at getting out of the way. He fights with the maul he built with.
+[[creature]]
+id = "fasolt"
+level = 11
+xp = 65
+xp_percent = 200
+rarity = "very_rare"
+loot = 100
+unique = true
+name = "Fasolt the Builder"
+first_sight = "\"I built the gods their hall,\" Fasolt says. \"They promised me a wife for it and paid me in gold, and my brother killed me over one ring.\""
+last_words = "\"I held that ring for one breath,\" Fasolt says. \"Whoever finds it, leave it lying.\""
+glyph = "H"
+fg = "#d0a070"
+speed = 750
+faction = "layer_keepers"
+traits = ["giant", "sapient", "breathing", "opens-doors", "everlasting"]
+alignment = "neutral"
+vision = "low_light"
+sight = 10
+footsteps = 200
+ears = 0
+weight = 600000
+stats = { strength = 19, dexterity = 6, toughness = 24, intelligence = 8, willpower = 12, presence = 10 }
+base_hp = 115
+natural = { defence = 0, protection = 1, name = "hide" }
+# A profane corpse: its signature, sure, and one draw.
+on_eat = { message = "Honest meat, and far too much of it.", gives = "giants_wage", profane = { rolls = 1, tiers = { lesser = 100 } } }
+blood = "#7a2a1a"
+# His bare hands, for when the maul is gone.
+[creature.attack]
+damage = "2d8"
+damage_type = "bludgeoning"
+name = "fist"
+verb = "clubs"
+to_hit = 2
+[[creature.gear]]
+chance = 100
+one_of = ["unique:hall_raiser"]
+keep = "wield"

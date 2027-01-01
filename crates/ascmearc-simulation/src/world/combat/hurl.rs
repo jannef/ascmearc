@@ -29,7 +29,8 @@
 //! alchemist hurls a flask."), its splash cast by the thrower (its kills, its
 //! zone; the type learned when the player sees where it breaks). The shipped bombers carry a
 //! `supply` of their flasks and have a cooldown;
-//! a flask in a pack is thrown only as a throw's supply.
+//! a flask in a pack is thrown only as a throw's supply. One of several kinds (`also`) throws the
+//! kind it has most of, so they fly in turn.
 
 use super::fight::{End, Guard, Verb, Words, attack_message};
 use super::shoot::{Flight, Loose};
@@ -43,6 +44,7 @@ use crate::msg;
 use crate::noise::Act;
 use crate::world::turn::plan::Throws;
 use crate::world::{Actor, ActorId, AttackSkills, World};
+use std::cmp::Reverse;
 
 impl Actor {
     /// The throw of inventory stack `item` as a missile; `None` for what is none (a potion).
@@ -67,7 +69,7 @@ impl World {
         };
         let cooling = throw.cooldown.is_some_and(|(_, s, _)| me.effects.has(s));
         let bound = (me.effects.blocking(&self.content, ActionKind::Throw)).is_some();
-        let spent = throw.supply.is_some() && supply_at(me, throw.object).is_none();
+        let spent = throw.supply.is_some() && supply_at(me, throw).is_none();
         // One inside solid rock (an earth elemental) comes out of it before it throws.
         !cooling
             && !bound
@@ -98,8 +100,9 @@ impl World {
                 .zip(me.throw_range(item, &content))
                 .map(|(stack, range)| (Some(item), stack.object, range)),
             (Throws::Own, Some(own)) => {
-                let item = own.supply.and_then(|_| supply_at(me, own.object));
-                Some((item, own.object, own.range))
+                let item = own.supply.and_then(|_| supply_at(me, own));
+                let object = item.map_or(own.object, |i| me.inventory[i].object);
+                Some((item, object, own.range))
             }
             (Throws::Own, None) => None,
         };
@@ -163,12 +166,15 @@ impl World {
     }
 }
 
-/// Where in `actor`'s pack a throw's supply of `object` lies: its last stack of it not worn or
-/// wielded.
-fn supply_at(actor: &Actor, object: ObjectId) -> Option<usize> {
-    (0..actor.inventory.len())
-        .rev()
-        .find(|&i| actor.inventory[i].object == object && !actor.equipment().holds(i))
+/// Where in `actor`'s pack what it throws next lies: of its throw's objects the one it has most of
+/// (of as many, the first named), its last stack of it not worn or wielded.
+fn supply_at(actor: &Actor, throw: &Throw) -> Option<usize> {
+    let stack = |object| {
+        (0..actor.inventory.len())
+            .rev()
+            .find(|&i| actor.inventory[i].object == object && !actor.equipment().holds(i))
+    };
+    (throw.objects().filter_map(stack)).min_by_key(|&i| Reverse(actor.inventory[i].count))
 }
 
 /// The throw of `attacker`'s type, if an attack of `kind` made `with` an object was one.

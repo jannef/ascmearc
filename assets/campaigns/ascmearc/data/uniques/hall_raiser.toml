@@ -1,0 +1,14 @@
+# The Hall-Raiser: the maul with which Fasolt set the stones of the gods' hall, and his weapon on
+# the fifth floor of Dēaþwīc (data/creatures/fasolt.toml), which alone places it. Item level 12: a
+# heavier blow and a stronger arm than any maul a character has met by then, and a blow in four
+# leaves its target reeling.
+[[unique]]
+id = "hall_raiser"
+name = "the Hall-Raiser"
+object = "maul"
+affixes = ["heavy=1d6", "of_the_bear=2"]
+level = 12
+quality = "masterwork"
+parts = [{ of = "steel" }]
+power = { inflict = "staggered", chance = 25, severity = 1, phrase = "Its blows leave those they strike reeling." }
+lore = "It set every stone of the gods' hall, and the hand that swung it never got the promised wage."

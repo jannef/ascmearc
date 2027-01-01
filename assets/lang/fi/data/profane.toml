@@ -51,6 +51,10 @@ line = { text = "Hengityksesi höyryää valkoisena, ja huurre hiipii huulillesi
 [fury_hearted]
 line = { text = "Jokin kuuma ja punainen herää silmiesi takana.", of = "9ce0f7" }
 
+[giants_wage]
+line = { text = "Hartiasi levenevät, kunnes saumat ratkeavat, ja jossakin rikotaan sopimus.", of = "7b0a99" }
+
+
 [glass_boned]
 line = { text = "Luusi käyvät keveiksi ja hauraiksi.", of = "eefc4f" }
 
@@ -142,6 +146,9 @@ line = { text = "Ihosi kovettuu pieniksi harmaiksi suomuiksi.", of = "1f7b58" }
 
 [slow_blooded]
 line = { text = "Haavasi umpeutuvat hitaasti, ja jalkasi laahaavat.", of = "78394a" }
+
+[smiths_spite]
+line = { text = "Kiristät hihnasi ajattelematta, ja jokainen istuu paremmin kuin ennen. Suusi on vääntynyt ivaan.", of = "a683ea" }
 
 [soft_footed]
 line = { text = "Jalkapohjasi paksuuntuvat ja käyvät äänettömiksi.", of = "83e729" }

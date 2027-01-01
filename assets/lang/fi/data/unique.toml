@@ -107,6 +107,11 @@ phrase = { text = "Jokaisen sen kantajaan osuvan iskun kipu kertyy puhdiksi.", o
 lore = { text = "Nummien paimenet puhuvat yhä siitä kesästä, jona rakeita satoi vaakasuoraan.", of = "af2881" }
 phrase = { text = "Missä sen kivet putoavat, osui tai ei, sataa rakeita kaikkien ympärillä olevien niskaan, ja maa jäätyy. Se säästää linkoajansa, eikä ketään muuta.", of = "affb75" }
 
+[hall_raiser]
+lore = { text = "Se asetti paikoilleen jumalten salin jokaisen kiven, eikä sitä heiluttanut käsi koskaan saanut luvattua palkkaansa.", of = "5bb132" }
+phrase = { text = "Sen iskut saavat uhrinsa horjumaan.", of = "35bfd4" }
+
+
 [high_toby]
 lore = { text = "Moni vaunu on pysähtynyt sen tähden, ja moni kuski juossut karkuun.", of = "6c3884" }
 phrase = { text = "Sen nuolet jättävät vuotavia haavoja.", of = "0f05cd" }
@@ -129,6 +134,19 @@ phrase = { text = "Moni sen tavoittanut isku raukeaa tyhjiin.", of = "75ac3a" }
 
 [masterpiece.power]
 message = { text = "Isku raukeaa tyhjiin rengaspaitaasi vasten.", of = "5a42d8" }
+
+[mimes_cup]
+lore = { text = "Hän sekoitti kasvattipojalleen juoman. Minkä poika jätti nielemättä, se päätyi terään.", of = "3d87e5" }
+phrase = { text = "Sen viillot myrkyttävät.", of = "da7fad" }
+
+
+[mimes_harness]
+lore = { text = "Hän kehui sitä kaikille parhaaksi työkseen, ja kerrankin hän puhui totta.", of = "a0e4bf" }
+phrase = { text = "Happo valuu sen ja sen kantajan pinnalta.", of = "0cf022" }
+
+
+[mimes_harness.power]
+message = { text = "Happo valuu yltäsi.", of = "c26c88" }
 
 [oath]
 lore = { text = "Kerran vannottu. Siitä asti pidetty, maksoi mitä maksoi.", of = "038086" }

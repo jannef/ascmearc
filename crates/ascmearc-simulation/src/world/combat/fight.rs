@@ -63,7 +63,7 @@ use crate::action::{AttackKind, Event};
 use crate::combat::{self, Blow, Category, Profile, Strike, Target};
 use crate::content::{
     Build, Content, CreatureDef, CreatureId, DamageTypeId, ObjectDef, ObjectId, SpellData,
-    StatusId, Trait, TrapId, WeaponSkillId,
+    StatusId, Trait, TrapId, WeaponSkillId, data_line,
 };
 use crate::damage::{Damage, Protection, Resistances};
 use crate::dice::Dice;
@@ -1072,10 +1072,16 @@ impl World {
             let gold = (by.filter(|&b| b == player))
                 .and_then(|b| self.state.actors.get(&b))
                 .and_then(|b| b.talent_mods(&self.content).fortune.gold_touch);
+            // Its last words, to a player who sees it speak them.
+            let words = (self.content.creature(creature).last_words.is_some()
+                && level == self.state.current_level
+                && self.perception.sees_actors_at(at))
+            .then(|| data_line::said(data_line::last_words(&self.content.creature(creature).id)));
             let lines = self.creature_dies(id, stoned && gold.is_none(), gold);
-            self.action
-                .news
-                .splice(earned..earned, lines.into_iter().chain(crawled));
+            self.action.news.splice(
+                earned..earned,
+                words.into_iter().chain(lines).chain(crawled),
+            );
             // Death throes go off where it died (`creature_burst.rs`), after what crawled out.
             self.death_throes(id, (at, &level), body, events);
         }

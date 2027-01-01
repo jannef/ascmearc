@@ -163,6 +163,10 @@
 # (../callings/) one that rises with the player rises by: the skills it practises and the talents
 # its levels bring. What a calling gives at birth is in the type's own numbers instead.
 #
+# Lines: first_sight, said the first time in a run the player sees one (a line of data, and its
+# `sighted` in the save); last_words, said as it dies, if the player sees it. Both name no role;
+# speech is in quotation marks, with who speaks.
+#
 # Experience (the player sees only the XP and level they earn): level
 # (default 1) and xp (what a kill by the player is worth when the player is at that level, default 0;
 # the player's own entry has neither). xp_percent (optional, any whole number from 0 up, default
@@ -324,8 +328,9 @@
 #             attack, cooldown (seconds before the next, 6 to 600: the `thrown` status of status/,
 #             a degree per 6 s; default none), and supply (dice, 1 to 100: it is made carrying that
 #             many of object, rolled last with its gear; each throw spends one, and with none left
-#             it throws no more; default none: endless). Dexterity adds to hit, Strength to damage.
-#             Not next to its target, it throws whenever the target is in range with a clear line
+#             it throws no more; default none: endless), and also (more flasks, with a `supply`:
+#             it is made with the dice of each, and throws the kind it has most of). Dexterity adds to
+#             hit, Strength to damage. Not next to its target, it throws whenever the target is in range with a clear line
 #             of fire and the throw is ready
 #   wall_defence  an `incorporeal` type's Defence bonus while inside solid terrain (the Wall
 #             category, 0 to 20; a load error without the trait)

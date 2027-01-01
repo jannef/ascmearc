@@ -273,6 +273,8 @@ pub(super) struct CreatureSpec {
     /// The line said the first time in a run one is seen: a
     /// dread type's, "A basilisk. Do not meet its eyes."; default none.
     pub first_sight: Option<String>,
+    /// The line said as it dies where the player sees it: a keeper's last words; default none.
+    pub last_words: Option<String>,
     /// Its trained skills by skill id, with their values; the rest untrained.
     #[serde(default)]
     pub skills: BTreeMap<Ref<SkillDef>, u8>,
@@ -767,6 +769,7 @@ impl CreatureSpec {
             dread: self.dread,
             leavings: self.leavings,
             first_sight: self.first_sight,
+            last_words: self.last_words,
             loot: self.loot,
             drops: Vec::new(),
             attack: r.attack,
@@ -969,6 +972,8 @@ pub struct CreatureDef {
     /// Presentation: the line said the first time in a run the player sees one
     /// (`world/creatures/first_sight.rs`); `None`: none.
     pub first_sight: Option<String>,
+    /// Presentation: the line said as it dies, if the player sees it; `None`: none.
+    pub last_words: Option<String>,
     /// Gameplay: the chance in percent that it drops a magic or rare item where it dies.
     pub loot: u8,
     /// Gameplay: the herbs and essences its body leaves where it dies, its rows resolved

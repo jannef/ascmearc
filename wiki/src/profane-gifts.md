@@ -6,7 +6,7 @@ random from a table of good, bad, and mixed changes, and the meal pulls you hard
 Nothing takes a profane gift away again except another gift, and no gift is ever given to you
 twice, even one you have lost.
 
-Every keeper's corpse gives profane gifts, from [Gnægan the Rat King](creatures.md#creature-gnaegan)
+Every keeper's corpse gives profane gifts, from [Fasolt the Builder](creatures.md#creature-fasolt)
 on the fifth floor to [Nīðdraca the Hate-Wyrm](creatures.md#creature-nithdraca) on the fiftieth.
 The deeper the keeper, the more gifts its meal draws, and the more of them come from the greater and dire
 tiers.
@@ -28,10 +28,10 @@ It feeds you as a medium creature's corpse does.
 
 When the last turn of the meal is done, this happens, in this order:
 
-1. The corpse's own words: "It is rats, many rats, and none of them fresh."
+1. The corpse's own words: "Honest meat, and far too much of it."
 2. What any fresh corpse does ([what a corpse gives you](food.md#what-a-corpse-gives-you)). A
    keeper's corpse never comes back up.
-3. The keeper's own gift, its **signature gift**: its line, then "You are Rat-king's court."
+3. The keeper's own gift, its **signature gift**: its line, then "You are Giant's wage."
 4. Each roll on the gift table, one after another: the gift's line, then "You are Hungering."
 5. The pull toward evil (below), with a line if it moves you into another
    [band](alignment.md).
