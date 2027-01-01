@@ -873,8 +873,8 @@ fn every_floor_is_the_same_made_twice() {
 }
 
 /// Where the chance of a special room is sure, every floor makes as many as its odds allow, but
-/// a castle's roof, which holds none (`castle/roof.rs`), and a mine's gallery on the land, whose few
-/// chambers may have no fit one.
+/// a castle's roof, which holds none (`castle/roof.rs`), and, on the land, a mine's gallery and
+/// an endless branch's entrance, whose few rooms may have no fit one.
 #[test]
 fn a_sure_chance_fills_every_floor_with_special_rooms() {
     static SURE: LazyLock<Content> = LazyLock::new(|| {
@@ -888,8 +888,9 @@ fn a_sure_chance_fills_every_floor_with_special_rooms() {
     let mut sure = 0;
     for f in &sweep(&SURE, 0..3) {
         let odds = &f.plan.room_odds;
-        let gallery = f.depth == 0 && f.plan.generator.kind() == GeneratorKind::Mines;
-        if odds.chance < 100 || f.def.is_roof(f.depth) || gallery {
+        let mines = f.plan.generator.kind() == GeneratorKind::Mines;
+        let few = f.depth == 0 && (mines || f.def.endless.is_some());
+        if odds.chance < 100 || f.def.is_roof(f.depth) || few {
             continue;
         }
         let rooms = drawn_rooms(&SURE, &f.level).count();
