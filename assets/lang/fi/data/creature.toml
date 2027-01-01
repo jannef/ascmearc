@@ -2549,7 +2549,7 @@ you = { text = "sivallat", of = "73e821" }
 message = { text = "Raatolinnun lihaa.", of = "2bdbfc" }
 
 [waltraute]
-first_sight = { text = "\"Rukoilin sisartani antamaan sormuksen takaisin joelle\", Waltraute sanoo. \"Hän piti sen, koska oli saanut sen rakastamaltaan mieheltä. Niin me paloimme.\"" }
+first_sight = { text = "\"Sisareni nukkuu tulimuurin takana, koska isämme käski niin\", Waltraute sanoo. \"Rukoilin häntä perumaan sanansa. Edes hän ei voinut.\"" }
 last_words = { text = "\"Kannoin niin monta\", Waltraute sanoo. \"Kuka ratsastaa minun luokseni?\"" }
 
 
