@@ -7,6 +7,5 @@ name = "the First Ring"
 object = "gold_ring"
 affixes = ["of_the_owl=5", "of_thrift=20", "of_clarity=60"]
 level = 90
-quality = "masterwork"
 phrase = "It has been worn a very long time, by someone who never took it off."
 lore = "The oldest wedding ring there is. Only one of the two who exchanged them kept to it."
