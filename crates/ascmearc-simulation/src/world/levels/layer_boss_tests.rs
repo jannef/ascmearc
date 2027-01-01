@@ -239,10 +239,11 @@ fn every_boss_depth_makes_its_lair() {
     let (def, _) = CONTENT.branch_level(&floor(1)).expect("deathwic");
     let chance = u32::from(def.endless.as_ref().expect("endless").caves);
     assert!(def.bosses.len() >= 2);
-    // On rooms and on caves in turn.
+    // On rooms and on caves in turn, where the floor has no plan of its own.
     for (i, boss) in def.bosses.iter().enumerate() {
         let id = &CONTENT.creature(boss.creature).id;
-        let (at, caves) = (floor(boss.depth), i % 2 == 1);
+        let caves = i % 2 == 1 && !def.pinned(boss.depth);
+        let at = floor(boss.depth);
         let label = format!("floor_kind/{at}");
         let seed = crate::test_support::rig_seed(&label, |r| r.chance(chance) == caves);
         let level = mapgen::generate(&CONTENT, ("ascmearc", seed), &at, None)

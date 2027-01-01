@@ -71,8 +71,12 @@ fn last_words_are_said_where_the_player_sees_the_death() {
         run(&mut w, "wait");
         let at = |a: &Actor| w.perception.is_visible(a.pos) == seen && a.id != w.state.player;
         let id = (w.state.actors.values().find(|a| at(a))).expect("a kobold").id;
-        let now = w.state.time;
-        w.dies(id, None, None, now, &mut Vec::new());
+        // It bleeds to death on its own turn.
+        let bleeding = w.content.status_id("bleeding").expect("a status");
+        w.state.actors.get_mut(&id).expect("the kobold").hp = 1;
+        w.afflict(id, bleeding, 9, None, &mut Vec::new());
+        run(&mut w, "wait*3");
+        assert!(!w.state.actors.contains_key(&id), "it died");
         assert_eq!(times_said(&w, "\"So it ends,\" the kobold says."), times);
     }
 }
