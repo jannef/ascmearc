@@ -1,12 +1,12 @@
 # The Oath-Spear: Wotan's, his weapon on the fiftieth floor of Dēaþwīc (data/creatures/wotan.toml),
-# which alone places it. Item level 100: the best spear there is, and it goes through half of any
+# which alone places it. Item level 99: the best spear there is, and it goes through half of any
 # armour.
 [[unique]]
 id = "the_oath_spear"
 name = "the Oath-Spear"
 object = "spear"
 affixes = ["accurate=7", "sharp=7", "heavy=4d6", "keen=2", "of_celerity=16"]
-level = 100
+level = 99
 quality = "masterwork"
 penetration = 12
 phrase = "Letters run the length of its shaft: every promise a god ever made."
