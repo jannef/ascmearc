@@ -816,7 +816,7 @@ fn resolve(spec: UniqueSpec, content: &Content) -> Result<UniqueDef, String> {
     if spec.bash.is_some() && def.bash.is_none() {
         return Err("`bash` needs a base that bashes (a shield)".into());
     }
-    if spec.penetration < 0 || (spec.penetration > 0 && def.damage.is_none()) {
+    if spec.penetration < 0 || (spec.penetration > 0 && def.attack.is_none()) {
         return Err("`penetration` is above 0, on a base that is a weapon".into());
     }
     let (dice, lights) = off_tier(&spec.affixes, &stack, content);
