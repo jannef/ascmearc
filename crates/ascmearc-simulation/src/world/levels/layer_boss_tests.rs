@@ -82,9 +82,9 @@ fn a_keepers_floor_holds_its_boss_in_its_lair_and_hides_the_way_down() {
     let mut w = start(1);
     jump(&mut w, 5);
     assert_eq!(
-        bosses(&w, "gnaegan").len(),
+        bosses(&w, "fasolt").len(),
         1,
-        "the Rat King keeps the floor"
+        "Fasolt keeps the floor"
     );
     assert!(!has_way_down(&w), "no stairs down to see");
     let level = w.state.current();
@@ -93,7 +93,7 @@ fn a_keepers_floor_holds_its_boss_in_its_lair_and_hides_the_way_down() {
         .iter()
         .next()
         .expect("the lair's hidden way down");
-    assert_eq!(hidden.id, "gnaegan");
+    assert_eq!(hidden.id, "fasolt");
     assert_eq!(hidden.to.as_deref(), Some("deathwic:6"));
     assert_eq!(w.content.terrain(level.terrain[*at]).id, "floor");
     assert!(w.content.terrain(hidden.terrain).stairs == Some(StairsDir::Down));
@@ -109,7 +109,7 @@ fn the_bosss_death_opens_the_stairs_where_the_lair_hides_them() {
     // The player stands beside the way down and sees it.
     // Only the boss is left on the floor: nothing else gets in the way of the stairs.
     let player = w.state.player;
-    let keep = bosses(&w, "gnaegan");
+    let keep = bosses(&w, "fasolt");
     let here = w.state.current_level.clone();
     w.state
         .actors
@@ -118,7 +118,7 @@ fn the_bosss_death_opens_the_stairs_where_the_lair_hides_them() {
     // Her lantern lit, to see by.
     w.apply(&Action::UseTool);
     assert!(w.perception.is_visible(at), "the way down is in sight");
-    let boss = bosses(&w, "gnaegan")[0];
+    let boss = bosses(&w, "fasolt")[0];
     kill(&mut w, boss);
     let level = w.state.current();
     assert!(level.hidden.is_empty());
@@ -126,8 +126,8 @@ fn the_bosss_death_opens_the_stairs_where_the_lair_hides_them() {
     assert_eq!(down.map(|s| s.pos), Some(at));
     assert_eq!(down.and_then(|s| s.to.as_deref()), Some("deathwic:6"));
     assert_eq!(w.content.terrain(level.terrain[at]).id, "stairs_down");
-    assert!(w.quests().slain().any(|s| s == "gnaegan"));
-    let line = "With Gnægan the Rat King dead, stairs open in the floor.";
+    assert!(w.quests().slain().any(|s| s == "fasolt"));
+    let line = "With Fasolt the Builder dead, stairs open in the floor.";
     assert_eq!(times_said(&w, line), 1);
     take(&mut w, StairsDir::Down);
     assert_eq!(w.state.current_level, floor(6));
@@ -140,7 +140,7 @@ fn an_unseen_death_is_heard_and_the_stairs_open_all_the_same() {
     let at = *w.state.current().hidden.keys().next().expect("hidden");
     w.perceive(&mut Vec::new());
     assert!(!w.perception.is_visible(at), "far from the stairs up");
-    let boss = bosses(&w, "gnaegan")[0];
+    let boss = bosses(&w, "fasolt")[0];
     kill(&mut w, boss);
     assert!(has_way_down(&w));
     assert_eq!(times_said(&w, "Somewhere stone grinds on stone."), 1);
@@ -150,16 +150,16 @@ fn an_unseen_death_is_heard_and_the_stairs_open_all_the_same() {
 fn leaving_with_the_boss_alive_makes_it_again_and_never_twice() {
     let mut w = start(2);
     jump(&mut w, 5);
-    let first = bosses(&w, "gnaegan");
+    let first = bosses(&w, "fasolt");
     assert_eq!(first.len(), 1);
     take(&mut w, StairsDir::Up);
-    assert!(bosses(&w, "gnaegan").is_empty(), "gone with the floor");
+    assert!(bosses(&w, "fasolt").is_empty(), "gone with the floor");
     take(&mut w, StairsDir::Up);
     assert_eq!(w.state.current_level, floor(3));
     take(&mut w, StairsDir::Down);
     take(&mut w, StairsDir::Down);
     assert_eq!(w.state.current_level, floor(5));
-    let again = bosses(&w, "gnaegan");
+    let again = bosses(&w, "fasolt");
     assert_eq!(again.len(), 1, "the boss and its lair are made again");
     assert_ne!(again, first, "a new floor, a new boss");
     assert!(!has_way_down(&w));
@@ -170,12 +170,12 @@ fn leaving_with_the_boss_alive_makes_it_again_and_never_twice() {
 fn with_the_boss_slain_its_depth_is_an_ordinary_floor() {
     let mut w = start(3);
     jump(&mut w, 5);
-    let boss = bosses(&w, "gnaegan")[0];
+    let boss = bosses(&w, "fasolt")[0];
     kill(&mut w, boss);
     take(&mut w, StairsDir::Up);
     take(&mut w, StairsDir::Down);
     assert_eq!(w.state.current_level, floor(5));
-    assert!(bosses(&w, "gnaegan").is_empty(), "slain, never again");
+    assert!(bosses(&w, "fasolt").is_empty(), "slain, never again");
     assert!(has_way_down(&w), "an ordinary way down");
     assert!(w.state.current().hidden.is_empty());
 }
@@ -187,13 +187,13 @@ fn a_boss_slain_away_from_its_lair_opens_nothing_and_stays_slain() {
     // However it came there: it dies on floor 4, which hides nothing.
     let player = w.state.player;
     let at = w.free_cell_near(&floor(4), w.player_pos());
-    let boss = spawn_at(&mut w, "gnaegan", at, 10, Noticed::ByPlayer);
+    let boss = spawn_at(&mut w, "fasolt", at, 10, Noticed::ByPlayer);
     let stairs = w.state.here().stairs.len();
     kill(&mut w, boss);
     assert_eq!(w.state.here().stairs.len(), stairs);
     assert!(w.state.actors.contains_key(&player));
     take(&mut w, StairsDir::Down);
-    assert!(bosses(&w, "gnaegan").is_empty());
+    assert!(bosses(&w, "fasolt").is_empty());
     assert!(has_way_down(&w));
 }
 
@@ -220,6 +220,18 @@ fn a_keeper_stands_on_every_fifth_floor_in_order() {
         assert_eq!(boss.depth, 5 * n);
     }
     assert!(def.bosses.is_sorted_by_key(level));
+}
+
+/// A keeper without a depth stands on no floor, and is checked as the others are.
+#[test]
+fn a_keeper_without_a_depth_is_kept_and_checked() {
+    let (def, _) = CONTENT.branch_level(&floor(1)).expect("deathwic");
+    let kept = def.unplaced_bosses.first().expect("one kept");
+    assert!((def.bosses.iter()).all(|b| b.creature != kept.creature));
+    let lair = (CONTENT.vaults().iter()).find(|v| v.id() == kept.vault);
+    assert!(lair.expect("its lair").pinned, "no floor draws it");
+    let vault = format!("campaigns/ascmearc/vaults/{}.toml", kept.vault);
+    refused(&[(&vault, ">", ".", "marks no stairs down")]);
 }
 
 #[test]
@@ -254,44 +266,44 @@ fn every_boss_depth_makes_its_lair() {
     }
 }
 
-/// The Rat King's vault and file, and its profane corpse (`docs/dev/character.md`), left out
+/// Fasolt's vault and file, and its profane corpse (`docs/dev/character.md`), left out
 /// where a row takes away what it needs (`everlasting`), with its signature gift.
-const MIDDEN: &str = "campaigns/ascmearc/vaults/gnaegans_midden.toml";
-const RAT_KING: &str = "campaigns/ascmearc/data/creatures/gnaegan.toml";
+const HALL: &str = "campaigns/ascmearc/vaults/fasolts_hall.toml";
+const FASOLT: &str = "campaigns/ascmearc/data/creatures/fasolt.toml";
 const PROFANE: &str =
-    ", gives = \"rat_kings_court\", profane = { rolls = 1, tiers = { lesser = 100 } }";
-const SIGNATURE: &str = "campaigns/ascmearc/data/profane/rat_kings_court.toml";
+    ", gives = \"giants_wage\", profane = { rolls = 1, tiers = { lesser = 100 } }";
+const SIGNATURE: &str = "campaigns/ascmearc/data/profane/giants_wage.toml";
 
 #[test]
 fn a_vault_with_stairs_must_be_a_lair_and_a_lair_must_have_them() {
     let stray = "name = \"Stray stair\"\nmap = '''\n#####\n#.>.+\n#####\n'''\n";
     let path = "vaults/stray_stair.toml";
     refused_files(&[(path, stray, "a vault cannot have stairs")]);
-    refused(&[(MIDDEN, ">", ".", "marks no stairs down")]);
+    refused(&[(HALL, ">", ".", "marks no stairs down")]);
 }
 
 #[test]
 fn a_lair_places_its_keeper_once() {
     let rat = "creature = \"rat\"";
-    let king = "creature = \"gnaegan\"";
+    let fasolt = "creature = \"fasolt\"";
     refused(&[
-        (MIDDEN, king, rat, "places it 0 times, not once"),
+        (HALL, fasolt, rat, "places it 0 times, not once"),
         (
-            MIDDEN,
-            "b...G...b",
-            "b...G..Gb",
+            HALL,
+            "...F...B.",
+            "...F..FB.",
             "places it 2 times, not once",
         ),
     ]);
 }
 
-/// Each row: the Rat King's file edited, its corpse no longer profane, is refused.
+/// Each row: Fasolt's file edited, its corpse no longer profane, is refused.
 #[test]
 fn a_keeper_is_unique_and_leaves_an_everlasting_profane_corpse() {
     let unique = ("unique = true\n", "");
     let not_eaten = ("on_eat = {", "#on_eat = {");
     let everlasting = "`everlasting` is for a unique creature that leaves a corpse";
-    let keeper = "layer boss `gnaegan` must leave an everlasting corpse";
+    let keeper = "layer boss `fasolt` must leave an everlasting corpse";
     for (edits, message) in [
         (vec![unique, (", \"everlasting\"", "")], "is not `unique`"),
         (vec![unique], everlasting),
@@ -307,13 +319,13 @@ fn a_keeper_is_unique_and_leaves_an_everlasting_profane_corpse() {
             vec![("\"everlasting\"", "\"no-corpse\""), not_eaten],
             keeper,
         ),
-        (vec![], "layer boss `gnaegan` must leave a profane corpse"),
+        (vec![], "layer boss `fasolt` must leave a profane corpse"),
     ] {
-        let mut king = scene("").edit(RAT_KING, PROFANE, "").without(SIGNATURE);
+        let mut keeper_file = scene("").edit(FASOLT, PROFANE, "").without(SIGNATURE);
         for (from, to) in &edits {
-            king = king.edit(RAT_KING, from, to);
+            keeper_file = keeper_file.edit(FASOLT, from, to);
         }
-        let err = king.refusal();
+        let err = keeper_file.refusal();
         assert!(err.contains(message), "{edits:?}: {err}");
     }
 }

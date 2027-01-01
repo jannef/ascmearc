@@ -12,20 +12,6 @@ use crate::world::combat::fight::Harm;
 use crate::world::test_actors::born_on;
 use crate::world::*;
 
-/// The ten keepers of Dēaþwīc, from the shallowest.
-const KEEPERS: [&str; 10] = [
-    "gnaegan",
-    "attorcoppe",
-    "hrimwyrm",
-    "wealaf",
-    "grundwyrgen",
-    "ligetdry",
-    "staneoten",
-    "nihtscinna",
-    "waelcyrge",
-    "nithdraca",
-];
-
 /// A human warrior with their kit in a pantry, food underfoot and nothing else about (seed 7):
 /// born under the Phoenix, as it happens.
 fn eater() -> World {
@@ -53,11 +39,14 @@ fn ten_meals_give_ten_signatures_and_a_shrinking_pool() {
     let mut w = eater();
     let open = |w: &World| -> usize { GiftTier::ALL.iter().map(|&t| w.gift_pool(t).0).sum() };
     let mut pools = vec![open(&w)];
-    for (meals, keeper) in KEEPERS.iter().enumerate() {
+    let content = w.content.clone();
+    let (deathwic, _) = content.branch_level("deathwic:1").expect("Dēaþwīc");
+    for (meals, boss) in deathwic.bosses.iter().enumerate() {
+        let def = boss.creature;
+        let keeper = &content.creature(def).id;
         let had = w.state.gifts_received.clone();
         eat(&mut w, keeper);
         let new: Vec<&String> = w.state.gifts_received.difference(&had).collect();
-        let def = w.content.creature_id(keeper).expect("a keeper");
         let on_eat = w.content.creature(def).on_eat.as_ref().expect("a corpse");
         let rolls = on_eat.profane.as_ref().expect("its draws").rolls;
         assert_eq!(new.len(), 1 + usize::from(rolls), "{keeper}: a gift a roll");

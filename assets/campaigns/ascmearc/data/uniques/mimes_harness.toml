@@ -9,6 +9,5 @@ object = "plate_armour"
 affixes = ["hardened=4", "reinforced=4", "of_the_salamander=40"]
 level = 21
 quality = "masterwork"
-parts = [{ of = "steel" }]
 power = { ward = "corroded", message = "The acid runs off you.", phrase = "Acid runs off it and off its wearer." }
 lore = "He told everyone it was his best work, and for once he was not lying."

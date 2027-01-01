@@ -882,19 +882,19 @@ pub(super) fn creature_throws(content: &Content) -> String {
             .supply
             .map_or(String::new(), |d| format!(", {d} carried"));
         // A bomber's flask has no blow of its own: its splash, the flask's spell, is the attack.
-        if let Some(flask) = &content.object(throw.object).flask {
+        let flasks = |object| Some((content.object(object), content.object(object).flask.as_ref()?));
+        let flasks: Vec<_> = throw.objects().filter_map(flasks).collect();
+        for (object, flask) in &flasks {
             let spell = content.spell(flask.spell);
             let _ = writeln!(
                 out,
                 "| {creature} | {}{carried} | its splash: {} (rung {}) | - | - | {range} cells | {takes} | - |",
-                link(
-                    Term::Potion,
-                    &content.object(throw.object).id,
-                    &throw.attack.name
-                ),
+                link(Term::Potion, &object.id, &object.name),
                 link(Term::Spell, &spell.id, &spell.name),
                 flask.rungs,
             );
+        }
+        if !flasks.is_empty() {
             continue;
         }
         let kinds: Vec<String> = (profile.kinds.iter())

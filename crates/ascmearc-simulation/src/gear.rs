@@ -72,13 +72,15 @@ pub fn roll(content: &Content, rng: &mut Rng, creature: CreatureId, item_level: 
         }
     }
     // Last, a limited throw's supply (`[creature.throw]` `supply`, `world/combat/hurl.rs`): its
-    // dice, rolled once, of the thrown object, plain and carried, whatever they weigh.
+    // dice, rolled once for each thing it throws, plain and carried, whatever they weigh.
     if let Some(throw) = &def.throw
         && let Some(supply) = throw.supply
     {
-        let count = u32::try_from(supply.roll(rng)).unwrap_or(0);
-        if count > 0 {
-            pack.put(Stack::new(throw.object, count), content);
+        for object in throw.objects() {
+            let count = u32::try_from(supply.roll(rng)).unwrap_or(0);
+            if count > 0 {
+                pack.put(Stack::new(object, count), content);
+            }
         }
     }
     pack

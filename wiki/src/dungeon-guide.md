@@ -91,6 +91,11 @@ often as you come. It never follows you up or down the stairs. Once it is dead i
 and that depth's floors are ordinary from then on. The floors below the last keeper are
 ordinary too.
 
+The keepers are the dead of an old story about a stolen ring, and each has a line to say when you
+first see them and another when they fall. What they fight with, they leave behind. The tenth floor
+is Mime's, and 8 to 12 hidden [traps](traps.md) lie on every floor of that depth, even after his
+death.
+
 Every keeper leaves a corpse that never rots. Eating it changes your body for good: its own gift,
 gifts drawn at random, and a hard pull toward evil (see [Profane gifts](profane-gifts.md)).
 
