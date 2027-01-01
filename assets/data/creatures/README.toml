@@ -450,7 +450,10 @@
 #             never past `up_to`; only skills with words in hunger.toml's `[corpses.skills]`:
 #             literate casters teach Decipher script), heal = "1d4" (hit points), harm = "1d2" (degrees of
 #             sickness: hunger.toml's `sickness`, poison), satiation = 500 (nutrition beyond its
-#             size's; less if negative) }. `train` and `widen` lay over its traits' defaults
+#             size's; less if negative), weapon_skills = { great_blades = 20 } (points added to
+#             weapon skills and fighting styles, up to the cap), knowledge = { new = 3, at = 10,
+#             rises = 10, by = "2d6" } (skills of any kind at random: so many the eater lacks at
+#             `at`, then so many rises of one they have) }. `train` and `widen` lay over its traits' defaults
 #             (hunger.toml's `[corpses.by_tag]`) per stat; 0 switches a trait's gift off. A
 #             rotten corpse does none of it. A profane corpse (a layer boss's,
 #             docs/dev/character.md) adds gives = "rat_kings_court" (its signature gift,

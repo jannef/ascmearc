@@ -1,0 +1,39 @@
+# Campaign-owned: the Ascmearc's own type, which only its files
+# may name.
+#
+# One of the two wolves that lie at Wotan's feet (wotan.toml) and eat what is set before him: fast,
+# and they bite to bleed. Met only in his hall.
+[[creature]]
+id = "wotans_wolf"
+level = 72
+xp = 180
+rarity = "very_rare"
+stray = false
+name = "Wotan's wolf"
+plural = "Wotan's wolves"
+glyph = "C"
+fg = "#b8b8c8"
+speed = 1400
+faction = "layer_keepers"
+traits = ["beast", "canine", "breathing"]
+alignment = "neutral"
+vision = "darkvision"
+sight = 14
+footsteps = 50
+ears = -4
+weight = 160000
+stats = { strength = 34, dexterity = 32, toughness = 34, intelligence = 6, willpower = 26, presence = 14 }
+base_hp = 160
+nose = 10
+natural = { defence = 4, protection = 5, name = "pelt" }
+skills = { spot = 60, listen = 80 }
+on_eat = { message = "Wolf that has eaten at a god's table. It is still wolf.", train = { toughness = 20 } }
+cry = { kind = "howl", loudness = 120, every = 180 }
+[creature.attack]
+damage = "5d8"
+damage_type = "piercing"
+name = "bite"
+verb = "bites"
+to_hit = 16
+threat = 19
+on_hit = [{ status = "bleeding", chance = 30, severity = 2 }]

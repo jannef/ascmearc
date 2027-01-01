@@ -52,6 +52,9 @@ pub(super) fn text(content: &Content, effect: &SensesEffect) -> String {
         SensesEffect::DaySight { value } => {
             format!("overworld sight by day {} cells", signed(value))
         }
+        SensesEffect::SightPercent { value } => {
+            format!("sight {} % (on the land and below it)", signed(value))
+        }
         SensesEffect::InnerLight { light } => {
             format!(
                 "you always shed a faint light reaching {} cell (everyone sees it)",

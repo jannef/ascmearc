@@ -394,6 +394,13 @@ pub(super) fn corpse_effects(content: &Content) -> String {
             let name = (table.id(skill)).map_or(skill.as_str(), |id| table.skill(id).name.as_str());
             does.push(format!("{name} {}", signed(i32::from(*by))));
         }
+        if let Some(k) = eat.knowledge {
+            does.push(format!(
+                "{} random skills the eater lacks, each at {}, then {} times {} to a random skill \
+                 they have (weapon skills and fighting styles count), never above 100",
+                k.new, k.at, k.rises, k.by
+            ));
+        }
         if let Some(heal) = eat.heal {
             does.push(format!("heals {heal} hit points"));
         }

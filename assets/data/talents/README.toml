@@ -143,6 +143,8 @@
 #                                 ../status/) in its line of sight within radius cells
 #                                 (1 to 20), however dark
 #   night_sight { value }         its overworld sight at night, that many cells farther
+#   sight_percent { value }       it sees that percent farther, on the land and below it
+#                                 (negative: less far)
 #   day_sight { value }           its overworld sight by day, that many cells farther
 #   lantern_light { light }       the lit light it has ready in the Tool slot (a lantern) burns
 #                                 as that light preset (../lights.toml), not while hooded
@@ -269,6 +271,8 @@
 #   prayer_price { percent }      an answered prayer costs that percent (1 to 100) of its price in piety,
 #                                 with the place's share, rounded up once (Ordained;
 #                                 world/faith/pray.rs); several: the lowest
+#   evil_deeds_percent { value }  every deed that moves its alignment toward evil moves it that
+#                                 percent more
 #   piety_gain { percent }        every gain in piety (deeds, kills, worship, offerings) that
 #                                 percent (0 to 1000) more, rounded down, then never past
 #                                 worship's cap; a loss stays whole (Anointed;

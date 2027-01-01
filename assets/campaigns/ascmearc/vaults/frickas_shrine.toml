@@ -1,0 +1,28 @@
+# Vault of the Ascmearc: the shrine where oaths were sworn to Fricka, the lair of Fricka the
+# Oath-Keeper, who keeps Dēaþwīc's forty-fifth floor. White columns, two braziers, and her two rams
+# across the way to her; the columns break her line as well as theirs. Dēaþwīc's boss row for its
+# forty-fifth floor names it, so it is stamped there, for certain, until she is slain, and nowhere
+# else. Its `>` is the floor's only way down: laid as plain floor, it opens when she dies
+# (`world/levels/layer_boss.rs`).
+name = "The shrine of oaths"
+dungeons = ["deathwic"]
+map = '''
+#########################
+#....○....○....○...Ω..o.#
+#.................R.....#
++......○.....○......F.>.#
+#.................R.....#
+#....○....○....○...Ω.$m.#
+#########################
+'''
+
+[legend]
+"." = "marble_floor"
+"○" = "column"
+"Ω" = "brazier"
+# She waits behind her rams; they wake to what they see or hear.
+"F" = { terrain = "marble_floor", creature = "fricka" }
+"R" = { terrain = "marble_floor", creature = "frickas_ram" }
+"$" = { terrain = "marble_floor", objects = ["gold_coin*320"] }
+"o" = { terrain = "marble_floor", loot = "rare" }
+"m" = { terrain = "marble_floor", loot = "magic" }

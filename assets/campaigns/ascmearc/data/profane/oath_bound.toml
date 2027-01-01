@@ -1,0 +1,17 @@
+# Campaign-owned: Fricka's signature gift, given sure by its
+# corpse's `on_eat.gives` and never drawn (`only`, weight 0). Its tier groups it in the wiki.
+[[gift]]
+id = "oath_bound"
+name = "Oath-bound"
+kind = "mixed"
+tier = "dire"
+weight = 0
+only = "fricka"
+description = "You keep your word, and it keeps you: your will is stronger, and nothing holds you staring or takes your voice. What is wicked in what you do counts twice."
+line = "You remember every promise you ever made. All of them."
+effects = [
+    { kind = "stat", stat = "willpower", value = 3 },
+    { kind = "immune", to = "transfixed" },
+    { kind = "immune", to = "silenced" },
+    { kind = "evil_deeds_percent", value = 100 },
+]

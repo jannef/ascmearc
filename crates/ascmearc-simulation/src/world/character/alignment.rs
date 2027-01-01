@@ -113,7 +113,12 @@ impl World {
         else {
             return;
         };
-        let shifted = score.shifted(amount);
+        // Oath-bound: what pulls toward evil pulls harder.
+        let more = match self.state.actors.get(&actor) {
+            Some(a) if amount < 0 => a.talent_mods(&self.content).faith.evil_deeds_percent,
+            _ => 0,
+        };
+        let shifted = score.shifted(amount * (100 + more) / 100);
         let (from, to) = (rules.band(score), rules.band(shifted));
         // Its line of data, by its key (`docs/dev/localization.md` "Lines of data").
         let news = (rules.news(from, to))

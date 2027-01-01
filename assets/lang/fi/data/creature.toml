@@ -1218,6 +1218,29 @@ you = { text = "raastat", of = "a8548e" }
 [forest_troll.on_eat]
 message = { text = "Sitkeää, ja vihreää luuta myöten.", of = "25f7a5" }
 
+[fricka]
+first_sight = { text = "\"Mieheni tahtoi säästää poikansa ja rikkoa sanansa\", Fricka sanoo. \"Pidin hänet siinä. Poika kuoli, ja vala piti.\"" }
+last_words = { text = "\"Olin oikeassa\", Fricka sanoo. \"Katso, mitä siitä sain.\"" }
+
+
+[fricka.attack.0]
+verb = { text = "lyö" }
+you = { text = "lyöt" }
+
+
+[fricka.on_eat]
+message = { text = "Se ei maistu miltään. Oikaiset selkäsi." }
+
+
+[frickas_ram.attack.0]
+verb = { text = "puskee" }
+you = { text = "pusket" }
+
+
+[frickas_ram.on_eat]
+message = { text = "Lampaanlihaa, sitkeää kuin valjaat." }
+
+
 [frost_giant.attack.0]
 verb = { text = "halkoo", of = "1c029f" }
 you = { text = "halot", of = "3c6a21" }
@@ -2664,6 +2687,28 @@ message = { text = "Sen sisällä kaikki liikkuu.", of = "8846f0" }
 
 [wormlord.summon]
 verb = { text = "karistaa yltään", of = "ce694e" }
+
+[wotan]
+first_sight = { text = "\"Maksoin salini varastetulla sormuksella\", Wotan sanoo. \"Jokainen kuolema tämän kerroksen ylä- ja alapuolella on sen korkoa. Tule siis.\"" }
+last_words = { text = "\"Hyvä\", Wotan sanoo. \"Nyt kenenkään ei tarvitse pitää lupauksiani.\"" }
+
+
+[wotan.attack.0]
+verb = { text = "lyö" }
+you = { text = "lyöt" }
+
+
+[wotan.on_eat]
+message = { text = "Kuin nielisi kirjaston. Osa siitä pysyy sisällä." }
+
+
+[wotans_wolf.attack.0]
+verb = { text = "puree" }
+you = { text = "puret" }
+
+
+[wotans_wolf.on_eat]
+message = { text = "Susi, joka on syönyt jumalan pöydästä. Silti se on sutta." }
 
 [wraith]
 first_sight = { text = "Haamu. Haudan kylmyys tulee sen mukana.", of = "122fe3" }

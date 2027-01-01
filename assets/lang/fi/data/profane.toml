@@ -120,6 +120,10 @@ line = { text = "Vatsasi kääntyy kerran ympäri, eikä sitä enää koskaan va
 line = { text = "Sydämesi lyö hitaasti ja vahvasti.", of = "7ecd16" }
 undone = { text = "Sydämesi kompastelee, ja sen voima valuu pois.", of = "05ef52" }
 
+[oath_bound]
+line = { text = "Muistat jokaisen lupauksen, jonka olet koskaan antanut. Ihan kaikki." }
+
+
 [owl_eyed]
 line = { text = "Silmäsi pyöristyvät ja kultaantuvat, ja yö katsoo sinuun takaisin.", of = "7b6079" }
 
@@ -184,6 +188,9 @@ line = { text = "Hampaitasi särkee, hiuksesi nousevat pystyyn, eikä se lakkaa.
 
 [tailed]
 line = { text = "Jokin uusi pitää sinut tasapainossa.", of = "138d9d" }
+
+[the_given_eye]
+line = { text = "Toinen silmäsi pimenee. Sitä, mitä se näkee sen sijaan, on vaikea pukea sanoiksi." }
 
 [the_unsleeping]
 line = { text = "Silmäsi ovat auki. Ne ovat olleet auki jo jonkin aikaa." }

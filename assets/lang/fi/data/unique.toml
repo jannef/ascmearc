@@ -242,6 +242,15 @@ phrase = { text = "Sen kantajan lähellä ei loitsita eikä kääröjä lueta, j
 lore = { text = "Kenet se taistelukentällä osoitti, se kaatui ennen iltaa ja aterioi kantajan isän salissa." }
 phrase = { text = "Sen tekemät haavat eivät sulkeudu." }
 
+[the_first_ring]
+lore = { text = "Vanhin vihkisormus, mitä on. Vain toinen niistä kahdesta, jotka sormukset vaihtoivat, piti sanansa." }
+phrase = { text = "Sitä on kantanut hyvin kauan joku, joka ei koskaan riisunut sitä." }
+
+
+[the_oath_spear]
+lore = { text = "Hän veisti sen maailman omasta puusta ja kaiversi siihen sopimuksensa. Ketään se ei sitonut niin kuin häntä itseään." }
+phrase = { text = "Kirjaimet kulkevat varren päästä päähän: jokainen lupaus, jonka jumala on antanut." }
+
 [the_watchers_spear]
 lore = { text = "Sen kärjen päällä vannottiin vala. Juuri se kärki löysi ainoan kohdan, johon häntä saattoi satuttaa." }
 phrase = { text = "Se menee haarniskasta läpi kuin sellaista ei olisikaan." }

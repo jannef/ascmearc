@@ -1,0 +1,36 @@
+# Campaign-owned: the Ascmearc's own type, which only its files
+# may name.
+#
+# One of the two great rams that drew Fricka's wagon (fricka.toml) and now stand between her and
+# whoever comes: very many hit points behind a fleece few blades get through, and a charge of horns
+# that staggers. Met only in her shrine.
+[[creature]]
+id = "frickas_ram"
+level = 78
+xp = 200
+rarity = "very_rare"
+stray = false
+name = "Fricka's ram"
+plural = "Fricka's rams"
+glyph = "q"
+fg = "#e8dcb0"
+speed = 1000
+faction = "layer_keepers"
+traits = ["beast", "breathing"]
+alignment = "neutral"
+vision = "darkvision"
+sight = 12
+footsteps = 140
+ears = 0
+weight = 400000
+stats = { strength = 38, dexterity = 18, toughness = 42, intelligence = 4, willpower = 24, presence = 10 }
+base_hp = 330
+natural = { defence = 2, protection = 12, name = "fleece" }
+on_eat = { message = "Mutton, tough as a harness.", satiation = 800, train = { toughness = 40 } }
+[creature.attack]
+damage = "6d10"
+damage_type = "bludgeoning"
+name = "horns"
+verb = "butts"
+to_hit = 14
+on_hit = [{ status = "staggered", chance = 30, severity = 1 }]

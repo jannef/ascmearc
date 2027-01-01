@@ -1,0 +1,65 @@
+# Campaign-owned: the Ascmearc's own type, which only its files
+# may name.
+#
+# The last of the fallen of the Ring who keep Dēaþwīc (#4660), on its fiftieth floor: Wotan, lord of
+# the gods, who paid for his hall with a stolen ring and could not take it back without breaking the
+# oaths his spear was cut with. Once a run (`unique`), in no population: only his hall places him. He
+# throws what he knows of every school while his mana lasts, then comes with the spear; his two
+# wolves (wotans_wolf.toml) come at once. He has more hit points than anyone else here, and nothing
+# of the elements harms him much.
+[[creature]]
+id = "wotan"
+level = 100
+xp = 510
+xp_percent = 200
+rarity = "very_rare"
+loot = 100
+unique = true
+name = "Wotan the Wanderer"
+first_sight = "\"I paid for my hall with a stolen ring,\" Wotan says. \"Every death below and above this floor is the interest on it. Come, then.\""
+last_words = "\"Good,\" Wotan says. \"Now nobody has to keep my promises.\""
+glyph = "@"
+shine = 0.5
+facets = 3
+fg = "#b8c8f0"
+speed = 1200
+faction = "layer_keepers"
+traits = ["caster", "sapient", "breathing", "opens-doors", "everlasting"]
+alignment = "neutral"
+vision = "darkvision"
+sight = 16
+combat = "caster"
+range = 10
+spells = ["haste", "chain_lightning", "fireball", "grave_spear", "fear"]
+mana = 260
+footsteps = 60
+ears = 4
+weight = 110000
+stats = { strength = 40, dexterity = 30, toughness = 42, intelligence = 42, willpower = 44, presence = 42 }
+base_hp = 640
+skills = { concentration = 100, spellcraft = 100, spot = 60 }
+weapon_skills = { spears = 100, duelist = 100, heavy_armour = 80 }
+natural = { defence = 4, protection = 6, name = "skin" }
+resist = { fire = 50, cold = 50, electricity = 50, acid = 50, necrotic = 50, poison = 50 }
+immune = ["asleep", "drowsy", "transfixed", "frightened"]
+# A profane corpse: its signature, sure, three draws, and some of all he knew.
+on_eat = { message = "It is like swallowing a library. Some of it stays down.", knowledge = { new = 3, at = 10, rises = 10, by = "2d6" }, gives = "the_given_eye", profane = { rolls = 3, tiers = { greater = 20, dire = 80 } } }
+blood = "#9a2a3a"
+[creature.attack]
+damage = "5d10"
+damage_type = "bludgeoning"
+name = "fist"
+verb = "strikes"
+to_hit = 16
+[[creature.gear]]
+chance = 100
+one_of = ["unique:the_oath_spear"]
+keep = "wield"
+[[creature.gear]]
+chance = 100
+one_of = ["chain_mail"]
+keep = "wear"
+# What his lightning uses up.
+[[creature.gear]]
+chance = 100
+one_of = ["gem:topaz*6"]

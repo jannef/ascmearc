@@ -1,0 +1,16 @@
+# Campaign-owned: Wotan's signature gift, given sure by its
+# corpse's `on_eat.gives` and never drawn (`only`, weight 0). Its tier groups it in the wiki. The
+# corpse's own `knowledge` is handed out beside it, once.
+[[gift]]
+id = "the_given_eye"
+name = "The given eye"
+kind = "mixed"
+tier = "dire"
+weight = 0
+only = "wotan"
+description = "One of your eyes looks somewhere else now: your mana returns twice as fast, and you do not see as far as you did."
+line = "One eye goes dark. What it sees instead is hard to put into words."
+effects = [
+    { kind = "mana_regen_percent", value = 100 },
+    { kind = "sight_percent", value = -40 },
+]

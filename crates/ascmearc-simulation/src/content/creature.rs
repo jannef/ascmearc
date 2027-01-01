@@ -441,11 +441,29 @@ pub struct OnEat {
     /// `data/weapon_skills.toml`, up to the cap; one not held is taken up at them.
     #[serde(default, deserialize_with = "Ref::<super::WeaponSkillDef>::keys")]
     pub weapon_skills: BTreeMap<String, u16>,
+    /// Skills it gives the eater at random (Wotan's).
+    pub knowledge: Option<Knowledge>,
     /// A profane corpse's signature gift, sure: a gift id in `data/profane/` whose `only` is
     /// this creature (`docs/dev/character.md`).
     pub gives: Option<String>,
     /// A profane corpse's draws on the gift table (§7.1).
     pub profane: Option<super::ProfaneRolls>,
+}
+
+/// What a corpse gives of everything its bearer knew (`World::corpse_knowledge`): skills, weapon
+/// skills, and fighting styles alike.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Knowledge {
+    /// How many skills the eater lacks it gives them, drawn at random, ...
+    pub new: u8,
+    /// ... each at this value.
+    pub at: u16,
+    /// How many times it then raises a skill they have, drawn at random each time among those
+    /// below the cap, ...
+    pub rises: u8,
+    /// ... each time by this.
+    pub by: Dice,
 }
 
 /// What a corpse teaches of one skill: an eater untrained in it learns it at `gives`; a

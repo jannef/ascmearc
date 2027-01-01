@@ -27,6 +27,8 @@ pub enum SensesEffect {
     Scent { status: Ref<StatusDef>, radius: i32 },
     /// Its overworld sight at night reaches this many cells farther.
     NightSight { value: i32 },
+    /// It sees this percent farther, on every level (The given eye: less far).
+    SightPercent { value: i32 },
     /// Its overworld sight by day reaches this many cells farther (Eyes of the heights).
     DaySight { value: i32 },
     /// The lit light it has ready in the Tool slot (a lantern) burns as the light preset `light`
@@ -69,6 +71,8 @@ pub struct SensesMods {
     pub night_sight: i32,
     /// Cells farther it sees on the overworld by day.
     pub day_sight: i32,
+    /// How much farther it sees, in percent ([`SensesEffect::SightPercent`]).
+    pub sight_percent: i32,
     /// The light preset the lit light it has ready (a lantern) burns as, if not its own
     /// (`WorldState::carried_light`; not while hooded).
     pub lantern_light: Option<LightId>,
@@ -98,6 +102,7 @@ impl SensesMods {
             }
             SensesEffect::NightSight { value } => self.night_sight += value,
             SensesEffect::DaySight { value } => self.day_sight += value,
+            SensesEffect::SightPercent { value } => self.sight_percent += value,
             SensesEffect::LanternLight { light } => {
                 self.lantern_light = Some(light.id());
             }

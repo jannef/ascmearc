@@ -22,6 +22,9 @@ pub(super) fn text(effect: &FaithEffect) -> String {
              loss stays as it is",
             100_u32.div_ceil(u32::from(percent).max(1))
         ),
+        FaithEffect::EvilDeedsPercent { value } => {
+            format!("every deed that pulls you toward evil pulls {value} % harder")
+        }
         FaithEffect::LayOnHands {
             heal_per_mana,
             shield_seconds,

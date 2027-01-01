@@ -100,6 +100,8 @@
 "creature.fire_salamander" = { word = "suomu/1", many = true }
 "creature.fire_troll" = "kekäle|nahka/9*D"
 "creature.forest_troll" = "nahka/9*D"
+"creature.fricka" = "iho/1"
+"creature.frickas_ram" = "turkki/5*A"
 "creature.frost_giant" = "nahka/9*D"
 "creature.frost_mote" = "jää/18"
 "creature.galvanic_homunculus" = "vahainen/38 nahka/9*D"
@@ -245,6 +247,8 @@
 "creature.will_o_wisp" = "lepattava/10 hahmo/1"
 "creature.wormhost" = "kuollut/47 liha/9"
 "creature.wormlord" = "kuollut/47 liha/9"
+"creature.wotan" = "iho/1"
+"creature.wotans_wolf" = "turkki/5*A"
 "creature.wraith" = "aineeton/34*C hahmo/1"
 "creature.yeth_hound" = "tumma/10 nahka/9*D"
 "race.lizardfolk" = { word = "suomu/1", many = true }

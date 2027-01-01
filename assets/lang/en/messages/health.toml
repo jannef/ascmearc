@@ -134,6 +134,8 @@ profane_takes_you = "The Profane takes you, and nothing of you is left..."
 put_out_pipe = "You put out your pipe after {time:bare}."
 put_out_pipe_came = "{came:bare}; you put out your pipe after {time:bare}."
 rotten_no_mind = "{what:The} was rotten, but your stomach does not mind."
+# A skill an eater has of a corpse, never learned: `skill`, its name, lower case.
+skill_from_nowhere = "You have a skill you never learned: {skill:bare}."
 smoke_done = "You smoke your pipe to the last of it, and feel wonderfully at ease."
 starve = "You starve to death..."
 starving = "You are starving! Eat, or you will die!"

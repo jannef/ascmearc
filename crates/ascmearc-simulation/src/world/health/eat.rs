@@ -39,7 +39,7 @@
 
 use super::object_phrase;
 use crate::action::{Event, Meal};
-use crate::content::{ActionKind, CreatureId, ObjectId, data_line};
+use crate::content::{ActionKind, CreatureId, Knowledge, ObjectId, SkillRef, data_line};
 use crate::lang::{Arg, Msg};
 use crate::msg;
 use crate::object::{self, Stack};
@@ -304,6 +304,9 @@ impl World {
         self.corpse_gifts(&on_eat);
         self.corpse_skills(&on_eat);
         self.corpse_weapon_skills(&on_eat);
+        if let Some(knowledge) = on_eat.knowledge {
+            self.corpse_knowledge(knowledge);
+        }
         if let Some(heal) = on_eat.heal {
             let points = heal.roll(&mut rng);
             let max = self.state.player().max_hp();
@@ -384,10 +387,78 @@ impl World {
         let content = self.content.clone();
         for (name, &by) in &on_eat.weapon_skills {
             if let Some(id) = content.weapon_skills().id(name) {
-                let me = self.player_mut();
-                let value = i32::from(me.weapon_skills.get(id).value) + i32::from(by);
-                me.weapon_skills.raise_to(id, content.skill_rolls().held(value));
+                self.raise_skill(SkillRef::Weapon(id), i32::from(by));
             }
+        }
+    }
+
+    /// Skills at random from a fresh corpse ([`Knowledge`]): first those the player lacks (never
+    /// a style nobody starts on, `WeaponSkillDef::hidden`), then the rises, each of a skill they
+    /// have below the cap. Each new one and each raised one is said once.
+    fn corpse_knowledge(&mut self, knowledge: Knowledge) {
+        let content = self.content.clone();
+        let most = content.skill_rolls().held(i32::MAX);
+        let all = |w: &World| -> Vec<(SkillRef, u16)> {
+            let me = w.state.player();
+            let skills = (content.skill_ids())
+                .map(|(id, _)| (SkillRef::Skill(id), me.skills.value(id).unwrap_or(0)));
+            let weapons = (content.weapon_skills().ids())
+                .filter(|&(id, def)| !def.hidden || me.weapon_skills.holds(id))
+                .map(|(id, _)| (SkillRef::Weapon(id), me.weapon_skills.value(id)));
+            skills.chain(weapons).collect()
+        };
+        let mut rng = draw!(self, "corpse/knowledge/player");
+        for _ in 0..knowledge.new {
+            let lacked: Vec<_> = (all(self).into_iter()).filter(|(_, v)| *v == 0).collect();
+            if lacked.is_empty() {
+                break;
+            }
+            let (skill, _) = lacked[rng.index(lacked.len())];
+            self.raise_skill(skill, i32::from(knowledge.at));
+            let name = match skill {
+                SkillRef::Skill(id) => content.skill_phrase(id),
+                SkillRef::Weapon(id) => content.weapon_skill_phrase(id),
+                SkillRef::Spell(_) => continue,
+            };
+            self.say(Msg::new(msg::health::SKILL_FROM_NOWHERE).role("skill", name));
+        }
+        let mut raised = Vec::new();
+        for _ in 0..knowledge.rises {
+            let room = |&(_, v): &(SkillRef, u16)| v > 0 && v < u16::from(most);
+            let had: Vec<_> = all(self).into_iter().filter(room).collect();
+            if had.is_empty() {
+                break;
+            }
+            let (skill, _) = had[rng.index(had.len())];
+            self.raise_skill(skill, knowledge.by.roll(&mut rng));
+            if !raised.contains(&skill) {
+                raised.push(skill);
+            }
+        }
+        for skill in raised {
+            self.say(match skill {
+                SkillRef::Weapon(id) => {
+                    Msg::new(msg::combat::SKILL_RISEN).role("how", content.weapon_skill_how(id))
+                }
+                SkillRef::Skill(id) => {
+                    Msg::new(msg::character::SKILL_IMPROVES).role("skill", content.skill_phrase(id))
+                }
+                SkillRef::Spell(_) => continue,
+            });
+        }
+    }
+
+    /// The player's `skill` raised `by` points, within the cap.
+    fn raise_skill(&mut self, skill: SkillRef, by: i32) {
+        let content = self.content.clone();
+        match skill {
+            SkillRef::Skill(id) => self.player_mut().edit(&content).add_skill(id, by),
+            SkillRef::Weapon(id) => {
+                let me = self.player_mut();
+                let value = i32::from(me.weapon_skills.value(id)) + by;
+                (me.weapon_skills).raise_to(id, content.skill_rolls().held(value));
+            }
+            SkillRef::Spell(_) => {}
         }
     }
 

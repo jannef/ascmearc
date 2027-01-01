@@ -229,6 +229,8 @@ fire_troll = "tuli|peikko/1*A"
 follower = { word = "Seuraaja/10", proper = true }
 footpad = "maantie|rosvo/1"
 forest_troll = "metsä|peikko/1*A"
+fricka = { word = "Valanvartija Fricka", proper = true }
+frickas_ram = "Frickan pässi/5"
 frost_giant = "huurre|jättiläinen/38"
 frost_mote = "huurre|hiukkanen/38"
 gallows_dead = "hirsipuu|vainaja/10"
@@ -473,6 +475,8 @@ wise_woman = "tietäjä|nainen/38"
 wolf = "susi/27"
 wormhost = "mato|isäntä/10*J"
 wormlord = "matojen herra/9"
+wotan = { word = "Vaeltaja Wotan", proper = true }
+wotans_wolf = "Wotanin susi/27"
 wraith = "haamu/1"
 wystan = { word = "Musta/10 Wystan/5", proper = true }
 yeth_hound = "päätön/34*C koira/10"

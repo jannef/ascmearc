@@ -137,6 +137,8 @@
 "fire_salamander.0" = "puraisu/2"
 "fire_troll.0" = { word = "kynsi/28", many = true }
 "forest_troll.0" = { word = "kynsi/28", many = true }
+"fricka.0" = "käsi/27"
+"frickas_ram.0" = { word = "sarvi/7", many = true }
 "frost_giant.0" = "suur|kirves/41"
 "gallows_dead.0" = "kieli/26"
 "galvanic_homunculus.0" = "kosketus/39"
@@ -354,6 +356,8 @@
 "wolf.0" = "puraisu/2"
 "wormhost.0" = "nyrkki/5*A"
 "wormlord.0" = "kosketus/39"
+"wotan.0" = "nyrkki/5*A"
+"wotans_wolf.0" = "puraisu/2"
 "wraith.0" = "kosketus/39"
 "yeth_hound.0" = "puraisu/2"
 "zombie.0" = "nyrkki/5*A"

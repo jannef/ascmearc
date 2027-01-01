@@ -1,0 +1,12 @@
+# The First Ring: Fricka's, which she wears on the forty-fifth floor of Dēaþwīc
+# (data/creatures/fricka.toml), which alone places it. Item level 90: a clear will and a long breath
+# for spells. No other ring of the story, and no power over anyone.
+[[unique]]
+id = "the_first_ring"
+name = "the First Ring"
+object = "gold_ring"
+affixes = ["of_the_owl=5", "of_thrift=20", "of_clarity=60"]
+level = 90
+quality = "masterwork"
+phrase = "It has been worn a very long time, by someone who never took it off."
+lore = "The oldest wedding ring there is. Only one of the two who exchanged them kept to it."

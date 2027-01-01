@@ -123,6 +123,16 @@ creature = "waltraute"
 vault = "waltrautes_field"
 
 [[dungeon.endless.boss]]
+depth = 45
+creature = "fricka"
+vault = "frickas_shrine"
+
+[[dungeon.endless.boss]]
+depth = 50
+creature = "wotan"
+vault = "wotans_hall"
+
+[[dungeon.endless.boss]]
 creature = "hrimwyrm"
 vault = "hrimwyrms_bed"
 
@@ -147,11 +157,9 @@ creature = "nihtscinna"
 vault = "nihtscinnas_warren"
 
 [[dungeon.endless.boss]]
-depth = 45
 creature = "waelcyrge"
 vault = "waelcyrges_field"
 
 [[dungeon.endless.boss]]
-depth = 50
 creature = "nithdraca"
 vault = "nithdracas_hoard"

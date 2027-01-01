@@ -1,0 +1,53 @@
+# Campaign-owned: the Ascmearc's own type, which only its files
+# may name.
+#
+# The ninth of the fallen of the Ring who keep Dēaþwīc (#4660), on its forty-fifth floor: Fricka,
+# Wotan's wife, keeper of oaths and marriages, who held him to his word though it cost him his son
+# and then his hall. Once a run (`unique`), in no population: only her shrine places her. She stands
+# behind the two great rams that drew her wagon (frickas_ram.toml): she holds a foe staring, silences
+# them, curses them, and heals the rams. Alone and close to, she is weak.
+[[creature]]
+id = "fricka"
+level = 91
+xp = 465
+xp_percent = 200
+rarity = "very_rare"
+loot = 100
+unique = true
+name = "Fricka the Oath-Keeper"
+first_sight = "\"My husband wanted to spare his son and break his word,\" Fricka says. \"I held him to it. The boy died, and the oath stood.\""
+last_words = "\"I was right,\" Fricka says. \"See what it was worth.\""
+glyph = "@"
+fg = "#e8e0c8"
+speed = 1200
+faction = "layer_keepers"
+traits = ["caster", "sapient", "breathing", "opens-doors", "everlasting"]
+alignment = "good"
+vision = "darkvision"
+sight = 16
+combat = "caster"
+range = 9
+tends = 14
+spells = ["mesmerise", "silence", "evil_eye", "curse_of_sloth", "cure_wounds"]
+mana = 420
+footsteps = 40
+ears = 2
+weight = 66000
+stats = { strength = 14, dexterity = 26, toughness = 30, intelligence = 34, willpower = 42, presence = 40 }
+base_hp = 200
+skills = { concentration = 100, spellcraft = 100, spot = 60 }
+natural = { defence = 6, protection = 6, name = "skin" }
+immune = ["transfixed", "silenced"]
+# A profane corpse: its signature, sure, and three draws.
+on_eat = { message = "It tastes of nothing at all. You sit up straighter.", gives = "oath_bound", profane = { rolls = 3, tiers = { greater = 35, dire = 65 } } }
+blood = "#8a1a2a"
+[creature.attack]
+damage = "3d6"
+damage_type = "bludgeoning"
+name = "hand"
+verb = "strikes"
+to_hit = 8
+[[creature.gear]]
+chance = 100
+one_of = ["unique:the_first_ring"]
+keep = "wear"

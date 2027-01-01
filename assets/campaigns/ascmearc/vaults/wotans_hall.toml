@@ -1,0 +1,29 @@
+# Vault of the Ascmearc: what is left of the hall the giants built and the ring paid for, the lair of
+# Wotan the Wanderer, who keeps Dēaþwīc's fiftieth floor. A long hall of burnt benches, ash on the
+# floor, fire still in its corners, and Wotan before the way down with a wolf on either side. The
+# benches are the only cover. Dēaþwīc's boss row for its fiftieth floor names it, so it is stamped
+# there, for certain, until he is slain, and nowhere else. Its `>` is the floor's only way down:
+# laid as plain floor, it opens when he dies (`world/levels/layer_boss.rs`).
+name = "The hall the ring paid for"
+dungeons = ["deathwic"]
+map = '''
+#########################
+#L..○....○....○....○..LL#
+#......,.....,.....c..o.#
++...○.....○....○....W.>.#
+#.....,....,.......c..r.#
+#L..○....○....○....○$.LL#
+#########################
+'''
+
+[legend]
+"." = "floor"
+"," = "rubble"
+"L" = "lava"
+"○" = "column"
+# He stands before the way down with his wolves beside him, and wakes to what he sees or hears.
+"W" = { terrain = "floor", creature = "wotan" }
+"c" = { terrain = "floor", creature = "wotans_wolf" }
+"$" = { terrain = "floor", objects = ["gold_coin*500"] }
+"o" = { terrain = "floor", loot = "rare" }
+"r" = { terrain = "floor", loot = "rare" }

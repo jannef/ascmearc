@@ -102,6 +102,7 @@ profane_takes_you = { text = "Epäpyhä vie sinut, eikä sinusta jää mitään 
 put_out_pipe = { text = "Sammutat piippusi; poltit {time:gen}.", of = "3e6807" }
 put_out_pipe_came = { text = "{came:bare}; sammutat piippusi. Poltit {time:gen}.", of = "252a47" }
 rotten_no_mind = { by = "what.number", one = "{what:Nom} oli pilaantunut, mutta vatsasi ei välitä.", other = "{what:Nom} olivat pilaantuneet, mutta vatsasi ei välitä.", of = "765b0d" }
+skill_from_nowhere = { text = "Sinulla on taito, jota et ole koskaan oppinut: {skill:nom}." }
 smoke_done = { text = "Poltat piippusi loppuun ja tunnet olosi ihanan levolliseksi.", of = "ea4fbc" }
 starve = { text = "Nääntyt nälkään...", of = "1e60cd" }
 starving = { text = "Olet nääntymässä nälkään! Syö, tai kuolet!", of = "b211b3" }

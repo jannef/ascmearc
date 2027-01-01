@@ -103,14 +103,15 @@ impl Los<'_> {
 }
 
 /// How far the player sees, however bright the light: [`VIEW_RADIUS`], but on the overworld as
-/// far as daylight (and moonlight, and rain) allows; light does not matter there.
+/// far as daylight (and moonlight, and rain) allows; light does not matter there. The given eye
+/// shortens both (`sight_percent`), never below what a night leaves.
 fn range(v: &Viewing) -> i32 {
     let (state, content, talents) = (v.state, v.content, v.talents);
     // The blind feel the cells beside them.
     if talents.senses.blind.is_some() {
         return 1;
     }
-    match &v.sky {
+    let range = match &v.sky {
         Some(sky) if v.overworld => {
             let range = daylight::sight_under(sky, content.climate());
             // Moon-eyed: farther at night; Eyes of the heights: farther by day too.
@@ -124,7 +125,8 @@ fn range(v: &Viewing) -> i32 {
             (range + daylight::gift_sight(&sky.sun, by_day, by_night)).max(SIGHT_NIGHT)
         }
         _ => VIEW_RADIUS,
-    }
+    };
+    (range * (100 + talents.senses.sight_percent) / 100).max(SIGHT_NIGHT)
 }
 
 /// The player's line of sight, and the bond's viewpoint (Hunter's bond, a greater familiar's senses).

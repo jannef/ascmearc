@@ -246,3 +246,68 @@ fn hagens_gift_keeps_the_eater_awake() {
     let mods = w.state.player().talent_mods(&w.content);
     assert!(mods.defence.never_unaware);
 }
+
+/// Fricka's gift: what is good in a deed counts as ever, what is evil counts twice.
+#[test]
+fn frickas_gift_doubles_what_pulls_toward_evil() {
+    let moved = |gift: bool, amount: i32| {
+        let mut w = eater();
+        if gift {
+            let oath = w.content.talents().id("oath_bound").expect("the gift");
+            w.bestow_gift(oath);
+        }
+        let player = w.state.player;
+        let score = |w: &World| w.state.player().rare().alignment.expect("a score").get();
+        let before = score(&w);
+        w.shift_alignment(player, amount);
+        score(&w) - before
+    };
+    assert_eq!(moved(true, 100), moved(false, 100));
+    assert_eq!(moved(true, -100), moved(false, -200));
+}
+
+/// Wotan's corpse: three skills the eater lacked, ten rises, and nothing past the cap.
+#[test]
+fn wotans_meal_hands_out_skills_within_the_cap() {
+    let mut w = eater();
+    empty_the_table(&mut w);
+    let content = w.content.clone();
+    let values = |w: &World| -> Vec<u16> {
+        let me = w.state.player();
+        let skills = (content.skill_ids()).map(|(id, _)| me.skills.value(id).unwrap_or(0));
+        let weapons = (content.weapon_skills().ids()).map(|(id, _)| me.weapon_skills.value(id));
+        skills.chain(weapons).collect()
+    };
+    let before = values(&w);
+    eat(&mut w, "wotan");
+    let after = values(&w);
+    let new = (before.iter().zip(&after)).filter(|(b, a)| **b == 0 && **a > 0);
+    assert_eq!(new.count(), 3);
+    let more = after.iter().sum::<u16>() - before.iter().sum::<u16>();
+    assert!((30 + 20..=30 + 120).contains(&more), "{more}");
+    // Skilled as can be, the eater learns nothing more, and the meal still goes down.
+    for (id, _) in content.skill_ids() {
+        w.player_mut().edit(&content).add_skill(id, 100);
+    }
+    let weapons: Vec<_> = content.weapon_skills().ids().map(|(id, _)| id).collect();
+    for id in weapons {
+        w.player_mut().weapon_skills.raise(id, 100);
+    }
+    eat(&mut w, "wotan");
+    assert!(values(&w).iter().all(|v| *v == 100));
+}
+
+/// The given eye: in the dark below and by day on the land, less far.
+#[test]
+fn the_given_eye_shortens_the_sight() {
+    let w = eater();
+    let gift = w.content.talents().id("the_given_eye").expect("the gift");
+    let mut given = w.clone();
+    given.bestow_gift(gift);
+    let percent = |w: &World| {
+        let mods = w.state.player().talent_mods(&w.content);
+        (mods.senses.sight_percent, mods.magic.mana_regen_percent)
+    };
+    assert_eq!(percent(&w), (0, 0));
+    assert_eq!(percent(&given), (-40, 100));
+}

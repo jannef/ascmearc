@@ -23,6 +23,9 @@ pub enum FaithEffect {
     /// Every piety gain is `percent` more, rounded down; a loss stays whole (Anointed, the
     /// paladin's; `world/faith/piety.rs`).
     PietyGain { percent: u16 },
+    /// Every deed that moves its alignment toward evil moves it this percent more (Oath-bound;
+    /// `World::shift_alignment`).
+    EvilDeedsPercent { value: i32 },
     /// The class active Lay on hands: it spends all the mana held and heals `heal_per_mana` hit
     /// points a point spent. `shield_seconds` is how long its overheal's shield lasts
     /// (`World::grant_shield`).
@@ -69,6 +72,8 @@ pub struct FaithMods {
     pub prayer_price: Option<u16>,
     /// Every piety gain, this percent more (Anointed; summed).
     pub piety_gain: u16,
+    /// A move of its alignment toward evil, this percent more (Oath-bound; summed).
+    pub evil_deeds_percent: i32,
     /// The active Lay on hands, if it has it.
     pub lay_on_hands: Option<LayOnHands>,
     /// The active Smite, if it has it.
@@ -88,6 +93,7 @@ impl FaithMods {
             FaithEffect::PietyGain { percent } => {
                 self.piety_gain = self.piety_gain.saturating_add(percent);
             }
+            FaithEffect::EvilDeedsPercent { value } => self.evil_deeds_percent += value,
             FaithEffect::LayOnHands {
                 heal_per_mana,
                 shield_seconds,
