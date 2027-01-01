@@ -157,7 +157,8 @@ type End = Option<bool>;
 /// neighbours is walkable, at that corner's end of the side (the overworld is walked diagonally
 /// too); (3) if that leaves none, one way on one side, chosen by a hash of the cell. A way on a
 /// side with no square across it is plain open ground on the rim, placed by the same hash. The
-/// map's rim has none. A way placed after a side's first ports keeps [`GAP`] from them.
+/// map's rim has none, nor on the world a side with a mountain's square across it, solid rock. A
+/// way placed after a side's first ports keeps [`GAP`] from them.
 pub(super) fn route(
     content: &Content,
     area: &LocalArea<'_>,
@@ -185,6 +186,11 @@ pub(super) fn route_in(
         world.is_some()
             && content.fill_at(area.overworld, area.pos.step(d))
                 == Some(crate::content::Fill::River)
+    };
+    // On the world a mountain's square is rock in every cell: no way leads into it.
+    let rock = |d: Dir| {
+        world.is_some()
+            && content.fill_at(area.overworld, area.pos.step(d)) == Some(crate::content::Fill::Rock)
     };
     let walkable =
         |d: Dir| (area.neighbor(d)).is_some_and(|t| content.terrain(t).walkable) || river(d);
@@ -282,7 +288,7 @@ pub(super) fn route_in(
                 }
             }
         }
-        if !walkable(side) {
+        if !walkable(side) && !rock(side) {
             for (end, corner) in corners(side).into_iter().enumerate() {
                 if walkable(corner) {
                     let at_end = on(side, &way, Some(end == 1), &ports);
@@ -296,6 +302,7 @@ pub(super) fn route_in(
         let first = crate::rng::lattice(seed, "way_out", 2, (x, y)) % 4;
         if let Some(way) = (0..4)
             .map(|i| SIDES[((first + i) % 4) as usize])
+            .filter(|side| !rock(*side))
             .find_map(|side| on(side, &way, None, &ports).pop())
         {
             ports.push(way);
