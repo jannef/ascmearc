@@ -26,7 +26,8 @@ cracks.
 
 {{#include generated/dungeon-endless.md}}
 
-The first floor's danger is 1 too, and each floor down adds 2: the fifth stands at 9, the fiftieth at 99. Nothing lives here of its own: every draw is a
+The first floor's danger is 1 too, and each floor down adds 2: the fifth stands at 9, the fiftieth
+at 99. Nothing lives here of its own: every draw is a
 [stray](dungeons.md#who-lives-there-and-how-many), so anything that may stray in the Ascmearc comes
 at its danger. No creature stands higher than the top of that roster, so from the floor in the table
 on, the draws stay as they are while the floors go on. [Items](magic-items.md) stop improving where

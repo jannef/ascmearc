@@ -114,7 +114,8 @@ fn an_entrance_is_as_dangerous_as_the_first_level_and_its_folk_are_in_the_cave()
         come_down(&mut w, at);
         let (floor, first) = (at.0.first_id(), at.0.level_id(1));
         assert_eq!(w.danger(&floor), w.danger(&first));
-        let folk = &(CONTENT.spawning(&floor)).expect("a danger").2.population;
+        let spawning = CONTENT.spawning(&floor).expect("a danger").2;
+        let folk = &spawning.population;
         let level = w.state.current();
         let square = level.place_area(w.player_pos());
         let of_it: Vec<Pos> = (w.state.actors.values())
@@ -122,7 +123,11 @@ fn an_entrance_is_as_dangerous_as_the_first_level_and_its_folk_are_in_the_cave()
             .filter(|a| folk.contains(&a.creature))
             .map(|a| a.pos)
             .collect();
-        // Dēaþwīc has no folk of its own: whoever is under its rock strayed there.
+        // Where all that comes is a stray, whoever is under the rock will do.
+        assert!(
+            spawning.odds.stray == 100 || !of_it.is_empty(),
+            "{floor}: no folk"
+        );
         let within = |a: &&Actor| a.level == SURFACE && a.id != w.state.player;
         let mut within = (w.state.actors.values()).filter(within).map(|a| a.pos);
         assert!(within.any(|p| under_rock(&w, p)), "nobody at {floor}");

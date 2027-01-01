@@ -115,7 +115,7 @@ fn draw(seed: u64, name: &str, stack: &Stack) -> Vec<Pos> {
 
 /// Refuses a branch with a floor whose stairs and named vaults never fit together.
 pub(crate) fn check(content: &Content, def: &DungeonDef) -> Result<(), String> {
-    // An endless branch's one floor is every floor.
+    // An endless branch's: its entrance and the one floor that is every floor.
     for depth in def.first() + 1..=def.depth {
         let lies = |d| def.plan(d).map(LevelPlan::lies);
         if let (Some(above), Some(below)) = (lies(depth - 1), lies(depth))

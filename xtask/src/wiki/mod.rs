@@ -380,6 +380,27 @@ mod tests {
         );
     }
 
+    /// Dēaþwīc has no last level: its row of odds holds for all, and its entrance, the one part of
+    /// it that is always the same, has its own numbers.
+    #[test]
+    fn an_endless_branch_s_entrance_is_told_and_its_levels_have_no_last() {
+        let files = &*GENERATED;
+        let text = |name: &str| &files.iter().find(|(n, _)| n == name).expect("file").1;
+        let odds = text("branch-odds.md");
+        assert!(
+            odds.contains("| Dēaþwīc, the entrance and every level under it |"),
+            "{odds}"
+        );
+        let floors = text("dungeon-floors.md");
+        let crag = "| Dēaþwīc | voronoi (the entrance) | 56×21 | 1 | strays alone |";
+        assert!(floors.contains(crag), "{floors}");
+        let places = text("dungeons.md");
+        assert!(
+            places.contains("; the entrance 30 per 1000 walkable cells, 5 to 12 |"),
+            "{places}"
+        );
+    }
+
     /// What systems have affixes: every affix a row.
     #[test]
     fn the_systems_table_has_every_affix() {

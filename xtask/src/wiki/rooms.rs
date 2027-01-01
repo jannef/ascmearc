@@ -290,7 +290,12 @@ pub(super) fn branch_odds(content: &Content) -> String {
             if depth < def.depth && odds(depth + 1) == odds(depth) {
                 continue;
             }
-            let levels = if from == depth {
+            let levels = if def.endless.is_some() && depth == def.depth {
+                match from {
+                    0 => format!("{}, the entrance and every level under it", def.name),
+                    _ => format!("{}, every level from {from} down", def.name),
+                }
+            } else if from == depth {
                 def.level_name(depth)
             } else {
                 // A tower's floors are named from its ground floor (`DungeonDef::level_name`).
