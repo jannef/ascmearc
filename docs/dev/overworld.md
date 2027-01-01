@@ -34,7 +34,7 @@ The rules are in `spec/07-generation.md`; the generators' shared contract is `ma
   would say of a floor (danger, population, loot, arrival) is the dungeon's to say. The player
   arrives in it at the first step into it, by `>` or on foot (`World::cave_step`).
 - **A hidden entrance is hidden on the map alone** (the owner): it stands from the start, and the
-  sight of its mouth, or of a drawn one's paving, finds it (`World::find_mouths`).
+  sight of its mouth, or of a drawn one's floor, finds it (`World::find_mouths`).
 - The way to the ducal ring uses no passage and no portal, so nothing that shuts one closes it.
 - **While the player is on a storey, the land under it is held**: loaded and frozen
   (`World::hold_land`), so its air shows the land as it stood.

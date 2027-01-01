@@ -96,7 +96,7 @@ gifts drawn at random, and a hard pull toward evil (see [Profane gifts](profane-
 Micelfenn: its ruin above the water, and under it eight floors of cellars and crypts, at 6 °C. No
 road leads there. Sister Hild marks it on your map as you take up her [quest](quests.md) **The fen
 minster**, the one after she has her chalice back. The ruin stands there before that too: walk into
-the fen until you see its paving and you have found it (see
+the fen until you see its floor and you have found it (see
 [Hidden locations](overworld.md#hidden-locations)).
 
 Press `>` on its cell and you stand on a hump of grass in the fen, with the west front of the church
