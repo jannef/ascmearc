@@ -4,9 +4,9 @@
 
 use crate::ability::Ability;
 use crate::content::{GiftTier, SignActive};
+use crate::object::Stack;
 use crate::stats::Stat;
 use crate::test_support::times_said;
-use crate::object::Stack;
 use crate::world::character::craving_tests::eat;
 use crate::world::test_actors::{bare_warrior, object, wear};
 use crate::world::*;

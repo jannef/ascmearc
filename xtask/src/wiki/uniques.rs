@@ -146,7 +146,10 @@ fn power_text(content: &Content, u: &UniqueDef) -> String {
         p => format!("its bearer resists {p}% of {} damage", kind(k)),
     }));
     if u.penetration != 0 {
-        all.push(format!("its blows ignore {} points of Protection", u.penetration));
+        all.push(format!(
+            "its blows ignore {} points of Protection",
+            u.penetration
+        ));
     }
     if u.bash != 0 {
         all.push(format!("its bashes deal {:+} damage", u.bash));

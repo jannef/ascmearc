@@ -1454,8 +1454,7 @@ impl Actor {
                     (
                         attack,
                         self.local(stack, content),
-                        def.penetration
-                            + stack.unique(content).map_or(0, |u| u.penetration),
+                        def.penetration + stack.unique(content).map_or(0, |u| u.penetration),
                         def.added,
                     )
                 }

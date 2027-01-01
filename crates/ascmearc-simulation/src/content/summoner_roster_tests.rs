@@ -19,10 +19,11 @@ fn every_summoner_summons_and_belongs_to_another_tribe() {
         );
         if is_tagged {
             assert!(
-                def.unique || (def.traits.iter()).any(|t| {
-                    let t = &content.traits()[t.place()];
-                    t.means.is_none() && t.id != "summoner" && t.id != "caster"
-                }),
+                def.unique
+                    || (def.traits.iter()).any(|t| {
+                        let t = &content.traits()[t.place()];
+                        t.means.is_none() && t.id != "summoner" && t.id != "caster"
+                    }),
                 "{}: a summoner is of some other tribe too",
                 def.id
             );
