@@ -32,24 +32,20 @@ ears = 0
 weight = 82000
 stats = { strength = 26, dexterity = 18, toughness = 28, intelligence = 14, willpower = 12, presence = 24 }
 base_hp = 150
-weapon_skills = { shields = 40, heavy_armour = 60 }
+weapon_skills = { long_blades = 60, sword_and_board = 50, heavy_armour = 60 }
 # A profane corpse: its signature, sure, and one draw.
 on_eat = { message = "A king's table never served worse.", gives = "borrowed_glory", profane = { rolls = 1, tiers = { lesser = 60, greater = 40 } } }
 blood = "#7a1a1a"
-# A cut and the stroke back, in one attack.
-[[creature.attack]]
-damage = "4d8"
-damage_type = "slashing"
-name = "sword"
-verb = "cuts"
+[creature.attack]
+damage = "3d8"
+damage_type = "bludgeoning"
+name = "fist"
+verb = "strikes"
 to_hit = 7
-threat = 19
-[[creature.attack]]
-damage = "2d8"
-damage_type = "slashing"
-name = "sword"
-verb = "slashes"
-to_hit = 5
+[[creature.gear]]
+chance = 100
+one_of = ["long_sword"]
+keep = "wield"
 [[creature.gear]]
 chance = 100
 one_of = ["unique:borrowed_crown"]

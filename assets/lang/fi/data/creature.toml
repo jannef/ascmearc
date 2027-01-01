@@ -1408,14 +1408,8 @@ last_words = { text = "\"Minusta lauletaan yhä\", Gunther sanoo. \"Joka sana si
 
 
 [gunther.attack.0]
-verb = { text = "viiltää" }
-you = { text = "viillät" }
-
-
-[gunther.attack.1]
-verb = { text = "sivaltaa" }
-you = { text = "sivallat" }
-
+verb = { text = "lyö" }
+you = { text = "lyöt" }
 
 [gunther.on_eat]
 message = { text = "Yhdenkään kuninkaan pöydässä ei ole tarjottu huonompaa." }
@@ -1427,9 +1421,8 @@ last_words = { text = "\"Nyt minäkin saan unohtaa sen\", Gutrune sanoo." }
 
 
 [gutrune.attack.0]
-verb = { text = "pistää" }
-you = { text = "pistät" }
-
+verb = { text = "raapii" }
+you = { text = "raavit" }
 
 [gutrune.on_eat]
 message = { text = "Makeaa, kuin viiniin olisi sekoitettu jotakin. Unohdat, mitä olit ajattelemassa." }

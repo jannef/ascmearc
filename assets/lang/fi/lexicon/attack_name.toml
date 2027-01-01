@@ -164,9 +164,8 @@
 "grundwyrgen.0" = "kynsi/28"
 "grundwyrgen.1" = "kynsi/28"
 "grundwyrgen.2" = "puraisu/2"
-"gunther.0" = "miekka/9*A"
-"gunther.1" = "miekka/9*A"
-"gutrune.0" = "tikari/6"
+"gunther.0" = "nyrkki/5*A"
+"gutrune.0" = { word = "kynsi/27", plural_only = true }
 "hand_of_glory.0" = "kosketus/39"
 "hare.0" = "potku/1"
 "headless_knight.0" = "isku/1"

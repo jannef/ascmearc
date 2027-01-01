@@ -40,9 +40,9 @@ on_eat = { message = "Sweet, like something stirred into wine. You forget what y
 blood = "#7a1a1a"
 [creature.attack]
 damage = "2d6"
-damage_type = "piercing"
-name = "dagger"
-verb = "stabs"
+damage_type = "slashing"
+name = "nails"
+verb = "scratches"
 to_hit = 4
 [[creature.gear]]
 chance = 100
