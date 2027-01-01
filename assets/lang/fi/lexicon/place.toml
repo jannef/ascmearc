@@ -48,6 +48,7 @@
 "level.ascmearc.legend.V" = { word = "Holtwīc", proper = true }
 "level.ascmearc.legend.^" = { word = "Fyrbeorg", proper = true }
 "level.ascmearc.legend.g" = { word = "Līctūn", proper = true }
+"level.brocenburg_ruin" = { word = "Brocenburg", proper = true }
 "level.ceaptun" = { word = "Cēaptūn", proper = true }
 "level.ceaptun.legend.f" = "alttari|porras/41*K"
 "level.ceaptun.legend.N" = "palkkio|taulu/1"

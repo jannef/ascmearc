@@ -500,8 +500,9 @@ dark court. On the first floor, somewhere far off, pipes are playing.
 Four more dungeons are the lairs of the criminals the [Weyfarers' Gilde](guild.md#the-wanted) wants
 dead. Each is four floors deep, of danger 6 on the first floor and 9 on the fourth. Each is
 [hidden](overworld.md#hidden-locations) until Wat One-Eye names its criminal and marks it on your
-map; he never tells of the other three. You may still come upon Bānfeld on your own. No one trades
-in any of them. At the bottom of each, and nowhere else, the criminal waits in a room of their own:
+map; he never tells of the other three. You may still come upon Bānfeld or Brocenburg on your own.
+No one trades in any of them. At the bottom of each, and nowhere else, the criminal waits in a room
+of their own:
 
 - **Wyrtholm**, the herb islet, is the caves the water hollowed under an islet out in Micelfenn
   (9 °C): long passages from one cave to the next.
@@ -520,12 +521,21 @@ in any of them. At the bottom of each, and nowhere else, the criminal waits in a
   round, eight-sided, or a cross. Its traps are arrows, spears, pits, and alarms, and rusty keys
   open its locked rooms. At the bottom is the **unhallowed chapel**: bones heaped along the walls, two zombies in the aisle,
   and Osrick at an altar he defiled.
-- **Brocenburg**, the broken fort, is the cellars under the ruined tower in Holegnwudu. **Sergeant
-  Herrick** sells his axe to the goblins there. With him are goblins with their archers and chiefs,
-  footpads who ran with him, bats in the broken roof, and now and then an ogre he hired, far
-  stronger than the floor. Its rooms are plain and square. Its traps are arrows, spears, and alarms,
-  and iron keys open its locked rooms. At the bottom is the **captain's hall**: the old table broken
-  up, the captain he killed under a cairn in the corner, and Herrick in the captain's place, with
-  two goblins at the door.
+- **Brocenburg**, the broken fort, is a ruined fort in Holegnwudu and the cellars under its keep.
+  **Sergeant Herrick** sells his axe to the goblins there, and is found on the fourth floor. With him
+  are goblins with their archers and chiefs, footpads who ran with him, bats in the broken roof, and
+  now and then an ogre he hired, far stronger than the floor.
+
+  The ruin is on the land: `>` on its cell brings you to the old lane before the gatehouse. The fort
+  is already the dungeon, at danger 6, with 10 of the first floor's creatures in it, and you have
+  arrived with your first step into it. The gate is gone. You can also climb in over the fallen north
+  wall, through the hole in the east wall, or by the postern in the west. The stairs down are in the
+  store at the back of the keep. A [chest](chests.md) stands in the keep's bedchamber, and a locked
+  one in the store.
+
+  The rooms of the cellars are plain and square. Their traps are arrows, spears, and alarms, and iron
+  keys open their locked rooms. At the bottom is the **captain's hall**: the old table broken up, the
+  captain he killed under a cairn in the corner, and Herrick in the captain's place, with two goblins
+  at the door.
 
 See also: [Dungeons and danger](dungeons.md), [Hellegeat](pits.md), and [Quests](quests.md).
