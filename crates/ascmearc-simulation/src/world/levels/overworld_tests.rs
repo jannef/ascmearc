@@ -706,3 +706,20 @@ fn up_returns_to_the_cell_in_a_normal_action() {
     assert_eq!(world.player_pos(), cell);
     assert_eq!(last_message(&world), "You return to the Wildlands.");
 }
+
+/// The given eye (`sight_percent`) shortens the day's sight on an open field by 40 %: nine cells
+/// to five.
+#[test]
+fn the_given_eye_sees_less_far() {
+    let field = format!("{}\n", "\"".repeat(25)).repeat(10);
+    let row = format!("{0}@{0}\n", "\"".repeat(12));
+    let mut world = wilds(&format!("{field}{row}{field}")).world_of("world");
+    world.apply(&Action::SkipTime(Duration::hours(4)));
+    let viewer = world.player_pos();
+    let sees = |w: &World, cells: i32| (w.perception()).is_visible(viewer - Pos::new(0, cells));
+    assert!(sees(&world, SIGHT_DAY));
+    let gift = world.content.talents().id("the_given_eye");
+    world.bestow_gift(gift.expect("the gift"));
+    world.apply(&Action::Wait);
+    assert!(sees(&world, 5) && !sees(&world, 6));
+}

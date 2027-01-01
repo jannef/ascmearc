@@ -7,8 +7,8 @@
 
 use crate::action::AttackKind;
 use crate::content::{
-    Benefit, Content, DamageTypeDef, DamageTypeId, FreeBlowTrigger, ObjectId, OnHit,
-    Ref, Role, StatusDef, StatusId, WeaponAbility, WeaponSkillDef, WeaponSkillId,
+    Benefit, Content, DamageTypeDef, DamageTypeId, FreeBlowTrigger, ObjectId, OnHit, Ref, Role,
+    StatusDef, StatusId, WeaponAbility, WeaponSkillDef, WeaponSkillId,
 };
 use crate::damage::{Kinds, Rider};
 use crate::world::FreeBlows;

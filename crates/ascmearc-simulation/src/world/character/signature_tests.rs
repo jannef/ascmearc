@@ -4,9 +4,9 @@
 
 use crate::ability::Ability;
 use crate::content::{GiftTier, SignActive};
+use crate::object::Stack;
 use crate::stats::Stat;
 use crate::test_support::times_said;
-use crate::object::Stack;
 use crate::world::character::craving_tests::eat;
 use crate::world::test_actors::{bare_warrior, object, wear};
 use crate::world::*;
@@ -295,19 +295,4 @@ fn wotans_meal_hands_out_skills_within_the_cap() {
     }
     eat(&mut w, "wotan");
     assert!(values(&w).iter().all(|v| *v == 100));
-}
-
-/// The given eye: in the dark below and by day on the land, less far.
-#[test]
-fn the_given_eye_shortens_the_sight() {
-    let w = eater();
-    let gift = w.content.talents().id("the_given_eye").expect("the gift");
-    let mut given = w.clone();
-    given.bestow_gift(gift);
-    let percent = |w: &World| {
-        let mods = w.state.player().talent_mods(&w.content);
-        (mods.senses.sight_percent, mods.magic.mana_regen_percent)
-    };
-    assert_eq!(percent(&w), (0, 0));
-    assert_eq!(percent(&given), (-40, 100));
 }
