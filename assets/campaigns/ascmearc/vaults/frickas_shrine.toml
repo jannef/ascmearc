@@ -17,12 +17,12 @@ map = '''
 '''
 
 [legend]
-"." = "marble_floor"
+"." = "flagged_floor"
 "○" = "column"
 "Ω" = "brazier"
 # She waits behind her rams; they wake to what they see or hear.
-"F" = { terrain = "marble_floor", creature = "fricka" }
-"R" = { terrain = "marble_floor", creature = "frickas_ram" }
-"$" = { terrain = "marble_floor", objects = ["gold_coin*320"] }
-"o" = { terrain = "marble_floor", loot = "rare" }
-"m" = { terrain = "marble_floor", loot = "magic" }
+"F" = { terrain = "flagged_floor", creature = "fricka" }
+"R" = { terrain = "flagged_floor", creature = "frickas_ram" }
+"$" = { terrain = "flagged_floor", objects = ["gold_coin*320"] }
+"o" = { terrain = "flagged_floor", loot = "rare" }
+"m" = { terrain = "flagged_floor", loot = "magic" }
