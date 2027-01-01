@@ -976,17 +976,17 @@ you = { text = "puret", of = "624b7b" }
 message = { text = "Sitkeää, riistanmakuista sudenlihaa.", of = "1f8479" }
 
 [donner]
-first_sight = { text = "\"Isku kummallekin, ja jättiläisille olisi maksettu\", Donner sanoo. \"Mutta hän oli vannonut heille palkan ja piti keihästään välissämme.\"" }
-last_words = { text = "\"Kuuntele\", Donner sanoo. \"Ei edes kaikua.\"" }
+first_sight = { text = "\"Isku kummallekin, ja jättiläisille olisi maksettu\", Donner sanoo. \"Mutta hän oli vannonut heille palkan ja piti keihästään välissämme.\"", of = "651051" }
+last_words = { text = "\"Kuuntele\", Donner sanoo. \"Ei edes kaikua.\"", of = "433bf5" }
 
 
 [donner.attack.0]
-verb = { text = "lyö" }
-you = { text = "lyöt" }
+verb = { text = "lyö", of = "6fdbe3" }
+you = { text = "lyöt", of = "b4af6a" }
 
 
 [donner.on_eat]
-message = { text = "Hampaasi soivat joka puraisulla." }
+message = { text = "Hampaasi soivat joka puraisulla.", of = "9efdea" }
 
 
 [draugr.attack.0]
@@ -1417,7 +1417,7 @@ you = { text = "puret", of = "624b7b" }
 message = { text = "Eltaantunutta kuin lammen pohja.", of = "7b347c" }
 
 [gunther]
-first_sight = { text = "\"Herttua oli valaveljeni, ja elin hyvin hänen teoillaan\", Gunther sanoo. \"Sitten halusin hänen sormuksensakin. Se on hänellä yhä.\"" }
+first_sight = { text = "\"Herttua oli valaveljeni, ja elin hyvin hänen teoillaan\", Gunther sanoo. \"Sitten halusin hänen sormuksensakin. Se on hänellä yhä.\"", of = "d745b5" }
 last_words = { text = "\"Minusta lauletaan yhä\", Gunther sanoo. \"Joka sana siitä on hänen tekojaan.\"", of = "718f8a" }
 
 
@@ -1426,11 +1426,11 @@ verb = { text = "lyö", of = "6fdbe3" }
 you = { text = "lyöt", of = "b4af6a" }
 
 [gunther.on_eat]
-message = { text = "Herttuan pöydässä ei ole koskaan tarjottu huonompaa." }
+message = { text = "Herttuan pöydässä ei ole koskaan tarjottu huonompaa.", of = "bb6ac0" }
 
 
 [gutrune]
-first_sight = { text = "\"Kaadoin herttualle juoman, jonka piti saada hänet unohtamaan sormuksensa\", Gutrune sanoo. \"Hän joi kaiken eikä unohtanut mitään. Sinäkin näytät väsyneeltä. Kaadanko?\"" }
+first_sight = { text = "\"Kaadoin herttualle juoman, jonka piti saada hänet unohtamaan sormuksensa\", Gutrune sanoo. \"Hän joi kaiken eikä unohtanut mitään. Sinäkin näytät väsyneeltä. Kaadanko?\"", of = "b5e85d" }
 last_words = { text = "\"Nyt minäkin saan unohtaa sen\", Gutrune sanoo.", of = "ddba23" }
 
 
@@ -1443,7 +1443,7 @@ message = { text = "Makeaa, kuin viiniin olisi sekoitettu jotakin. Unohdat, mit�
 
 
 [hagen]
-first_sight = { text = "\"Isäni kasvatti minut noutamaan hänelle yhden sormuksen, ja vartioin herttuaa vuosia päästäkseni sen lähelle\", Hagen sanoo. \"Kerran kurotin sitä kohti. Se on hänen kädessään yhä.\"" }
+first_sight = { text = "\"Isäni kasvatti minut noutamaan hänelle yhden sormuksen, ja vartioin herttuaa vuosia päästäkseni sen lähelle\", Hagen sanoo. \"Kerran kurotin sitä kohti. Se on hänen kädessään yhä.\"", of = "1e1c78" }
 last_words = { text = "\"Isä\", Hagen sanoo, \"riittääkö tämä?\"", of = "6c47f8" }
 
 
@@ -1453,7 +1453,7 @@ you = { text = "lyöt", of = "b4af6a" }
 
 
 [hagen.on_eat]
-message = { text = "Kylmää ja harmaata, täynnä mustaa vettä." }
+message = { text = "Kylmää ja harmaata, täynnä mustaa vettä.", of = "1ffa33" }
 
 [hand_of_glory.attack.0]
 verb = { text = "koskettaa", of = "883c7f" }
@@ -2549,21 +2549,21 @@ you = { text = "sivallat", of = "73e821" }
 message = { text = "Raatolinnun lihaa.", of = "2bdbfc" }
 
 [waltraute]
-first_sight = { text = "\"Sisareni nukkuu tulimuurin takana, koska isämme käski niin\", Waltraute sanoo. \"Rukoilin häntä perumaan sanansa. Edes hän ei voinut.\"" }
-last_words = { text = "\"Kannoin niin monta\", Waltraute sanoo. \"Kuka ratsastaa minun luokseni?\"" }
+first_sight = { text = "\"Sisareni nukkuu tulimuurin takana, koska isämme käski niin\", Waltraute sanoo. \"Rukoilin häntä perumaan sanansa. Edes hän ei voinut.\"", of = "184d62" }
+last_words = { text = "\"Kannoin niin monta\", Waltraute sanoo. \"Kuka ratsastaa minun luokseni?\"", of = "ec91ed" }
 
 
 [waltraute.attack.0]
-verb = { text = "lyö" }
-you = { text = "lyöt" }
+verb = { text = "lyö", of = "6fdbe3" }
+you = { text = "lyöt", of = "b4af6a" }
 
 
 [waltraute.on_eat]
-message = { text = "Sitkeää ja tuulen kuivaamaa. Jalkasi eivät pysy paikoillaan." }
+message = { text = "Sitkeää ja tuulen kuivaamaa. Jalkasi eivät pysy paikoillaan.", of = "8e779e" }
 
 
 [waltraute.summon]
-verb = { text = "kutsuu" }
+verb = { text = "kutsuu", of = "7e83ad" }
 
 [ward_stone.attack.0]
 verb = { text = "näpäyttää", of = "b5826a" }
