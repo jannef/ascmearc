@@ -1216,7 +1216,7 @@ description = { text = "Kulkija, jota ei voi tappaa, kävelee perässäsi niin k
 description = { text = "Toinen silmäsi katsoo nyt muualle: manasi palaa kaksi kertaa nopeammin, mutta et näe yhtä kauas kuin ennen." }
 
 [the_unsleeping]
-description = { text = "Jokin osa sinusta on aina vartiossa: mikään ei nukuta, tainnuta tai pelota sinua eikä yllätä sinua valmistautumatta. Ihmiset tuntevat sen katseen." }
+description = { text = "Jokin osa sinusta on aina vartiossa: mikään ei nukuta, tainnuta tai pelota sinua eikä yllätä sinua valmistautumatta. Ihmiset tuntevat sen katseen.", of = "48a871" }
 
 [thick_blooded]
 description = { text = "Veresi virtaa hitaana ja tummana: haavat vuotavat vähemmän, ja sairaus tarttuu sinuun harvemmin.", of = "6de4c1" }
@@ -1391,7 +1391,7 @@ description = { text = "Onni kulkee kanssasi: pahasti harhaan menevän iskun voi
 description = { text = "Lihasi on riutunut: olet hauraampi kuin ennen.", of = "aa5376" }
 
 [wolf_childs_arm]
-description = { text = "Jokainen miekka tuntee kätesi: osut millä tahansa niistä varmemmin ja lyöt kovempaa, ja olet vahvempi. Omat haavasi umpeutuvat hitaammin." }
+description = { text = "Jokainen miekka tuntee kätesi: osut millä tahansa niistä varmemmin ja lyöt kovempaa, ja olet vahvempi. Omat haavasi umpeutuvat hitaammin.", of = "108bbd" }
 
 
 [wyrm_blooded]

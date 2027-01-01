@@ -1466,17 +1466,17 @@ message = { text = "Makeaa, kuin viiniin olisi sekoitettu jotakin. Unohdat, mit�
 
 
 [hagen]
-first_sight = { text = "\"Isäni kasvatti minut noutamaan hänelle yhden sormuksen\", Hagen sanoo. \"Tapoin sen tähden parhaan miehen, joka on elänyt, ja sitten oman veljeni. Joki sen vei.\"" }
-last_words = { text = "\"Isä\", Hagen sanoo, \"riittääkö tämä?\"" }
+first_sight = { text = "\"Isäni kasvatti minut noutamaan hänelle yhden sormuksen\", Hagen sanoo. \"Tapoin sen tähden parhaan miehen, joka on elänyt, ja sitten oman veljeni. Joki sen vei.\"", of = "849110" }
+last_words = { text = "\"Isä\", Hagen sanoo, \"riittääkö tämä?\"", of = "6c47f8" }
 
 
 [hagen.attack.0]
-verb = { text = "lyö" }
-you = { text = "lyöt" }
+verb = { text = "lyö", of = "6fdbe3" }
+you = { text = "lyöt", of = "b4af6a" }
 
 
 [hagen.on_eat]
-message = { text = "Kylmää ja harmaata, täynnä jokivettä." }
+message = { text = "Kylmää ja harmaata, täynnä jokivettä.", of = "106435" }
 
 [hand_of_glory.attack.0]
 verb = { text = "koskettaa", of = "883c7f" }
@@ -2371,17 +2371,17 @@ message = { text = "Lampaanlihaa, raakana. Se täyttää vatsan.", of = "fbfb28"
 verb = { text = "viskaa", of = "29f535" }
 
 [siegmund]
-first_sight = { text = "\"Isäni jätti minulle miekan, joka ei voinut pettää\", Siegmund sanoo. \"Sitten hän tuli itse ja rikkoi sen, koska oli luvannut.\"" }
-last_words = { text = "\"Onko morsiameni siellä, minne menen?\" Siegmund kysyy. \"Ei? Anna minun sitten maata tässä.\"" }
+first_sight = { text = "\"Isäni jätti minulle miekan, joka ei voinut pettää\", Siegmund sanoo. \"Sitten hän tuli itse ja rikkoi sen, koska oli luvannut.\"", of = "823938" }
+last_words = { text = "\"Onko morsiameni siellä, minne menen?\" Siegmund kysyy. \"Ei? Anna minun sitten maata tässä.\"", of = "5ac5ba" }
 
 
 [siegmund.attack.0]
-verb = { text = "lyö" }
-you = { text = "lyöt" }
+verb = { text = "lyö", of = "6fdbe3" }
+you = { text = "lyöt", of = "b4af6a" }
 
 
 [siegmund.on_eat]
-message = { text = "Laihaa kuin talvinen susi. Kätesi puristuvat kahvaan, jota ei ole." }
+message = { text = "Laihaa kuin talvinen susi. Kätesi puristuvat kahvaan, jota ei ole.", of = "e2e0ff" }
 
 
 [skeleton.attack.0]
