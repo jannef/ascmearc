@@ -44,8 +44,9 @@ from the moment the job is given.
    named monster, so only their death counts, however it came, whoever dealt it, and also if it
    came before Wat named them. Pays 500 gold and 800 experience. [Good.](alignment.md)
 5. **Six floors down**: reach the sixth floor of [Dēaþwīc](dungeon-guide.md#dēaþwīc),
-   the endless stair in the grass south of Beorhtburna. You must get past the fifth floor
-   and whatever keeps it. Reaching it once is enough. Pays 600 gold and 900 experience.
+   the endless stair under the rock in the grass south of Beorhtburna. You must get past the
+   fifth floor and whatever keeps it. Reaching it once is enough. Pays 600 gold and 900
+   experience.
    [A little good](alignment.md).
 
 More jobs are to come.

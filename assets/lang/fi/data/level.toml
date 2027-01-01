@@ -79,7 +79,7 @@ opens = { text = "Ysella laulaa yhden pitkän sävelen. Kallio hänen vierellä�
 # The Ascmearc, the overworld: its places' notes (their names are `lexicon/place.toml`'s).
 
 [ascmearc.legend.9]
-note = { text = "Paljaaseen kallioon hakatut portaat vievät alas. Kulunutta tekstiä ovenpalkissa: mitkään portaat eivät vie kahdesti samaan paikkaan.", of = "5c8ed4" }
+note = { text = "Yksinäinen kallio ruohikossa, kylkeen hakattu oviaukko. Kulunutta tekstiä ovenpalkissa: mitkään portaat eivät vie kahdesti samaan paikkaan.", of = "f196a3" }
 
 [ascmearc.legend.D]
 note = { text = "Vuoren juureen on hakattu pieni, siisti oviaukko. Ovenpalkkiin on upotettu jalokivi, liian korkealle, jotta siihen ulottuisi.", of = "251363" }

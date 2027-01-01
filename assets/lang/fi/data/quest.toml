@@ -155,11 +155,11 @@ done = { text = "Kersantti, arkussa! Linnake maksaa arkusta, Kilta maksaa keikas
 
 [guild_deep]
 name = { text = "Kuusi kerrosta alas", of = "bacb85" }
-offer = { text = "Beorhtburnasta etelään, tiestä länteen, on ruohikossa portaat, Dēaþwīc, eikä ne vie koskaan kahdesti samaan paikkaan. Kilta haluu jonkun meikäläisen seisomaan kuudennelle kerrokselle alas, viidennen ohi, muista, ja sen ohi mikä sitä vahtii. Tuu takas kertoo, millasta ilma siellä on.", of = "ece5f9" }
+offer = { text = "Beorhtburnasta etelään, tiestä länteen, seisoo ruohikossa iso vanha kallio, Dēaþwīc, eikä sen portaat vie koskaan kahdesti samaan paikkaan. Kilta haluu jonkun meikäläisen seisomaan kuudennelle kerrokselle alas, viidennen ohi, muista, ja sen ohi mikä sitä vahtii. Tuu takas kertoo, millasta ilma siellä on.", of = "6e2c9d" }
 accept = { text = "Kuus kerrosta. Laske askeleet, äläkä luota niihin, jotka jää taakse.", of = "6d773d" }
 reminder = { text = "Dēaþwīc, Beorhtburnasta etelään, tiestä länteen. Kuudes kerros alas, viidennen ohi.", of = "7a1e79" }
 done = { text = "Kuus alas ja takas ylös pää paikallaan! Terästä, se on. Kilta ei sano sitä kahdesti.", of = "3df1df" }
-where = { text = "Dēaþwīc on ruohikossa Beorhtburnasta etelään, tiestä länteen.", of = "391296" }
+where = { text = "Dēaþwīc seisoo ruohikossa Beorhtburnasta etelään, tiestä länteen.", of = "186c23" }
 
 # Gammer Wynflæd: the escort and the rowan.
 [taken_under_the_hill]
@@ -177,6 +177,7 @@ where = { text = "Ælfhām on paatsamametsässä, Holtwīcista etelään kahlaam
 name = { text = "Pihlajanoksa", of = "48c5c9" }
 offer = { text = "Metsässä pitää tornia oppinut mies, kultaseni, mestari Ordgar, kummusta lounaaseen. Kirjoja ja messinkiä ja tähtiä. Vie hänelle tää multa: pihlajaa, ja punasta lankaa. Hän tietää kenen se on.", of = "67498b" }
 accept = { text = "Tässä, mä merkkaan tornin sulle. Varo portaita: hän pitää ne kovina kävijöille, eikä hän vieraista välitä.", of = "90f6f5" }
+known = { text = "Sä tiedätkin jo tornin, kultaseni, eikä mulla oo mitään merkattavaa. Varo portaita.", of = "f9570d" }
 reminder = { text = "Mun pihlaja on mestari Ordgarille, kultaseni, hänen tornin huipulle metsässä.", of = "d9db3d" }
 # Said by Ordgar, who is handed the rowan: kirjakieli.
 done = { text = "Pihlajaa ja punaista lankaa. Wynflædin, ja lähetetty tarkoituksella; hän ei tee mitään turhaan. Sitten olet sitä, mitä hän sinusta ajattelee, ja minulla on sinulle käyttöä. Istu toki. Minulla on riita, jonka luo en voi kävellä, ja olet portaillani ansainnut kuulla siitä. Kysy minulta siitä.", of = "34078e" }
@@ -186,7 +187,8 @@ where = { text = "Drȳtorr seisoo Holegnwudussa, haltiakummusta lounaaseen; velh
 [the_wizards_quarrel]
 name = { text = "Velhojen riita", of = "d45f8f" }
 offer = { text = "Tässä maassa on kolme meistä, jotka voivat kutsua itseään velhoiksi, ja se on kaksi liikaa. Rouva Ælfswīð ja mestari Sigeric haluavat kirjani, tornini ja hyvin todennäköisesti pääni. Kahden meistä on kaaduttava. Toivoisin, ettei se olisi minä.", of = "454925" }
-accept = { text = "Wedertorr seisoo nummilla vanhan hautakummun takana, Steorratorr harmaan meren rannalla, ja korkeampana. Olen merkinnyt molemmat sinulle. Heidän torninsa ovat minun torniani korkeampia, eivätkä heidän portaansa ole ystävällisempiä. He tarjoavat sinulle ehtoja; niin he aina tekevät. Juo heidän teetään, jos on pakko, mutta älä allekirjoita mitään.", of = "b73130" }
+accept = { text = "Wedertorr seisoo nummilla vanhan hautakummun takana, Steorratorr harmaan meren rannalla, ja korkeampana. Olen merkinnyt molemmat sinulle. Heidän torninsa ovat minun torniani korkeampia, eivätkä heidän portaansa ole ystävällisempiä. Ehtojen tarjoaminen on velhon ensimmäinen ase. Juo teetä, jos on pakko, mutta älä allekirjoita mitään.", of = "97f222" }
+known = { text = "Olet jo löytänyt heidän molempien tornit, joten minulla ei ole mitään merkittävää. Ehtojen tarjoaminen on velhon ensimmäinen ase. Juo teetä, jos on pakko, mutta älä allekirjoita mitään.", of = "c28ac7" }
 reminder = { text = "Kaksi velhoa. Minulle kerrotaan, että olet taitava portaissa, ja minä olen yhä täällä, mikä on se puoli asiasta, josta pidän.", of = "1eb606" }
 where = { text = "Rouva Ælfswīð pitää tornia nummilla, mestari Sigeric toista harmaan meren rannalla; kumpikin asuu ylimmässä kerroksessa.", of = "47744d" }
 

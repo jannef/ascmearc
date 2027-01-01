@@ -72,14 +72,23 @@ fn arriving_on_the_overworld_any_other_way_reveals_nothing() {
     let mut w = World::new(content.clone(), "ascmearc", None).expect("a run");
     w.travel("fyrdelf:1", None).expect("down into Fyrdelf");
     alone(&mut w);
-    act(&mut w, "ascend");
+    act(&mut w, "ascend levelup:auto");
     assert_eq!(w.state.here().id, "fyrdelf:0");
     assert_eq!(w.state.current_level, SURFACE);
+    to_the_map(&mut w);
     assert!(!w.state.revealed.contains("utgang"));
     assert!(!locations(&w).contains("Ūtgang"));
     // Out of Dēaþwīc, open to all.
     let mut w = World::new(content, "deathwic", None).expect("a run");
-    act(&mut w, "ascend");
+    act(&mut w, "ascend levelup:auto");
+    assert_eq!(w.state.here().id, "deathwic:0");
+    to_the_map(&mut w);
+    assert!(w.state.revealed.is_empty());
+}
+
+/// Out of an entrance to the map, nobody about to refuse it.
+fn to_the_map(w: &mut World) {
+    alone(w);
+    act(w, "ascend");
     assert_eq!(w.perception().level_id(), "ascmearc");
-    assert!(!w.state.revealed.contains("utgang"));
 }

@@ -74,8 +74,8 @@ fn a_world_whose_places_do_not_fit_together_is_refused() {
             "floor 3 shares no chunk with the floor above it",
         ),
         (
-            ("deathwic", "size = [80, 21]"),
-            "size = [80, 21]\nz = 4",
+            ("deathwic", "from = 3"),
+            "from = 3\nz = 4",
             "lies outside the world",
         ),
         (bottom, "from = 3\nz = 7", "floors lie at even depths"),

@@ -146,36 +146,22 @@ fn the_first_floor_reached_from_below_still_climbs_out() {
     let mut w = start(2);
     take(&mut w, StairsDir::Down);
     take(&mut w, StairsDir::Up);
-    assert_eq!(stairs(&w, StairsDir::Up).to.as_deref(), Some("ascmearc"));
+    let up = stairs(&w, StairsDir::Up).to;
+    assert_eq!(up.as_deref(), Some(floor(0).as_str()));
 }
 
 #[test]
-fn up_from_the_first_floor_leaves_to_the_location_on_the_overworld() {
-    let mut w = start(2);
-    take(&mut w, StairsDir::Up);
-    assert_eq!(w.state.current_level, "ascmearc");
-    let location = CONTENT.level("ascmearc").expect("the overworld");
-    let way_in = (location.stairs.iter()).find(|s| s.pos == w.player_pos());
-    assert_eq!(
-        way_in.and_then(|s| s.to.as_deref()),
-        Some(floor(1).as_str())
-    );
-    assert!(floors(&w).is_empty(), "no floor is left at all");
-    assert!(said(&w).iter().any(|m| m.contains("climb out")));
-}
-
-#[test]
-fn the_way_in_makes_a_new_first_floor_and_says_so() {
+fn the_crag_on_the_land_leads_down_to_a_new_first_floor_each_time() {
     let mut w = start(2);
     let left = w.state.current().terrain.clone();
     take(&mut w, StairsDir::Up);
-    w.apply(&Action::Descend);
+    assert_eq!(w.state.here().id, floor(0));
+    assert!(floors(&w).is_empty(), "no floor under it is left at all");
+    let words = |m: &String| m.contains("no stair goes twice");
+    assert_eq!(said(&w).iter().filter(|m| words(m)).count(), 1);
+    run(&mut w, "levelup:auto descend");
     assert_eq!(w.state.current_level, floor(1));
     assert_ne!(w.state.current().terrain, left);
-    assert!(
-        said(&w).iter().any(|m| m.contains("no stair goes twice")),
-        "the words over the stair"
-    );
 }
 
 #[test]
@@ -548,4 +534,32 @@ fn a_floor_of_either_kind_has_a_way_up_and_a_way_down() {
     for caves in [true, false] {
         assert_eq!(floor_of_kind(caves).stairs.len(), 2, "caves {caves}");
     }
+}
+
+/// The entrance on the land is kept as any floor is, and the floor under it is new each time.
+#[test]
+fn the_crag_is_kept_and_the_floor_under_it_forgotten() {
+    let mut w = start(1);
+    let first = |w: &World| w.state.levels[&floor(1)].terrain.clone();
+    let was = first(&w);
+    take(&mut w, StairsDir::Up);
+    assert_eq!(w.state.here().id, floor(0));
+    assert!(!w.state.levels.contains_key(&floor(1)));
+    let down = w.player_pos();
+    let pick = crate::test_support::gives(&mut w, "pick_axe", 1);
+    let letter = char::from(b'a' + u8::try_from(pick).expect("a letter"));
+    run(&mut w, &format!("drop:{letter}"));
+    let pick = w.content.object_id("pick_axe").expect("a pick-axe");
+    let lies = |w: &World| {
+        let pile = w.state.current().objects.get(&down);
+        pile.is_some_and(|p| p.iter().any(|s| s.object == pick))
+    };
+    assert!(lies(&w));
+    crate::test_support::stand_at(&mut w, down);
+    run(&mut w, "levelup:auto descend");
+    assert_eq!(w.state.current_level, floor(1));
+    assert_ne!(first(&w), was);
+    take(&mut w, StairsDir::Up);
+    assert_eq!(w.player_pos(), down);
+    assert!(lies(&w));
 }

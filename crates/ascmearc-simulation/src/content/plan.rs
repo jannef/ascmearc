@@ -128,7 +128,7 @@ impl Places {
         }
         let branches: Vec<&DungeonDef> = (content.dungeons())
             .filter(|d| d.campaign.as_deref() == Some(campaign))
-            .filter(|d| d.endless.is_none() && d.portal.is_none())
+            .filter(|d| d.depths_in_world().next().is_some())
             .collect();
         let entrance = |def: &DungeonDef| {
             (locations.iter()).find_map(|(c, to)| (*to == def.first_id()).then_some(*c))
@@ -190,7 +190,7 @@ impl Places {
         map: (i32, i32),
         (def, base): (&DungeonDef, Chunk),
     ) -> Result<(), String> {
-        for depth in def.depths() {
+        for depth in def.depths_in_world() {
             let Some(floor) = def.plan(depth) else {
                 continue;
             };
