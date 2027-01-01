@@ -623,8 +623,8 @@ impl Content {
                 "has not one `>`, without `to`",
             ),
             (
-                map.arrival.is_some() || map.spawning.is_some(),
-                "has an `arrival` or a `danger`, which are the branch's",
+                map.spawning.is_some(),
+                "has a `danger`, which is the branch's",
             ),
         ];
         match wrong.into_iter().find(|(wrong, _)| *wrong) {

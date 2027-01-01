@@ -248,7 +248,7 @@ MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM
 "g" = { terrain = "graveyard", name = "Līctūn", to = "lictun" }
 # The village at the west road's end, on the edge of the holly wood.
 "V" = { terrain = "town", name = "Holtwīc", to = "holtwic" }
-"1" = { terrain = "barrow", name = "Cealdhlāw", to = "cealdhlaw:1" }
+"1" = { terrain = "barrow", name = "Cealdhlāw", to = "cealdhlaw:0" }
 # The little cave in the foot of the wall, two cells from the pass: the first and easiest dungeon.
 "8" = { terrain = "cave_mouth", name = "Lytelscræf", to = "lytelscraef:0" }
 # Open to anyone, far from the pass: the branch without a bottom, which forgets each floor left.
@@ -260,7 +260,7 @@ MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM
 "3" = { terrain = "hills", hidden = { id = "fyrdelf", terrain = "mine", to = "fyrdelf:0", name = "Fyrdelf" } }
 # The fairy mound in the holly wood over Ælfhām, the Unseelie court's hall: hidden until Holtwīc's
 # wise-woman tells of it (her quest).
-"E" = { terrain = "forest", hidden = { id = "aelfham", terrain = "barrow", to = "aelfham:1", name = "Ælfhām" } }
+"E" = { terrain = "forest", hidden = { id = "aelfham", terrain = "barrow", to = "aelfham:0", name = "Ælfhām" } }
 # Drȳtorr, Master Ordgar's tower, at the holly wood's western edge south-west of the mound: hidden
 # until the wise-woman sends her rowan to him (her second quest). It leads into the tower's
 # clearing, whose tower is the ground floor.

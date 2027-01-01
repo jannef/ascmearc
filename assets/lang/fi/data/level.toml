@@ -1,6 +1,9 @@
 # Lines of data: hand-made levels (`level:<id>.<field>`). Old English place names stay as
 # written; a place's name takes no case yet (docs/dev/localization.md "Finnish").
 
+[aelfham_mound]
+arrival = { text = "Multa sulkeutuu pään yläpuolella, ja metsä hiljenee. Jossain alhaalla soittavat huilut.", of = "56b9c3" }
+
 [ceaptun]
 arrival = { text = "Cēaptūnissa on markkinapäivä, ja torilla käy kova häly.", of = "c1bfe8" }
 

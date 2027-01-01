@@ -471,14 +471,24 @@ At the bottom, the fourth floor holds the **crystal hollow**, where the
 ## Ælfhām
 
 **Ælfhām**, the elves' home, is the hall of the Unseelie court, the dark one of the
-[fey courts](creatures.md#factions). It lies behind a fairy mound in the holly wood near Holtwīc.
-Its way in is [hidden](overworld.md#hidden-locations): the mound looks like any other stretch of
-the wood.
+[fey courts](creatures.md#factions). It lies under a fairy mound in the holly wood near Holtwīc. The
+mound is [hidden](overworld.md#hidden-locations) on your map until Gammer Wynflæd marks it, but it
+stands there all the same: walk there, see the floor inside it, and you have found it.
 
-Behind it is not the inside of a hill but the fey's own country: three floors of narrow ways that
-wind and cross, with a few wide hollows among them, at 4 °C. It has no sun or moon. A dim violet
-[light](light.md#what-light-is) comes from nowhere, and everywhere is just bright enough to see by,
-dimly.
+Press `>` on its cell and you stand in the wood east of it, before the widest of three gaps in a
+ring of trees. Inside the ring are a lawn, a ring of [glowing fungus](terrain.md#terrain-fungus),
+and the mound. It has three doors, north-east, west, and south, and violet light shines out of the
+nearest. The mound is already the dungeon, at [danger](dungeons.md#who-lives-there-and-how-many) 4:
+7 of the first floor's fey live in it, and where both courts are among them, they may have killed
+some of each other before you come. You have arrived, and gain the
+[experience](experience.md#earning-experience) for finding it, with your first step inside. A
+passage runs most of the way round the hall in the middle, and a [chest](chests.md) stands in it, in
+the south. In the hall are the stairs down, and a table laid with bread, berries, and apples.
+
+Below the stairs is not the inside of a hill but the fey's own country: three floors of narrow ways
+that wind and cross, with a few wide hollows among them, at 4 °C. It has no sun or moon. A dim
+violet [light](light.md#what-light-is) comes from nowhere, and everywhere is just bright enough to
+see by, dimly.
 
 Its [danger](dungeons.md#who-lives-there-and-how-many) runs from 4 to 6, and only fey live there:
 [sprites](creatures.md#creature-sprite) and [pixies](creatures.md#creature-pixie),
@@ -493,7 +503,7 @@ Its [traps](traps.md) are [pits](traps.md#trap-pit) and [alarms](traps.md#trap-a
 On its third floor there is always the **moss bower**: a ring of
 [glowing fungus](terrain.md#terrain-fungus) with a bed of moss in its middle, kept by a
 [quickling](creatures.md#creature-quickling) and a [boggle](creatures.md#creature-boggle) of the
-dark court. On the first floor, somewhere far off, pipes are playing.
+dark court. Pipes are playing somewhere far off.
 
 ## The lairs of the wanted
 

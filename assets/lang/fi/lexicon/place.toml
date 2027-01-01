@@ -22,6 +22,7 @@
 "dungeon.wedertorr_tower" = { word = "Wedertorr", proper = true }
 "dungeon.wulfeshol" = { word = "Wulfeshol", proper = true }
 "dungeon.wyrtholm" = { word = "Wyrtholm", proper = true }
+"level.aelfham_mound" = { word = "Ælfhām", proper = true }
 "level.ascmearc" = { word = "Ascmearc", proper = true }
 "level.ascmearc.hidden.aelfham" = { word = "Ælfhām", proper = true }
 "level.ascmearc.hidden.banfeld" = { word = "Bānfeld", proper = true }
@@ -49,6 +50,7 @@
 "level.ascmearc.legend.^" = { word = "Fyrbeorg", proper = true }
 "level.ascmearc.legend.g" = { word = "Līctūn", proper = true }
 "level.brocenburg_ruin" = { word = "Brocenburg", proper = true }
+"level.cealdhlaw_barrow" = { word = "Cealdhlāw", proper = true }
 "level.ceaptun" = { word = "Cēaptūn", proper = true }
 "level.ceaptun.legend.f" = "alttari|porras/41*K"
 "level.ceaptun.legend.N" = "palkkio|taulu/1"

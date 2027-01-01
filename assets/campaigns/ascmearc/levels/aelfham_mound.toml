@@ -1,0 +1,106 @@
+# Ælfhām's mound, the level 0 of its dungeon (`map`, data/dungeons/aelfham.toml): the hill in
+# Holegnwudu that the dark court keeps its hall under. A hand-made outdoor level that takes its
+# danger, folk, loot, and traps from the dungeon; they keep to the floor inside (`ground`), and the
+# wood round it is the land's. The fey's own country begins at the foot of its stair (>), and the
+# dungeon's arrival line is said there.
+#
+# The trees stand too close, in a ring, with three gaps in it; one comes down (@) back from the
+# widest, the east, with the whole near side of the mound before one. Inside are a lawn, a ring of
+# glowing toadstools, and the round mound with its kerb of stones. Under it a gallery runs round a
+# hall, but not all the way: earth stops it in two places. The ways in are three doors, north-east,
+# west, and south, and none faces a door of the hall. Violet light, the light of the country below,
+# shines out of stones by the nearest door and where the ways turn. In the hall the stair stands in
+# a ring of toadstools beside a table laid for guests.
+#
+# The `>` is the cell of the `<` of the floor below: move it only to a cell four in from that
+# floor's edges (the load refuses any other).
+name = "Ælfhām"
+kind = "outdoor"
+ground = "cave_floor"
+arrival = "Earth closes over you, and the wood goes quiet. Somewhere below, pipes are playing."
+map = '''
+TuuuHTuPuuHuuuuuuuuuuuuuuHuuuuTuTuuuTuTuubbuuuuTuuHuHuuHuuuuuu
+uTTPuPubTubuuuuHuHubbTuuuuuuuuuuuTuHuTuuuuuuuTPPTuuHPuTuuuuuPu
+uHuuuuuuuHubHuuPHTuTuuuuuuuuHuuuuuuuuubuHuuHPuuuuuuuubuuuHuuuu
+uuuuuuuuuuuTuuuTbHuTuuuTuuPPuTuuuuuHuuuuuuHbuuuuTuuHuuuuuuuuuu
+uTuuuuuuuuuPuuuuPuuuuuuuuuTuHuuuuHuHuTuuuPHuuuuuuubuuuuuuTuuTu
+uuuuHHuuuuuuuPHHTuuuHHuuuuuuHHuuuHTuuTuuuuuuHuubuubTuuTuuuuTuT
+uuTuTuubPuuuHuuuHuuuuuTuHHPHHHTuuTTPHHHuuubuPTuPuubHuuuTuuuuuu
+buuuuuHHbuuubuuuHuuuuHTTTHHTHTHuuHHHHPHHHTuuHTuuuubuuuuHPuuuuu
+HuuHTuHHuubuHuHuuHuPPTHHTHHTPPPuuTPHTTTPHPTHuuuuPuPuuuuuuTPuuu
+uTbuuuuuuPuuuuTTuTHHTTPTTPTggvvvvgggHTTTHTTPHHHuuuuuuuuuuuHuuu
+uuuuuuubuuTHHuPuHPTTTPHHbggggvgvvgggggvHTTHHTTHuTuuuuuuuuuuHbT
+uHuTuuTuTuuuuuTHTTHTHggggggggvvggggvvggHHHHPTHTPuuuuuuuuuuuubu
+uuHHuuubbbuuuHTTTHHTbggggggggvvvgvvvgvgPHPPHTHHHuuuuuuuuuuuuuu
+TuuHbuuuuHuuHTHHPHggbggggggfffffffffvggHTHTPHHTuuuuuuuuuuuuuuu
+uubuPTPuubuuTHHPHggvvgggfffggvvvvvvgfffbgHPHHHTuuuuuuuuuuuTuuu
+TbuuuTuuTuTHPTHTvbgvvgffggggggvvvgvggvvffggPHPHTuuuuuuuuuuuuuu
+uuuTuTbbuuTHHPHgvvvggfgggggggggggggvvvvggfgggggguuuuuuuuuuuuHu
+uubuHuuuuHTTTTgggvgffgggggggggggggggggggvgffggggguuuuuuuuuuuuu
+ubHuTbPHuTTHHggggvffvggggggggEoEoogggggvvggffggggguuuuuPuuuuHu
+uHuuuubuHHHPTgggbffgggggggEoEEEEEEEEEgggvvvggfgggguuuuHuuTbTHu
+uPuuuuuPHHHTgggggfggggggEoEEEEEEEEEEEoEggggggfggggguuHPuuuuuuT
+uuuuuubPHHHgggbgfggggggEEEEEEEEEEEEEEEEoggggggfggggguuu@uuuuuu
+uuuuuTTTHHHvgvgfggggggoEEEEE........EEEE.ggggggfgggguuuuuTuuuu
+uuuuuHTTPHTvgvvfgggggoEEEEEE.........EEV..gggggfgggguuHTuuuuub
+uuuuuuHHHPvggvfgggggoEEEEEEEEEE.EE.......EEgggggfgggguPTTuuHuu
+uuHuuuPPHHvvgvfgggggEEEEqEEEEEE..EEE....EEogggggfgggvTHHTuuHTu
+uuubuHHPHHgvvvfggggEEEEq..EEEE...EEEE.V.EEEoggggfggggHHTTuuubu
+uuuuuuPHPggggfgggggEEE...EEE.......EEE...EEogggggfggggHHPuubHu
+uHTuuPPTPggggfgggggEEE...EEV...t...VEE...EEEgggggfggggHPTHuHuu
+uuuuTTPTTgbggfggggEEEEV.EEE...t.t...EEE..EEEEggggfggggHHPTTuuu
+uuuTuHHTHbgggfggggoEEE..EE...t...t...EE..EEEoggggfggggHHHPuuTb
+uuuuuTHTHggggfggggEEEE..EE.....>.....EE..EEEoggggfggggHTHHuuuu
+buuuTHHHTggggfggggEEEE..EE...t...t...EE.xEEEEggggfggggHPHTuHuu
+PuuuuTPTHggggfggggoE....EEE...t.t...EEE..EEEoggggfbgggTTHTTuHu
+ubuTuHPTHggggfggggg......EE....t...VEE.x.EEEgggggfggggTHHHuuuu
+uuHuTuTHHggggfggggg..E.......qmnq..EEE...EEogggggfggggHTHuuuuT
+uPuuuuTHTTggggfggvgEEEE.....EE...EEEE...EEEEggggfggggTHTHPbuub
+uuuTuuPHTHggggfggvvvoEEE...EEEEEEEEE...EEEogggggfggggTHTHuuuuH
+uuuHuuHPHPggbgfgggvvEEEE.....EEEEE.....EEEEgggggfggggHTTHuHuub
+ubuTuuTTHHHggggfgggggEEEEE......EE...EEEEogggggfggggTHTTuuuuuu
+uTubHuuHHHHgvvvfggggggEEEEE.c...EVE.EEEEEggggggfggggTPHHubuuuu
+uuuTuuuTTTHvgvvgfggggggoEEEEEEEEEEE.EEEovgvgggfgggbgHPHPuuuuuu
+uHTuuHuuHTHTgggggfggggggEoEEEEEEEEEE.EEgvvvvgfgggggHHTTTuuuHuu
+ubuuuuuuTTHHHvgggffgggggggoEEEEEEEEoggggvgvvffggggHHHTTuuTuTuu
+HuTuuuuuuHHHHgvgggffgggggggggooEEEgggggggggffggbggTPTPuHuuuuuu
+uuuTuHuuPHHTHTgggggffggggggggggggggggggggvffvvgggHHTHHuuuHuuuH
+TubTuuHbuPHHPHPgggbggfggggggggggggggggggvfgvgvvgTPHHTuuubHuuuu
+TuuTuuuuuTuHTHPuggggggffgggggggggggggggffvvggggPPHTHuuuuuuuuuu
+TuHuuTuTuuPuHHuuuggbggggfffgggggggggfffggggvvvPTTHHuuuuuuuuuub
+HTuuHuTuuTuHTuuuHHgggggggggfffffffffggggvgggvTTTHHTuuuuuuuuuuH
+HTHubuuHuuuuuuuHHHPPbgggggbgggggggggggbgvvgPHHHTHHuuuuuuuuHTuu
+uPHuuuuTuHuuuuuTPHHPHggbggggggggggbggggvbvPHHTHPuuuTuuuuuuuubu
+ubbHuuuuuuuuuuuuPHHHHHPPvggggggbggggggvPHPHHHHHuTuHuuuuTuuTuuu
+uTuuuuTuuuuuuuuubHHPHHPHTHHgvvgggvvvTTHHHPTHTPuTuuTuuuuTuuuuuu
+ubPuHuuuuuuuuuuuuuuHTHPTHHHTHHTHTHHTHTTHTHHTuuuuuHuuHuHuuuuuuH
+uuHTuuTuuTuuuuuubuuTHHHHPHPHHHPHHHHHTTPHTHHuHuHTubuuHuHuuuuHuu
+uHuuuuuuPuHbuHuuuuHuTHbuTHTHHTPHHTTHTHTuuuuuuHHuuuuPHuuuTTPuPH
+uuHuubuuuuuHPuuuHTbHuuPuHuuHTHHTTTHuuuuTuuuuTuuTuTuuPuuHbbuuHT
+uuHbuuTTuuuuububuuuuHuHTHuuuuuHubuHPTuuuuuPuuuuuuHbPuTTuuTuuuu
+uuHuuTHuuHuuuHuHTHuTuuTuuHuuHuHuuTuuHuubuubuuuuuuuuuuHuuuuHuuu
+PHuuuTbuubuTTuuuuuTuuuuHuuTbPHuuubuTTuuuTbHTbuuTPuuuuTuuuuuuuT
+uuuHTHuuuuuTuubPuuuTuuuuuuuuuHuuHuHuuuuubHuuuuuuuuuuTuuuTuuuTH
+'''
+
+[legend]
+"g" = "grass"
+"b" = "bush"
+"u" = "forest_floor"
+"T" = "spruce"
+"P" = "pine"
+"." = "cave_floor"
+"c" = { terrain = "chest", ground = "cave_floor" }
+"q" = { terrain = "stool", ground = "cave_floor" }
+"n" = { terrain = "table", ground = "cave_floor", objects = ["apple*3"] }
+"x" = { terrain = "bed", ground = "cave_floor" }
+">" = "stairs_down"
+"E" = "packed_earth"
+"o" = "standing_stone"
+"v" = "bluebells"
+"H" = "tree"
+"t" = { terrain = "fungus", ground = "cave_floor" }
+"f" = { terrain = "fungus", ground = "grass" }
+"V" = { terrain = "crystal", ground = "cave_floor", light = "crystal_portal" }
+"m" = { terrain = "table", ground = "cave_floor", objects = ["bread", "berries*6"] }
+"@" = { terrain = "forest_floor", spawn = "player" }

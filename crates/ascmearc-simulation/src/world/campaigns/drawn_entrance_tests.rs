@@ -56,8 +56,19 @@ fn down_on_a_drawn_entrance_lands_on_its_start_in_sight_of_it() {
         assert_eq!(lies.zip(start).map(|(l, p)| l.cell(p)), Some(me), "{id}");
         assert!(!is_within(&w, &id, me), "{id}: before it, not in it");
         let level = w.state.current();
-        let seen = (level.place_area(me).cells())
-            .filter(|p| is_within(&w, &id, *p) && w.perception.is_visible(*p))
+        // Its floor, or the earth, rock, and stones it is under.
+        let rock = [
+            "packed_earth",
+            "granite",
+            "crag",
+            "standing_stone",
+            "boulder",
+        ];
+        let rock = rock.map(|id| CONTENT.terrain_id(id).expect("a terrain"));
+        let of_it = |p: Pos| is_within(&w, &id, p) || rock.contains(&level.terrain[p]);
+        // The land round the map may have rocks of its own.
+        let seen = (lies.expect("its place").cells.cells())
+            .filter(|p| of_it(*p) && w.perception.is_visible(*p))
             .count();
         assert!(seen > 20, "{id}: {seen} cells of it seen");
     }
@@ -173,8 +184,10 @@ fn a_drawn_entrances_folk_and_loot_are_the_dungeons_and_keep_to_it() {
             .map(|a| a.pos)
             .collect();
         assert!(!of_it.is_empty(), "{id}: nobody there");
+        // The land round the map may have things of its own.
+        let map = (CONTENT.world_of("ascmearc").and_then(|w| w.place(&id))).expect("its place");
         let loot: Vec<Pos> = (level.objects.keys().copied())
-            .filter(|p| square.contains(*p))
+            .filter(|p| map.cells.contains(*p))
             .collect();
         assert!(!loot.is_empty(), "{id}: nothing there");
         for p in loot {
@@ -248,6 +261,88 @@ fn no_door_of_a_drawn_entrance_opens_onto_walls() {
             );
         }
     }
+}
+
+/// Under the open sky a roofed ground would be a bare patch in the snow, and an arrival before the
+/// place: one touches the open land only at a way in, between two walls.
+#[test]
+fn no_roof_of_a_drawn_entrance_lies_out_in_the_open() {
+    let mut bare = Vec::new();
+    for (id, at) in drawn() {
+        let w = come_down(at);
+        let level = w.state.current();
+        let open = |p: Pos| level.is_walkable(&w.content, p);
+        let roofed = |p: Pos| level.roofed_at(&w.content, p);
+        // Not its doors, nor what fell in with a roof.
+        let land = |p: Pos| {
+            let def = w.content.terrain(level.terrain[p]);
+            open(p) && !is_within(&w, &id, p) && !def.is_door() && def.id != "rubble"
+        };
+        // What ends the roofed cells one after another from `p` towards `d`.
+        let end = |p: Pos, d: Dir| {
+            let along = std::iter::successors(Some(p), |p| Some(p.step(d)));
+            along.into_iter().find(|p| !(open(*p) && roofed(*p)))
+        };
+        let map = CONTENT.world_of("ascmearc").and_then(|w| w.place(&id));
+        for p in map.expect("its place").cells.cells() {
+            if !open(p) || !roofed(p) || !Dir::ALL.iter().any(|d| land(p.step(*d))) {
+                continue;
+            }
+            let between = [
+                (Dir::N, Dir::S),
+                (Dir::W, Dir::E),
+                (Dir::NW, Dir::SE),
+                (Dir::NE, Dir::SW),
+            ]
+            .iter()
+            .any(|&(a, b)| [a, b].iter().all(|&d| end(p, d).is_some_and(|p| !open(p))));
+            if !between {
+                bare.push((
+                    id.clone(),
+                    p,
+                    w.content.terrain(level.terrain[p]).id.clone(),
+                ));
+            }
+        }
+    }
+    assert_eq!(bare, [], "in the open");
+}
+
+/// From one side of a secret door to the other there is no short way but through it.
+#[test]
+fn no_secret_door_of_a_drawn_entrance_is_walked_round() {
+    let mut doors = 0;
+    for (id, at) in drawn() {
+        let w = come_down(at);
+        let level = w.state.current();
+        let map = CONTENT.world_of("ascmearc").and_then(|w| w.place(&id));
+        let cells = map.expect("its place").cells;
+        for door in cells.cells().filter(|p| level.secrets.contains_key(p)) {
+            doors += 1;
+            let is_way = |p: Pos| {
+                let def = w.content.terrain(level.terrain[p]);
+                (def.walkable || def.is_door()) && !level.secrets.contains_key(&p)
+            };
+            let sides: Vec<Pos> = [Dir::N, Dir::E, Dir::S, Dir::W]
+                .map(|d| door.step(d))
+                .into_iter()
+                .filter(|p| is_way(*p))
+                .collect();
+            let [from, to] = sides[..] else {
+                panic!("{id}: {door} has not two sides")
+            };
+            let mut near = std::collections::BTreeSet::from([from]);
+            for _ in 0..30 {
+                let on: Vec<Pos> = (near.iter())
+                    .flat_map(|p| Dir::ALL.map(|d| p.step(d)))
+                    .filter(|p| is_way(*p))
+                    .collect();
+                near.extend(on);
+            }
+            assert!(!near.contains(&to), "{id}: the door at {door}");
+        }
+    }
+    assert!(doors > 0);
 }
 
 /// In every run the way leads from the start to the stair and to the open land all round.

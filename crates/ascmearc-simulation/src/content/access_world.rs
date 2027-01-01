@@ -97,13 +97,7 @@ impl Content {
     /// `arrival`, or its branch's on a branch's first level. It is said by its key,
     /// [`super::data_line::arrival`].
     pub fn arrival(&self, id: &str) -> Option<&str> {
-        if let Some(template) = self.levels.named(id) {
-            return template.arrival.as_deref();
-        }
-        match self.branch_level(id)? {
-            (def, depth) if depth == def.first() => def.arrival.as_deref(),
-            _ => None,
-        }
+        super::data_line::arrival_of(self, id).map(|(_, line)| line)
     }
 
     /// Whether `id` names a hand-made level, a level of a dungeon branch, or a local area of

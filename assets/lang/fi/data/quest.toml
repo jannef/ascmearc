@@ -168,6 +168,7 @@ joins = { text = "Ootsä oikee? Etsä oo yks niistä? Voi, vie mut kotiin, ole k
 thanks = { text = "Holtwīc! Kaivo, ja savu, ja äidin ovi. Mä en uskonu et näkisin mitään niistä enää.", of = "fba14e" }
 offer = { text = "Se on Ælfrun, kultaseni, Osgarin tyttö. Meni hakeen risuja metsän laidalta kolme päivää sitten, eikä tullu kotiin. Sen kori löyty sienirenkaasta. Pimeet on vieny sen, kukkulansa alle. Tuo se takas meille, ennen ku se unohtaa, et sillä koskaan oli kotia.", of = "327abe" }
 accept = { text = "Tässä, mä näytän sulle, missä kumpu on. Pidä rautaa mukanas, äläkä syö mitään mitä ne tarjoo. Se on ihan sen pohjalla.", of = "9bdb21" }
+known = { text = "Ai sä oot jo löytäny kummun, kultaseni? No, pidä rautaa mukanas, äläkä syö mitään mitä ne tarjoo. Tyttö on ihan sen pohjalla.", of = "205b57" }
 reminder = { text = "Ælfrun on yhä kukkulan alla, kultaseni, Ælfhāmin pohjalla. Tuo se kotiin Holtwīciin.", of = "500049" }
 done = { text = "Siunatkoon sua, siunatkoon. Kotona, ja yhä oma ittensä. Ota nää, mun omaa keitostani, ja muista ettet kiitä niistä ketään metsässä. Yks vielä on, jonka luo mä sut lähettäisin, kultaseni, ylös metsään: oppinut mies tornissa. Kysy multa hänestä.", of = "b83a85" }
 where = { text = "Ælfhām on paatsamametsässä, Holtwīcista etelään kahlaamon takana.", of = "c3f2ab" }

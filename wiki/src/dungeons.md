@@ -161,13 +161,24 @@ Headman Peran opens it for you ([quests](quests.md#who-gives-quests)); from then
 open, and the floor shows it on your map. The spot differs from game to game, but in one
 game it never moves.
 
-**Cealdhlāw**, the cold barrow, is the first of the Ascmearc's deeper dungeons. Its way in is on the
-downs of Hlāwdūn, across the river from Cēaptūn. Its first two floors are the barrow's passages and small, mostly
-round chambers; the four below are the hollows of the hill: many small caves and a few larger ones,
-joined by narrow winding tunnels, one or two abreast. The bends keep an archer's sight short. It is
+**Cealdhlāw**, the cold barrow, is the first of the Ascmearc's deeper dungeons. It is a great mound on
+the downs of Hlāwdūn, across the river from Cēaptūn. Press `>` on its cell and you stand at the end
+of a row of standing stones, with the door in the mound before you. Lights burn inside it at night.
+
+The mound is already the dungeon, at [danger](#who-lives-there-and-how-many) 1: 9 of the first
+floor's creatures live under its roof, and its loot lies there. You have arrived, and gain the
+[experience](experience.md#earning-experience) for finding it, with your first step under the roof.
+The passage runs straight to the round chamber at its end, where the stairs go down. There are three
+more ways in: a trench robbers dug from the north, a crawl from the south into a side chamber, and
+the west end, where the roof has fallen. From the west end a [secret door](searching.md) leads into
+a cell with a locked [chest](chests.md), and a second secret door leads from the cell to the round
+chamber. Another chest stands in the side chamber at the end of the crawl.
+
+The first two floors below are the barrow's passages and small, mostly round chambers; the four under
+them are the hollows of the hill: many small caves and a few larger ones, joined by narrow winding
+tunnels, one or two abreast. The bends keep an archer's sight short. The floors are
 [cold](temperature.md) (8 °C). Its traps are [arrows](traps.md#trap-arrow),
-[spears](traps.md#trap-spear), [pits](traps.md#trap-pit), and
-[alarms](traps.md#trap-alarm).
+[spears](traps.md#trap-spear), [pits](traps.md#trap-pit), and [alarms](traps.md#trap-alarm).
 
 Its dead walk: crawling hands and the bones of rats and wolves,
 [skeletons](creatures.md#creature-skeleton) (some with bows, some armed and shielded warriors),
@@ -181,7 +192,8 @@ On its second floor there is always the **barrow chamber**. A
 [skeleton](creatures.md#creature-skeleton) paces a burial hall before a
 [locked bronze door](doors.md#locked-doors). Behind it, the silver chalice Sister Hild wants back
 lies on a plinth. The [skeleton](creatures.md#creature-skeleton) carries the
-[bronze key](doors.md#keys). On the first floor you feel cold air breathing up from the mound.
+[bronze key](doors.md#keys). As you step in, you feel cold air breathing
+up from the mound.
 
 {{#include generated/dungeons.md}}
 

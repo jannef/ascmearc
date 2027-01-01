@@ -184,18 +184,23 @@ fn dungeon_arrival(id: &str) -> String {
     format!("dungeon:{id}.arrival")
 }
 
-/// The arrival line level `id` says ([`Content::arrival`]), if it has one: a hand-made level's
-/// own, else its branch's on the branch's first level.
+/// The key of the arrival line level `id` says ([`Content::arrival`]), if it has one.
 pub fn arrival(content: &Content, id: &str) -> Option<String> {
-    if let Some(template) = content.levels.named(id) {
-        return template.arrival.as_ref().map(|_| level_arrival(id));
+    arrival_of(content, id).map(|(key, _)| key)
+}
+
+/// The arrival line of level `id` with its key: a hand-made level's own, else its branch's on the
+/// branch's first level. An entrance drawn by hand may have one of its own; the branch's is then
+/// that of the floor under it.
+pub(super) fn arrival_of<'a>(content: &'a Content, id: &str) -> Option<(String, &'a str)> {
+    let greets = |id: &str| content.drawn(id).filter(|map| map.arrival.is_some());
+    if let Some(level) = content.levels.named(id).or_else(|| greets(id)) {
+        return Some((level_arrival(&level.id), level.arrival.as_deref()?));
     }
-    match content.branch_level(id)? {
-        (def, depth) if depth == def.first() => {
-            def.arrival.as_ref().map(|_| dungeon_arrival(&def.id))
-        }
-        _ => None,
-    }
+    let (def, depth) = content.branch_level(id)?;
+    let from = def.first() + u32::from(greets(&def.first_id()).is_some());
+    let line = def.arrival.as_deref().filter(|_| depth == from)?;
+    Some((dungeon_arrival(&def.id), line))
 }
 
 // The magic's lines: a spell's look, a miscast's and a mishap's message, a ruin

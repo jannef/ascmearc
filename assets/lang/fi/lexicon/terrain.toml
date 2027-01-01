@@ -11,6 +11,7 @@ burning_doorway = "palava/10 oviaukko/1*A"
 burning_grass = "palava/10 ruoho/1"
 burning_wood = "palava/10 hirsi/28"
 bush = { word = "pensas/41", forms = { loc = "ine" } }
+cave_floor = "luolan pohja/10"
 cave_mouth = "luolan|suu/18"
 cellar_stairs = { word = "kellari|porras/41*K", plural_only = true }
 chair = "tuoli/5"

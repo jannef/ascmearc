@@ -45,6 +45,13 @@ population = [
 # a floor, and 2 300 when they were open caves of 100×40, which was 70).
 population_count = { per_1000 = 30, least = 25, most = 80 }
 
+# The great mound on the land, drawn by hand and walked into: smaller than a floor, and what has
+# moved in under its roof is the least of what lives below.
+[dungeon.entrance]
+map = "cealdhlaw_barrow"
+population_count = 9
+loot = [2, 3]
+
 # The barrow's heart: the barrow chamber, with the silver chalice on its plinth (Sister Hild's
 # "Grave goods"), on the second floor for certain.
 [[dungeon.levels]]

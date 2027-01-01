@@ -333,7 +333,7 @@ Bānfeld on the downs, and Brocenburg in the holly wood. Only one of them is tol
 Under the volcano, **[Ūtgang](dungeon-guide.md#ūtgang)**, a way up from the bottom of Fyrdelf, is
 hidden too, and no one tells of it: you find its mouth, one square east of Fyrdelf's, by climbing
 out of it or by coming upon it on the land. Somewhere in the holly wood south of Holtwīc, a fairy
-mound hides **[Ælfhām](dungeon-guide.md#ælfhām)**, the hall of the dark court of the fey.
+mound stands over **[Ælfhām](dungeon-guide.md#ælfhām)**, the hall of the dark court of the fey.
 
 Far to the south, on an island in the grey lake of Grægsæ, stands
 **[Heretogaburg](#leaving-the-march)**, the castle of the dukes of Ascmearc. A causeway of road
