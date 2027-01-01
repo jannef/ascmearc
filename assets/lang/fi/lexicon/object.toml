@@ -194,6 +194,7 @@ guildmaster_corpse = { word = "oltermannin ruumis/41", forms = { material = "lih
 gunther_corpse = { word = "Valaveli Guntherin ruumis/41", forms = { material = "lihainen" } }
 gutrune_corpse = { word = "Gutrunen ruumis/41", forms = { material = "lihainen" } }
 habit = { word = "munkin|kaapu/1*E", forms = { material = "villainen" } }
+hagen_corpse = { word = "Vartija Hagenin ruumis/41", forms = { material = "lihainen" } }
 halberd = { word = "hilpari/6", forms = { material = "rautainen" } }
 hand_axe = { word = "käsi|kirves/41", forms = { material = "rautainen" } }
 hanging_lantern = { word = "riippu|lyhty/1*F", forms = { material = "rautainen" } }
@@ -594,6 +595,7 @@ shoes = { word = "kenkä/10*G", plural_only = true, forms = { material = "nahkai
 shopkeeper_corpse = { word = "kauppiaan ruumis/41", forms = { material = "lihainen" } }
 short_bow = { word = "lyhyt|jousi/26", forms = { material = "puinen" } }
 short_sword = { word = "lyhyt|miekka/9*A", forms = { material = "teräksinen" } }
+siegmund_corpse = { word = "Suden poika Siegmundin ruumis/41", forms = { material = "lihainen" } }
 sigeric_corpse = { word = "mestari Sigericin ruumis/41", forms = { material = "lihainen" } }
 silk_shirt = { word = "silkki|paita/9*F", forms = { material = "silkkinen" } }
 silver_chalice = { word = "hopea|malja/9", forms = { material = "hopeinen" } }

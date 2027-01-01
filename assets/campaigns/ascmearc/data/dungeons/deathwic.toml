@@ -109,6 +109,16 @@ creature = "hunding"
 vault = "hundings_wood"
 
 [[dungeon.endless.boss]]
+depth = 25
+creature = "siegmund"
+vault = "siegmunds_pass"
+
+[[dungeon.endless.boss]]
+depth = 30
+creature = "hagen"
+vault = "hagens_watch"
+
+[[dungeon.endless.boss]]
 creature = "hrimwyrm"
 vault = "hrimwyrms_bed"
 
@@ -117,12 +127,10 @@ creature = "wealaf"
 vault = "wealafs_hall"
 
 [[dungeon.endless.boss]]
-depth = 25
 creature = "grundwyrgen"
 vault = "grundwyrgens_mere"
 
 [[dungeon.endless.boss]]
-depth = 30
 creature = "ligetdry"
 vault = "ligetdrys_stones"
 

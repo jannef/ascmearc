@@ -166,6 +166,7 @@
 "grundwyrgen.2" = "puraisu/2"
 "gunther.0" = "nyrkki/5*A"
 "gutrune.0" = { word = "kynsi/28", many = true }
+"hagen.0" = "nyrkki/5*A"
 "hand_of_glory.0" = "kosketus/39"
 "hare.0" = "potku/1"
 "headless_knight.0" = "isku/1"
@@ -313,6 +314,7 @@
 "sea_hag.0" = { word = "kynsi/28", many = true }
 "shadow.0" = "kosketus/39"
 "sheep.0" = "pusku/1"
+"siegmund.0" = "nyrkki/5*A"
 "skeleton.0" = "kynsi/28"
 "skeleton_archer.0" = "kynsi/28"
 "skeleton_warrior.0" = "kynsi/28"

@@ -4,9 +4,11 @@
 
 use crate::ability::Ability;
 use crate::content::{GiftTier, SignActive};
+use crate::object::Stack;
 use crate::stats::Stat;
-use crate::test_support::times_said;
+use crate::test_support::{first_of, scene, times_said};
 use crate::world::character::craving_tests::eat;
+use crate::world::test_actors::{bare_warrior, object, wear};
 use crate::world::*;
 
 /// A human warrior in the pantry.
@@ -184,4 +186,53 @@ fn a_wyverns_breath_and_the_hate_wyrms_heart_are_one_breath_the_larger() {
             .map(|b| b.bolt.length),
         Some(10)
     );
+}
+
+/// Siegmund's corpse puts the sword in the eater's hands once, and his gift lengthens every
+/// sword's blow and no other weapon's.
+#[test]
+fn siegmunds_meal_teaches_the_sword_and_his_gift_rides_every_sword() {
+    let mut w = eater();
+    empty_the_table(&mut w);
+    let table = w.content.weapon_skills();
+    let ids = ["great_blades", "great_weapon"].map(|s| table.id(s).expect(s));
+    let values = |w: &World| ids.map(|id| w.state.player().weapon_skills.value(id));
+    let before = values(&w);
+    eat(&mut w, "siegmund");
+    assert!(holds(&w, "wolf_childs_arm"));
+    assert_eq!(values(&w), before.map(|v| v + 20));
+    for (weapon, more) in [("long_sword", 1), ("mace", 0)] {
+        let mut w = bare_warrior();
+        let (player, stack) = (w.state.player, Stack::new(object(&w, weapon), 1));
+        wear(&mut w, player, stack);
+        let riders = |w: &World| w.state.player().melee(&w.content).riders.len();
+        let before = riders(&w);
+        let gift = w.content.talents().id("wolf_childs_arm").expect("the gift");
+        w.bestow_gift(gift);
+        assert_eq!(riders(&w), before + more, "{weapon}");
+    }
+}
+
+/// Hagen's gift: what puts others out of a fight never lays hold of the eater.
+#[test]
+fn hagens_gift_keeps_the_eater_awake() {
+    let mut w = eater();
+    empty_the_table(&mut w);
+    eat(&mut w, "hagen");
+    assert!(holds(&w, "the_unsleeping"));
+    let player = w.state.player;
+    for status in ["stunned", "asleep", "frightened"] {
+        let id = w.content.status_id(status).expect(status);
+        w.afflict(player, id, 3, None, &mut Vec::new());
+        assert!(!w.state.player().effects.has(id), "{status}");
+    }
+}
+
+/// The Watcher's Spear in Hagen's hand ignores any armour worn (a unique's `penetration`).
+#[test]
+fn hagens_spear_goes_through_armour() {
+    let map = "####\n#@k#\n####";
+    let w = scene(map).legend('k', "creature = \"hagen\"").world();
+    let hagen = &w.state.actors[&first_of(&w, "hagen")];
+    assert!(hagen.melee(&w.content).penetration >= 100);
 }

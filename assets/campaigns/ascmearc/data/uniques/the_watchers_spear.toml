@@ -1,0 +1,14 @@
+# The Watcher's Spear: Hagen's, his weapon on the thirtieth floor of Dēaþwīc
+# (data/creatures/hagen.toml), which alone places it. Item level 60: no armour stops it
+# (`penetration`, more than any worn), and it goes for the vital place.
+[[unique]]
+id = "the_watchers_spear"
+name = "the Watcher's Spear"
+object = "spear"
+affixes = ["accurate=4", "heavy=3d6", "keen=3"]
+level = 60
+quality = "masterwork"
+parts = [{ of = "steel" }]
+penetration = 100
+phrase = "It goes through armour as if none were worn."
+lore = "The duke's men swore loyalty to him on its point. The man who held it was the one who meant to break the oath."

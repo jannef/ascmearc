@@ -1454,7 +1454,7 @@ impl Actor {
                     (
                         attack,
                         self.local(stack, content),
-                        def.penetration,
+                        def.penetration + stack.unique(content).map_or(0, |u| u.penetration),
                         def.added,
                     )
                 }
@@ -1500,6 +1500,10 @@ impl Actor {
         // A status's fire on the blade (Brand), a rider beside the affixes'.
         profile.riders.extend(self.effects.blows(content));
         profile.riders.extend(&talents.offence.blows);
+        if let Some(stack) = weapon {
+            let skill = content.object(stack.object).skill;
+            profile.riders.extend(talents.offence.blows_of(skill));
+        }
         profile.bonus += talents.offence.melee_damage;
         if !beside && self.main_weapon(content).is_some() {
             let grown = self.wed_growth(content);
@@ -1562,7 +1566,8 @@ impl Actor {
         let mods = self.mods();
         let benefit = self.attack_benefit(content, AttackKind::Melee, Some(stack.object));
         let mut profile = Profile::melee(&attack, &self.effective_stats()).with(&benefit);
-        profile.penetration = content.object(stack.object).penetration;
+        profile.penetration = content.object(stack.object).penetration
+            + stack.unique(content).map_or(0, |u| u.penetration);
         let penalty = content.weapon_skills().two_weapons().off;
         profile.to_hit += TwoWeapons::eased(penalty, benefit.ease_off);
         profile.riders.extend(content.object(stack.object).added);
@@ -1571,6 +1576,8 @@ impl Actor {
         profile.riders.extend(self.effects.blows(content));
         let talents = self.talent_mods(content);
         profile.riders.extend(&talents.offence.blows);
+        let skill = content.object(stack.object).skill;
+        profile.riders.extend(talents.offence.blows_of(skill));
         // Tentacles (a Kraken's pick): the off hand's blows harder.
         profile.bonus += talents.offence.melee_damage + talents.offence.off_hand_damage;
         profile.penetration += talents.offence.penetration_for(&profile.kinds);

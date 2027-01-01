@@ -135,6 +135,9 @@ impl World {
     /// Never without the noticing rules.
     fn player_unaware(&self, other: ActorId) -> bool {
         let (state, content) = (&self.state, &self.content);
+        if state.player().talent_mods(content).defence.never_unaware {
+            return false;
+        }
         (state.actors.get(&other)).is_some_and(|them| {
             them.kind == ActorKind::Creature
                 && !super::notice::knows(state, content, state.player(), them)

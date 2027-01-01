@@ -303,6 +303,7 @@ impl World {
         }
         self.corpse_gifts(&on_eat);
         self.corpse_skills(&on_eat);
+        self.corpse_weapon_skills(&on_eat);
         if let Some(heal) = on_eat.heal {
             let points = heal.roll(&mut rng);
             let max = self.state.player().max_hp();
@@ -374,6 +375,20 @@ impl World {
             self.player_mut().edit(&content).add_skill(id, by);
             let key = data_line::skill_gift(name, before.is_none());
             self.say(crate::lang::data_line(Arg::said(key)));
+        }
+    }
+
+    /// A fresh corpse's weapon skills and styles ([`crate::content::OnEat::weapon_skills`]): each
+    /// raised, within the cap. Its signature gift's line tells of them: nothing is said here.
+    fn corpse_weapon_skills(&mut self, on_eat: &crate::content::OnEat) {
+        let content = self.content.clone();
+        for (name, &by) in &on_eat.weapon_skills {
+            if let Some(id) = content.weapon_skills().id(name) {
+                let me = self.player_mut();
+                let value = i32::from(me.weapon_skills.get(id).value) + i32::from(by);
+                me.weapon_skills
+                    .raise_to(id, content.skill_rolls().held(value));
+            }
         }
     }
 

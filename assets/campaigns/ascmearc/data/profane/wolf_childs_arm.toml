@@ -1,0 +1,20 @@
+# Campaign-owned: Siegmund's signature gift, given sure by its
+# corpse's `on_eat.gives` and never drawn (`only`, weight 0). Its tier groups it in the wiki. The
+# corpse's own `weapon_skills` are handed out beside it, once.
+[[gift]]
+id = "wolf_childs_arm"
+name = "Wolf-child's arm"
+kind = "mixed"
+tier = "greater"
+weight = 0
+only = "siegmund"
+description = "Every sword knows your hand: you strike surer and harder with any of them, and you are stronger. Your own wounds are slower to close."
+line = "Your sword arm aches as if it had been swinging all night. It has never felt better."
+effects = [
+    { kind = "weapon", skill = "short_blades", to_hit = 3 },
+    { kind = "weapon", skill = "long_blades", to_hit = 3 },
+    { kind = "weapon", skill = "great_blades", to_hit = 3 },
+    { kind = "skill_blows", skills = ["short_blades", "long_blades", "great_blades"], blows = { damage = "1d6", damage_type = "slashing" } },
+    { kind = "stat", stat = "strength", value = 1 },
+    { kind = "healing_percent", value = -25 },
+]

@@ -41,6 +41,9 @@ pub enum DefenceEffect {
     /// A step that takes it out of reach of every hostile beside it costs this percent more
     /// (negative: cheaper; Slip away), whatever its stance.
     SlipPercent { value: i32 },
+    /// It is never caught unaware: one who attacks it unnoticed makes no sneak attack
+    /// (The unsleeping; `World::unaware`).
+    NeverUnaware,
     /// Every hit on the actor (a blow, a shot, a throw, a trap) does this much less after its
     /// Protection soaked it, never below 1.
     Pain { value: i32 },
@@ -82,6 +85,8 @@ pub struct DefenceMods {
     pub slip_percent: i32,
     /// Taken off every hit after the soak, never below 1.
     pub pain: i32,
+    /// Whether it is never caught unaware.
+    pub never_unaware: bool,
     /// Percent more harm it takes, whatever does it.
     pub harm_taken_percent: i32,
     /// Damage a creature whose melee blow hits it takes (0: none).
@@ -126,6 +131,7 @@ impl DefenceMods {
             }
             DefenceEffect::SlipPercent { value } => self.slip_percent += value,
             DefenceEffect::Pain { value } => self.pain += value,
+            DefenceEffect::NeverUnaware => self.never_unaware = true,
             DefenceEffect::HarmTakenPercent { value } => self.harm_taken_percent += value,
             DefenceEffect::Barbs { damage } => self.barbs += damage,
             DefenceEffect::Resist { value, damage } => {

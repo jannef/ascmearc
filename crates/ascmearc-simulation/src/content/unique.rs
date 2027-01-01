@@ -386,6 +386,9 @@ pub struct UniqueDef {
     /// What its bashes add to their damage (a shield's; `bash = 6`): read where a bash's
     /// profile is made (`Actor::bash_with`).
     pub bash: i32,
+    /// How much more Protection a blow with it ignores (a weapon's; `penetration = 30`, Hagen's
+    /// spear's), on top of its object's: read where a blow's profile is made.
+    pub penetration: i32,
     /// The traits its wearer has while it is worn (`grants`: Deep Night's `invisible`),
     /// each with what it implies (`content/traits.rs`).
     pub grants: super::TraitSet,
@@ -518,6 +521,9 @@ struct UniqueSpec {
     resist: Vec<(DamageTypeId, i32)>,
     /// What its bashes add to their damage (a shield's).
     bash: Option<i32>,
+    /// How much more Protection its blows ignore (a weapon's).
+    #[serde(default)]
+    penetration: i32,
     /// The traits its wearer has while it is worn.
     #[serde(default, deserialize_with = "super::Ref::<super::TraitDef>::names")]
     grants: Vec<String>,
@@ -810,6 +816,9 @@ fn resolve(spec: UniqueSpec, content: &Content) -> Result<UniqueDef, String> {
     if spec.bash.is_some() && def.bash.is_none() {
         return Err("`bash` needs a base that bashes (a shield)".into());
     }
+    if spec.penetration < 0 || (spec.penetration > 0 && def.attack.is_none()) {
+        return Err("`penetration` is above 0, on a base that is a weapon".into());
+    }
     let (dice, lights) = off_tier(&spec.affixes, &stack, content);
     let strain_decay = spec.strain_decay.unwrap_or(100);
     if strain_decay == 0 {
@@ -826,6 +835,7 @@ fn resolve(spec: UniqueSpec, content: &Content) -> Result<UniqueDef, String> {
         immune,
         resist: spec.resist,
         bash,
+        penetration: spec.penetration,
         grants: content.traits.whole(&spec.grants),
         douse: spec.douse,
         silence: spec.silence,

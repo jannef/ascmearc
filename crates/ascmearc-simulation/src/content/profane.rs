@@ -229,8 +229,6 @@ fn forbidden(effect: &TalentEffect) -> bool {
                 | TalentEffect::Growth(GrowthEffect::Trains { .. })
                 | TalentEffect::Beast(BeastEffect::Companion)
                 | TalentEffect::Growth(GrowthEffect::XpPercent { .. })
-                // No gift makes the player immune (the ratfolk craving is the one way).
-                | TalentEffect::Vigour(VigourEffect::Immune { .. })
         )
 }
 
@@ -272,7 +270,9 @@ pub(super) fn parse(
         for e in &spec.effects {
             let effect = &e.effect;
             effect.check(content, None).map_err(err)?;
-            if forbidden(effect) {
+            // Only a signature may make the player immune; no gift of the draw does.
+            let immune = matches!(effect, TalentEffect::Vigour(VigourEffect::Immune { .. }));
+            if forbidden(effect) || (immune && spec.only.is_none()) {
                 return Err(err(format!("a gift may not carry {effect:?}")));
             }
             let Some(status) = e.under else {

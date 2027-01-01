@@ -1,0 +1,29 @@
+# Vault of the Ascmearc: the pass where Siegmund fell, the lair of Siegmund the Wolf's Son, who keeps
+# Dēaþwīc's twenty-fifth floor. Bare rock between boulders, a dead ash with the mark of a blade in
+# it, and a small fire; the boulders give whoever comes a back to put against something.
+# Dēaþwīc's boss row for its twenty-fifth floor names it, so it is stamped there, for certain, until
+# he is slain, and nowhere else. Its `>` is the floor's only way down: laid as plain ground, it
+# opens when he dies (`world/levels/layer_boss.rs`).
+name = "The wolf's pass"
+dungeons = ["deathwic"]
+map = '''
+#########################
+###●..●....●......●..o###
+#.....●.....●.......Ω..m#
++..............ϒ..S..>..#
+#...●......●........Ω..w#
+###●..●.....●.....●..$###
+#########################
+'''
+
+[legend]
+"." = "rocky_ground"
+"●" = "boulder"
+"ϒ" = "bare_tree"
+"Ω" = "brazier"
+# He stands in the way, and wakes to what he sees or hears.
+"S" = { terrain = "rocky_ground", creature = "siegmund" }
+"$" = { terrain = "rocky_ground", objects = ["gold_coin*200"] }
+"o" = { terrain = "rocky_ground", loot = "rare" }
+"m" = { terrain = "rocky_ground", loot = "magic" }
+"w" = { terrain = "rocky_ground", loot = "any" }
