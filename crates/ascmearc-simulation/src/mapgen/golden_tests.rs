@@ -207,9 +207,9 @@ fn the_mouth_s_terrain_is_unchanged() {
     check(
         "the mouth",
         [
-            6152893152121304414,
-            16504263243154903128,
-            293800765043338957,
+            10469953496374521076,
+            9774577702848511429,
+            9114340373034893875,
         ],
         |seed| {
             let lay = plan::Lay::of_run(&CONTENT, "ascmearc", seed).expect("a world");

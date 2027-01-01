@@ -40,7 +40,8 @@
 //! made: the template's plan, or with `caves` percent the `caves_level` plan (the template with
 //! that table's fields over it). Its `[[dungeon.levels]]` rows, if any, pin the floors of their
 //! depths (any depth down, `to` unbounded): such a floor is made by the row's fields over the
-//! template, never as a caves floor (Dēaþwīc's third, its seal puzzle). It names no vault.
+//! template, never as a caves floor (Dēaþwīc's third, its seal puzzle). It names no vault. Its
+//! `entrance`, on the land, is the one floor of it that lies in the world and is kept.
 //!
 //! A branch of `kind = "tower"` goes up from a hand-made clearing instead of down
 //! (`super::tower`: `floors`, `clearing`, `top`, the `tower` generator, and what it refuses).
@@ -805,7 +806,8 @@ pub struct DungeonDef {
     /// otherwise (a floor's own, a row's, is its plan's, [`LevelPlan::spawning`], which
     /// [`crate::content::Content::spawning`] reads); `None`: the template has no `danger`.
     pub spawning: Option<Spawning>,
-    /// One plan per depth, from [`DungeonDef::first`]; an endless branch's: its template's, then
+    /// One plan per depth, from [`DungeonDef::first`]; an endless branch's: its entrance's, if it
+    /// has one, its template's, then
     /// one per `[[dungeon.levels]]` row (`rows`).
     plans: Vec<LevelPlan>,
     /// An endless branch's rows' depths, first and last, one per plan after the template's.
@@ -896,7 +898,8 @@ impl DungeonDef {
         self.level_id(self.first())
     }
 
-    /// The depths of its levels, from the first; an endless branch's: 1, every floor's plan.
+    /// The depths of its levels, from the first; an endless branch's: its entrance's, if it has
+    /// one, and 1, every floor's plan.
     pub fn depths(&self) -> std::ops::RangeInclusive<u32> {
         self.first()..=self.depth
     }
@@ -907,18 +910,24 @@ impl DungeonDef {
         self.first() + u32::from(drawn)
     }
 
+    /// Those of its levels that lie in the world: of an endless branch its entrance alone, of a portal's none.
+    pub fn depths_in_world(&self) -> impl Iterator<Item = u32> {
+        let outside = self.endless.is_some() || self.portal.is_some();
+        self.depths().filter(move |depth| !outside || *depth == 0)
+    }
+
     /// The plan level `depth` reads: on an endless branch the plan of the row that
     /// names the depth ([`DungeonDef::pinned`]), else the template's at every depth.
     fn row(&self, depth: u32) -> Option<usize> {
         let i = usize::try_from(depth.checked_sub(self.first())?).ok()?;
-        if self.endless.is_none() {
+        if self.endless.is_none() || depth == 0 {
             return Some(i);
         }
         let row = self
             .rows
             .iter()
             .position(|(from, to)| (from..=to).contains(&&depth));
-        Some(row.map_or(0, |r| r + 1))
+        Some(usize::from(self.entrance) + row.map_or(0, |r| r + 1))
     }
 
     /// The first floor of each of an endless branch's `[[dungeon.levels]]` rows; none for any
@@ -927,10 +936,11 @@ impl DungeonDef {
         self.rows.iter().map(|(from, _)| *from).collect()
     }
 
-    /// Whether an endless branch's floor at `depth` has a `[[dungeon.levels]]` row of its own:
-    /// it is made by that row's plan, never drawn as a caves floor.
+    /// Whether an endless branch's floor at `depth` has a plan of its own, a `[[dungeon.levels]]`
+    /// row's or the entrance's: it is made by that, never drawn as a caves floor.
     pub fn pinned(&self, depth: u32) -> bool {
-        self.endless.is_some() && self.row(depth).is_some_and(|r| r > 0)
+        let row = |(from, to): &(u32, u32)| (from..=to).contains(&&depth);
+        self.endless.is_some() && (depth == 0 || self.rows.iter().any(row))
     }
 
     /// Checks every plan's `walls`: a solid, opaque
@@ -1475,7 +1485,6 @@ impl DungeonFile {
             let elsewhere = [
                 ("kind = \"tower\"", tower.is_some()),
                 ("climbs", spec.climbs),
-                ("endless", spec.endless.is_some()),
                 ("portal", spec.portal.is_some()),
                 ("above", spec.above.is_some()),
             ];
@@ -1699,7 +1708,7 @@ impl DungeonFile {
                 .map_err(at)?;
             // The template's own folk: what the branch's floors have unless a row says otherwise.
             let spawning = match spec.endless {
-                Some(_) => plans[0].spawning.clone(),
+                Some(_) => plans[usize::from(spec.entrance.is_some())].spawning.clone(),
                 None => {
                     template
                         .resolve(
@@ -1919,6 +1928,19 @@ mod tests {
     }
 
     #[test]
+    fn an_endless_branch_s_entrance_is_its_one_floor_in_the_world() {
+        let text = "loot = [1, 2]\n[dungeon.endless]\ncaves = 100\n\
+                    [dungeon.entrance]\nloot = [3, 3]\n\
+                    [[dungeon.levels]]\nfrom = 3\nloot = [4, 4]\n";
+        let text = branch("a", 1, text).replacen("depth = 1\n", "", 1);
+        let defs = resolve(&text).unwrap();
+        let loot = |depth| defs[0].plan(depth).unwrap().loot[0];
+        assert_eq!([0, 1, 2, 3, 4].map(loot), [3, 1, 1, 4, 1]);
+        assert_eq!([0, 1, 3].map(|d| defs[0].pinned(d)), [true, false, true]);
+        assert_eq!(defs[0].depths_in_world().collect::<Vec<_>>(), [0]);
+    }
+
+    #[test]
     fn an_entrance_is_a_level_before_the_first_with_fields_of_its_own() {
         let own = branch("a", 2, "loot = [1, 2]\n[dungeon.entrance]\nloot = [3, 3]\n");
         let defs = resolve(&own).unwrap();
@@ -1947,7 +1969,6 @@ mod tests {
             &[
                 ("depth = 2\nabove = \"b:1\"\n", "no `above` beside it"),
                 ("depth = 2\nclimbs = true\n", "no `climbs` beside it"),
-                ("endless = { caves = 0 }\n", "no `endless` beside it"),
                 ("depth = 2\nportal = {}\n", "no `portal` beside it"),
             ],
         );

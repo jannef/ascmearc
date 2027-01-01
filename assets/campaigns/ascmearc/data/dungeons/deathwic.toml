@@ -1,12 +1,12 @@
-# Dēaþwīc, "the dwelling of death": steps going down in the empty grass south of Beorhtburna,
-# open to anyone who walks there. It has no last floor. Every staircase, up or down, leads to a
-# floor that has never been: what is left behind is gone, so twenty floors down is twenty new floors
-# back up.
+# Dēaþwīc, "the dwelling of death": a lone crag in the empty grass south of Beorhtburna with rooms
+# cut in it, open to anyone who walks there. The floors under it have no end. Every staircase there,
+# up or down, leads to a floor that has never been: what is left behind is gone, so twenty floors
+# down is twenty new floors back up.
 
 [[dungeon]]
 id = "deathwic"
 name = "Dēaþwīc"
-arrival = "Words are cut over the stair: no stair goes twice to one place."
+arrival = "Words are cut in the rock: no stair goes twice to one place."
 
 [dungeon.level]
 # Rooms of every shape and size, as if from many places.
@@ -30,6 +30,11 @@ stray = 100
 population_count = { per_1000 = 30, least = 25, most = 80 }
 # A forgotten floor keeps no trade: a shop's stock and debts would be gone at every stair.
 shops = { chance = 0 }
+
+# The rooms in the crag, few, the one part of it that stays as it is left.
+[dungeon.entrance]
+size = [56, 21]
+population_count = { per_1000 = 30, least = 5, most = 12 }
 
 # The third floor is a seal puzzle: walls nothing breaks, no teleport, and two or three seal gates
 # on the way to the `>`, each opened by a seal-stone somewhere behind the player

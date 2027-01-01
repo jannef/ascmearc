@@ -57,20 +57,19 @@ Some cells are **locations**: ways into other levels, such as a hall, a cave, or
 [dungeon](dungeons.md). Walking onto one tells you where it leads, and `>` enters it. You arrive on
 the [stairs](terrain.md#stairs) that lead back, and `<` there takes you out to the overworld at the
 location. On the land, a dungeon's way in stands right above the stairs it leads down to, anywhere
-in its square, with the square's clearing round it. [Lytelscræf](dungeons.md#the-dungeons) and
-[Dēopgang](dungeon-guide.md#dēopgang), and three [hidden](#hidden-locations) dungeons, have no way
-in to go down: their first cave or hall is on the land, and `>` puts you before its mouth.
-Another kind stands on the land with the stairs down inside it, and `>` puts you in sight of it: the
-ruin of [Fennmynster](dungeon-guide.md#fennmynster).
-What the place is like, and the [experience](experience.md#earning-experience) for finding it, come
-with your first step into the cave or the ruin, whether you came by `>` or on foot.
+in its square, with the square's clearing round it. [Lytelscræf](dungeons.md#the-dungeons),
+[Dēopgang](dungeon-guide.md#dēopgang), [Dēaþwīc](dungeon-guide.md#dēaþwīc), and three
+[hidden](#hidden-locations) dungeons, have no way in to go down: their first cave or hall is on the
+land, and `>` puts you before its mouth. Another kind stands on the land with the stairs down inside
+it, and `>` puts you in sight of it: the ruin of [Fennmynster](dungeon-guide.md#fennmynster). What
+the place is like, and the [experience](experience.md#earning-experience) for finding it, come with
+your first step into the cave or the ruin, whether you came by `>` or on foot.
 
-A town, a village, a churchyard,
-or a wizard's clearing is a square of the land itself ([Local areas](#local-areas)): `>` on its cell
-takes you down onto the land there. In a town, a village, or a [steading](#steadings) you always
-arrive in the middle, whichever side you came from: on the square, by the well, or in the yard. You
-walk out of it into the land around, or go back up as from anywhere on the land ([Leaving an
-area](#leaving-an-area)).
+A town, a village, a churchyard, or a wizard's clearing is a square of the land itself ([Local
+areas](#local-areas)): `>` on its cell takes you down onto the land there. In a town, a village, or
+a [steading](#steadings) you always arrive in the middle, whichever side you came from: on the
+square, by the well, or in the yard. You walk out of it into the land around, or go back up as from
+anywhere on the land ([Leaving an area](#leaving-an-area)).
 
 ### Hidden locations
 
