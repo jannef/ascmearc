@@ -23,7 +23,7 @@ sight = 12
 footsteps = 140
 ears = 0
 weight = 400000
-stats = { strength = 38, dexterity = 18, toughness = 42, intelligence = 4, willpower = 24, presence = 10 }
+stats = { strength = 38, dexterity = 18, toughness = 40, intelligence = 4, willpower = 24, presence = 10 }
 base_hp = 330
 natural = { defence = 2, protection = 12, name = "fleece" }
 on_eat = { message = "Mutton, tough as a harness.", satiation = 800, train = { toughness = 40 } }
