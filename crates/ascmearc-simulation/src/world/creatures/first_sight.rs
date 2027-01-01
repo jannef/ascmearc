@@ -8,11 +8,14 @@ use crate::world::{ActorKind, World};
 
 impl World {
     /// Says the first-sight line of every type the player sees now for the first time (module
-    /// docs), in the order perception lists them.
+    /// docs), in the order perception lists them. One only sensed (Hound's blood) is not seen
+    /// yet, but by the blind, who see no one otherwise.
     pub(in crate::world) fn first_sight(&mut self) {
         let content = self.content.clone();
+        let blind = self.state.player().is_blind();
         let seen: Vec<_> = (self.perception().actors().iter())
             .filter(|a| a.kind == ActorKind::Creature && self.state.actors.contains_key(&a.id))
+            .filter(|a| blind || self.perception.in_sight(a.pos))
             .map(|a| a.creature)
             .collect();
         for creature in seen {

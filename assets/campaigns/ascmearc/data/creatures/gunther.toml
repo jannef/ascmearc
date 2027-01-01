@@ -1,0 +1,63 @@
+# Campaign-owned: the Ascmearc's own type, which only its files
+# may name.
+#
+# The third of the fallen of the Ring who keep Dēaþwīc (#4660), on its fifteenth floor with his
+# sister: Gunther, king at Heretogaburg, who won his bride by another man's strength, let that man
+# be murdered, and was killed by the murderer over the ring. Once a run (`unique`), in no
+# population: only his hall places him. His fight is an honest one, sword, shield, and good mail, and
+# Gutrune at his back (gutrune.toml), who binds his foe and heals him.
+[[creature]]
+id = "gunther"
+level = 31
+xp = 165
+xp_percent = 200
+rarity = "very_rare"
+loot = 100
+unique = true
+name = "Gunther the King"
+first_sight = "\"Siegfried won me my bride and swore to be my brother,\" Gunther says. \"I let him take a spear in the back for it, and then I wanted his ring.\""
+last_words = "\"They sing of me still,\" Gunther says. \"Every word of it is something he did.\""
+glyph = "@"
+shine = 0.5
+facets = 3
+fg = "#e0b040"
+faction = "layer_keepers"
+traits = ["sapient", "breathing", "opens-doors", "everlasting"]
+alignment = "neutral"
+race = "human"
+vision = "darkvision"
+sight = 12
+footsteps = 80
+ears = 0
+weight = 82000
+stats = { strength = 26, dexterity = 18, toughness = 28, intelligence = 14, willpower = 12, presence = 24 }
+base_hp = 150
+weapon_skills = { shields = 40, heavy_armour = 60 }
+# A profane corpse: its signature, sure, and one draw.
+on_eat = { message = "A king's table never served worse.", gives = "borrowed_glory", profane = { rolls = 1, tiers = { lesser = 60, greater = 40 } } }
+blood = "#7a1a1a"
+# A cut and the stroke back, in one attack.
+[[creature.attack]]
+damage = "4d8"
+damage_type = "slashing"
+name = "sword"
+verb = "cuts"
+to_hit = 7
+threat = 19
+[[creature.attack]]
+damage = "2d8"
+damage_type = "slashing"
+name = "sword"
+verb = "slashes"
+to_hit = 5
+[[creature.gear]]
+chance = 100
+one_of = ["unique:borrowed_crown"]
+keep = "wear"
+[[creature.gear]]
+chance = 100
+one_of = ["banded_mail"]
+keep = "wear"
+[[creature.gear]]
+chance = 100
+one_of = ["large_shield"]

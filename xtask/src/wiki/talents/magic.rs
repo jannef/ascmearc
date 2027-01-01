@@ -114,6 +114,11 @@ pub(super) fn text(content: &Content, effect: &MagicEffect) -> String {
         MagicEffect::PotionsInert => {
             "a [potion](potions.md) you drink does nothing, not even show what it is".to_string()
         }
+        MagicEffect::PotionsPercent { value } => format!(
+            "what a [potion](potions.md) gives you (hit points, mana, food, the degrees of a \
+             status) is {}; the harm of a bad potion and the stat of an elixir stay as they are",
+            percent(value)
+        ),
         MagicEffect::PotionKept { chance } => {
             format!("a {chance} % chance a potion you drink is not used up")
         }

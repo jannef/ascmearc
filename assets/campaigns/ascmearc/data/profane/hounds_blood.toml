@@ -1,0 +1,17 @@
+# Campaign-owned: Hunding's signature gift, given sure by its
+# corpse's `on_eat.gives` and never drawn (`only`, weight 0). Its tier groups it in the wiki.
+[[gift]]
+id = "hounds_blood"
+name = "Hound's blood"
+kind = "mixed"
+tier = "greater"
+weight = 0
+only = "hunding"
+description = "You are one of the pack: tougher, hungrier, and no wall hides the living from your nose. Dogs and wolves leave you be until you hurt one."
+line = "The world fills with the scent of everything alive in it, and all of it is supper."
+effects = [
+    { kind = "senses_living" },
+    { kind = "stat", stat = "toughness", value = 2 },
+    { kind = "kin_to", tag = "canine" },
+    { kind = "hunger_percent", value = 20 },
+]

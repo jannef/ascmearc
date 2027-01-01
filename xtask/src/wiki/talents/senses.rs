@@ -33,6 +33,14 @@ pub(super) fn text(content: &Content, effect: &SensesEffect) -> String {
             "you see nothing and feel the cells beside you; every living creature within {senses} \
              cells shows through any wall, and what is not alive only as it touches you"
         ),
+        SensesEffect::SensesLiving => "you sense every living creature on the land around you, \
+                                       on a dungeon floor everywhere on it, through any wall; \
+                                       never the undead or other things without life"
+            .to_string(),
+        SensesEffect::ForgetsFloors => {
+            "the map of every floor you leave is wiped: coming back, you find your way anew"
+                .to_string()
+        }
         SensesEffect::Scent { status: id, radius } => format!(
             "smells creatures that are {} in line of sight within {radius} cells, however dark: \
              their cells are shown, though they are not noticed",

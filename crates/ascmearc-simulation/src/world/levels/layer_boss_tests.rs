@@ -326,3 +326,18 @@ fn a_keeper_is_unique_and_leaves_an_everlasting_profane_corpse() {
         assert!(err.contains(message), "{edits:?}: {err}");
     }
 }
+
+/// A lair made again while its keeper lives is without the unique slain beside him.
+#[test]
+fn a_keepers_slain_sister_is_not_made_again_with_the_lair() {
+    let mut w = start(5);
+    jump(&mut w, 15);
+    let sister = bosses(&w, "gutrune");
+    assert_eq!(sister.len(), 1);
+    kill(&mut w, sister[0]);
+    assert!(!has_way_down(&w), "she keeps no stair");
+    take(&mut w, StairsDir::Up);
+    take(&mut w, StairsDir::Down);
+    assert_eq!(bosses(&w, "gunther").len(), 1);
+    assert!(bosses(&w, "gutrune").is_empty(), "slain, never again");
+}

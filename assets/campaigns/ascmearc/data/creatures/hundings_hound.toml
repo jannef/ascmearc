@@ -1,0 +1,36 @@
+# Campaign-owned: the Ascmearc's own type, which only its files
+# may name.
+#
+# Hunding's pack (hunding.toml), on Dēaþwīc's twentieth floor: hounds bred on that hall's leavings
+# until a grown one stands as high as a table. In no population: his wood places them, and he
+# whistles up more.
+[[creature]]
+id = "hundings_hound"
+class = "beast"
+level = 26
+xp = 140
+stray = false
+name = "Hunding's hound"
+plural = "Hunding's hounds"
+glyph = "d"
+fg = "#c88a5a"
+speed = 1300
+faction = "layer_keepers"
+traits = ["beast", "canine", "breathing"]
+alignment = "neutral"
+vision = "darkvision"
+sight = 12
+footsteps = 40
+ears = -4
+weight = 60000
+stats = { strength = 22, dexterity = 20, toughness = 18, intelligence = 4, willpower = 16, presence = 6 }
+base_hp = 30
+nose = 8
+on_eat = { message = "Dog, and a good one.", vomit = 10 }
+cry = { kind = "howl", loudness = 120, every = 180 }
+[creature.attack]
+damage = "3d6"
+damage_type = "piercing"
+name = "bite"
+verb = "bites"
+to_hit = 7

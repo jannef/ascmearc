@@ -1,0 +1,15 @@
+# Campaign-owned: Gutrune's signature gift, given sure by its
+# corpse's `on_eat.gives` and never drawn (`only`, weight 0). Its tier groups it in the wiki.
+[[gift]]
+id = "forgetful_draught"
+name = "Forgetful draught"
+kind = "mixed"
+tier = "lesser"
+weight = 0
+only = "gutrune"
+description = "Whatever you drink goes straight to where it is needed, and potions do you twice the good, but every floor you leave slips your mind, map and all."
+line = "Something sweet runs through you to the fingertips. Where did you come in?"
+effects = [
+    { kind = "potions_percent", value = 100 },
+    { kind = "forgets_floors" },
+]

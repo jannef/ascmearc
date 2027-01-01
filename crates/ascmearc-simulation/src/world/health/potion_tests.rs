@@ -310,3 +310,21 @@ fn a_few_words_are_enough_for_all_the_potions() {
     let few = scene("").file("data/potion_labels.toml", labels);
     assert!(own_words(&few.content()) > 8, "more potions than words");
 }
+
+/// Forgetful draught: what a potion gives is doubled, from the same roll.
+#[test]
+fn a_forgetful_drinkers_potion_gives_twice_as_much() {
+    let healed = |gift: bool| {
+        let mut w = world("[\"potion_of_healing\"]");
+        if gift {
+            w.player_takes("forgetful_draught", None);
+        }
+        let player = w.state.player;
+        w.player_mut().hp = 1;
+        let points = w.potion_gives(player, 7);
+        run(&mut w, "eat:a");
+        (points, w.state.player().hp > 1)
+    };
+    assert_eq!(healed(false), (7, true));
+    assert_eq!(healed(true), (14, true));
+}

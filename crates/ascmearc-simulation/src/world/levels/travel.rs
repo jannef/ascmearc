@@ -345,6 +345,21 @@ impl World {
         true
     }
 
+    /// Floor `id`, just left, is forgotten, map and all, by a player whose talents have them forget
+    /// (`SensesMods::forgets_floors`; Forgetful draught). Floors only, under the ground or roofed
+    /// over: never the land.
+    fn floor_slips(&mut self, id: &str) {
+        let player = self.state.player();
+        let forgets = player.talent_mods(&self.content).senses.forgets_floors;
+        if let Some(level) = self.state.levels.get_mut(id)
+            && forgets
+            && id != SURFACE
+            && level.kind() == LevelKind::Dungeon
+        {
+            level.forget_all();
+        }
+    }
+
     /// Moves the player to place `to` (generating it on the first visit; one stamped in a world is
     /// where it lies there), arriving at `at` if given, else on the stairs that lead back, else at
     /// its start, else on its first staircase (never a world-sized level's), and does everything
@@ -445,6 +460,7 @@ impl World {
             } else {
                 self.store_left(&from);
             }
+            self.floor_slips(&from);
         }
         if above {
             self.hold_land(arrival);

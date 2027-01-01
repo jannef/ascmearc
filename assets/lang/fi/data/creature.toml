@@ -1402,6 +1402,39 @@ you = { text = "puret", of = "624b7b" }
 [grundwyrgen.on_eat]
 message = { text = "Eltaantunutta kuin lammen pohja.", of = "7b347c" }
 
+[gunther]
+first_sight = { text = "\"Siegfried voitti minulle morsiamen ja vannoi olevansa veljeni\", Gunther sanoo. \"Annoin iskeä häntä siitä hyvästä keihäällä selkään, ja sitten himoitsin hänen sormustaan.\"" }
+last_words = { text = "\"Minusta lauletaan yhä\", Gunther sanoo. \"Joka sana siitä on hänen tekojaan.\"" }
+
+
+[gunther.attack.0]
+verb = { text = "viiltää" }
+you = { text = "viillät" }
+
+
+[gunther.attack.1]
+verb = { text = "sivaltaa" }
+you = { text = "sivallat" }
+
+
+[gunther.on_eat]
+message = { text = "Yhdenkään kuninkaan pöydässä ei ole tarjottu huonompaa." }
+
+
+[gutrune]
+first_sight = { text = "\"Kaadoin hänelle juoman, ja hän unohti, että hänellä oli vaimo\", Gutrune sanoo. \"Sinäkin näytät väsyneeltä. Kaadanko?\"" }
+last_words = { text = "\"Nyt minäkin saan unohtaa sen\", Gutrune sanoo." }
+
+
+[gutrune.attack.0]
+verb = { text = "pistää" }
+you = { text = "pistät" }
+
+
+[gutrune.on_eat]
+message = { text = "Makeaa, kuin viiniin olisi sekoitettu jotakin. Unohdat, mitä olit ajattelemassa." }
+
+
 [hand_of_glory.attack.0]
 verb = { text = "koskettaa", of = "883c7f" }
 you = { text = "kosketat", of = "8989b1" }
@@ -1510,6 +1543,32 @@ message = { text = "Kalpeaa, tiivistä lihaa, joka turruttaa leuat.", of = "fa5f
 
 [hrimwyrm.breath]
 verb = { text = "syöksee huurretta", of = "4ce477" }
+
+[hunding]
+first_sight = { text = "\"Hän nukkui kattoni alla ja lähti vaimoni kanssa\", Hunding sanoo. \"Jumala antoi minun voittaa taistelun ja tappoi minut siitä. Sinä et nuku täällä.\"" }
+last_words = { text = "\"Kutsukaa koirat kotiin\", Hunding sanoo. \"Ne ovat juosseet jo tarpeeksi.\"" }
+
+
+[hunding.attack.0]
+verb = { text = "lyö" }
+you = { text = "lyöt" }
+
+
+[hunding.on_eat]
+message = { text = "Oman tulisijansa läpikotaisin savustama. Jossakin vinkuu koira." }
+
+
+[hunding.summon]
+verb = { text = "viheltää luokseen" }
+
+
+[hundings_hound.attack.0]
+verb = { text = "puree" }
+you = { text = "puret" }
+
+
+[hundings_hound.on_eat]
+message = { text = "Koiraa, ja hyvää sellaista." }
 
 [hydra]
 first_sight = { text = "Hydra. Jokainen pää puree, eikä niistä pääse eroon sitä tappamalla.", of = "d9ddf4" }

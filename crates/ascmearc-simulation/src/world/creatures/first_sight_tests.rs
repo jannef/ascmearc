@@ -82,3 +82,28 @@ fn last_words_are_said_where_the_player_sees_the_death() {
         assert_eq!(times_said(&w, "\"So it ends,\" the kobold says."), times);
     }
 }
+
+/// Hound's blood shows the living through walls, never the lifeless, and sensing one is not yet
+/// seeing it: its line waits for the eye.
+#[test]
+fn the_living_are_sensed_through_walls_and_say_nothing_until_seen() {
+    let mut w = scene(HALL)
+        .legend('p', "creature = \"skeleton\", faction = \"peaceful\"")
+        .legend('n', "creature = \"nymph\", faction = \"peaceful\"")
+        .world();
+    let of = |w: &World, id: &str| -> Vec<ActorId> {
+        (w.state.actors.values())
+            .filter(|a| w.content.creature(a.creature).id == id)
+            .map(|a| a.id)
+            .collect()
+    };
+    let nymph = of(&w, "nymph")[0];
+    run(&mut w, "wait");
+    assert!(!w.perception.shows(nymph), "behind the door");
+    w.player_takes("hounds_blood", None);
+    run(&mut w, "wait");
+    assert!(w.perception.shows(nymph), "sensed");
+    assert_eq!(times_said(&w, NYMPH), 0, "not seen");
+    let shown = (of(&w, "skeleton").into_iter()).filter(|&s| w.perception.shows(s));
+    assert_eq!(shown.count(), 1, "the one in the room alone");
+}

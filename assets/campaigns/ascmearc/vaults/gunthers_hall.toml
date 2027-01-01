@@ -1,0 +1,28 @@
+# Vault of the Ascmearc: the hall at Heretogaburg as its dead king remembers it, the lair of Gunther
+# the King and his sister Gutrune, who keep Dēaþwīc's fifteenth floor. A feasting hall, tables down
+# its length, the two of them at the high table: he comes down to meet a guest, and she stays behind
+# him. Dēaþwīc's boss row for its fifteenth floor names it, so it is stamped there, for certain,
+# until he is slain, and nowhere else. Its `>` is the floor's only way down: laid as plain floor, it
+# opens when he dies (`world/levels/layer_boss.rs`).
+name = "The borrowed hall"
+dungeons = ["deathwic"]
+map = '''
+#######################
+#Ω..○....○....○...Ω.$.#
+#....TTT...TTT....T..o#
++...............K.TR>.#
+#....TTT...TTT....T..m#
+#Ω..○....○....○...Ω.$.#
+#######################
+'''
+
+[legend]
+"Ω" = "brazier"
+"○" = "column"
+"T" = "table"
+# They wake to what they see or hear.
+"K" = { terrain = "floor", creature = "gunther" }
+"R" = { terrain = "floor", creature = "gutrune" }
+"$" = { terrain = "floor", objects = ["gold_coin*120"] }
+"o" = { terrain = "floor", loot = "rare" }
+"m" = { terrain = "floor", loot = "magic" }

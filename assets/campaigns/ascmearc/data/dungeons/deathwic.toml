@@ -94,11 +94,19 @@ vault = "attorcoppes_web"
 
 [[dungeon.endless.boss]]
 depth = 15
+creature = "gunther"
+vault = "gunthers_hall"
+
+[[dungeon.endless.boss]]
+depth = 20
+creature = "hunding"
+vault = "hundings_wood"
+
+[[dungeon.endless.boss]]
 creature = "hrimwyrm"
 vault = "hrimwyrms_bed"
 
 [[dungeon.endless.boss]]
-depth = 20
 creature = "wealaf"
 vault = "wealafs_hall"
 

@@ -1,0 +1,13 @@
+# Guest-Right: Hunding's great axe, which hung over his door, and his weapon on the twentieth floor of
+# Dēaþwīc (data/creatures/hunding.toml), which alone places it. Item level 40: a heavy blow, a wound
+# that bleeds, and a hunter's hardiness.
+[[unique]]
+id = "guest_right"
+name = "Guest-Right"
+object = "great_axe"
+affixes = ["heavy=2d8", "sharp=4", "of_the_ox=4"]
+level = 40
+quality = "masterwork"
+parts = [{ of = "steel" }]
+power = { inflict = "bleeding", chance = 50, severity = 2, phrase = "Its cuts leave a trail any hound could follow." }
+lore = "It hung over the door. No guest was ever harmed with it before morning."

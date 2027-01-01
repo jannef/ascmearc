@@ -1,0 +1,11 @@
+# The Welcome: an amulet, the little gold cup Gutrune wears at her throat, on the fifteenth floor of
+# Dēaþwīc (data/creatures/gutrune.toml), which alone places it. Item level 28: a potion drunk is
+# often not used up, and no eye holds its wearer's.
+[[unique]]
+id = "welcome_cup"
+name = "the Welcome"
+object = "gold_amulet"
+affixes = ["of_the_alchemist=20", "of_the_sage=3"]
+level = 28
+power = { ward = "transfixed", message = "You have forgotten it before it can hold you.", phrase = "Nothing holds its wearer staring." }
+lore = "A cup no bigger than a thimble. One sip was enough for the strongest man alive."

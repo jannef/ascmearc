@@ -127,6 +127,7 @@
 "creature.horned_devil" = "nahka/9*D"
 "creature.hound_of_the_hunt" = "kuollut/47 liha/9"
 "creature.hrimwyrm" = { word = "suomu/1", many = true }
+"creature.hunding" = "suden|nahka/9*D"
 "creature.hydra" = { word = "suomu/1", many = true }
 "creature.hydra_head" = { word = "suomu/1", many = true }
 "creature.ice_devil" = "kitiini|kuori/26"
