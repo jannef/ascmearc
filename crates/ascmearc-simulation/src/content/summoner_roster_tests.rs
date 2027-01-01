@@ -1,5 +1,5 @@
 //! The summoners: every type with a summoning carries the `summoner` tag and one of
-//! another tribe, and every `summoner` summons; every one but a rooted gate has mana.
+//! another tribe (one of a kind needs none), and every `summoner` summons; every one but a rooted gate has mana.
 
 use crate::content::Trait;
 use crate::test_support::builtin;
@@ -19,7 +19,7 @@ fn every_summoner_summons_and_belongs_to_another_tribe() {
         );
         if is_tagged {
             assert!(
-                (def.traits.iter()).any(|t| {
+                def.unique || (def.traits.iter()).any(|t| {
                     let t = &content.traits()[t.place()];
                     t.means.is_none() && t.id != "summoner" && t.id != "caster"
                 }),
