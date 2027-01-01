@@ -191,7 +191,7 @@ green_hag_corpse = { word = "vihreän syöjättären ruumis/41", forms = { mater
 grimoire_of_sheep = { word = "lampaan loitsu|kirja/9", forms = { material = "paperinen" } }
 grundwyrgen_corpse = { word = "Lammenvaimo Grundwyrgenin ruumis/41", forms = { material = "lihainen" } }
 guildmaster_corpse = { word = "oltermannin ruumis/41", forms = { material = "lihainen" } }
-gunther_corpse = { word = "Kuningas Guntherin ruumis/41", forms = { material = "lihainen" } }
+gunther_corpse = { word = "Valaveli Guntherin ruumis/41", forms = { material = "lihainen" } }
 gutrune_corpse = { word = "Gutrunen ruumis/41", forms = { material = "lihainen" } }
 habit = { word = "munkin|kaapu/1*E", forms = { material = "villainen" } }
 hagen_corpse = { word = "Vartija Hagenin ruumis/41", forms = { material = "lihainen" } }

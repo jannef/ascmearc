@@ -1,5 +1,5 @@
-# The Borrowed Crown: the crowned helm of the kings at Heretogaburg, worn by Gunther on the fifteenth
-# floor of Dēaþwīc (data/creatures/gunther.toml), which alone places it. Item level 30: a king's
+# The Borrowed Crown: a crowned helm made after the duke's at Heretogaburg, worn by Gunther on the fifteenth
+# floor of Dēaþwīc (data/creatures/gunther.toml), which alone places it. Item level 30: a lord's
 # presence for whoever wears it, and his habit of taking the credit (`world/combat/credit.rs`).
 [[unique]]
 id = "borrowed_crown"
@@ -10,4 +10,4 @@ level = 30
 quality = "masterwork"
 parts = [{ of = "steel" }]
 power = { credit = true, phrase = "Every death its wearer sees is theirs: the glory, and the blame." }
-lore = "It was won for him, like his bride and his songs."
+lore = "He had it made to look like the duke's. The deeds it is praised for were the duke's as well."
