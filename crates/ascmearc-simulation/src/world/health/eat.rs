@@ -43,7 +43,7 @@ use crate::content::{ActionKind, CreatureId, Knowledge, ObjectId, SkillRef, data
 use crate::lang::{Arg, Msg};
 use crate::msg;
 use crate::object::{self, Stack};
-use crate::rng::draw;
+use crate::rng::{Rng, draw};
 use crate::stats::Stat;
 use crate::talent::TalentMods;
 use crate::time::GameTime;
@@ -392,28 +392,17 @@ impl World {
         }
     }
 
-    /// Skills at random from a fresh corpse ([`Knowledge`]): first those the player lacks (never
-    /// a style nobody starts on, `WeaponSkillDef::hidden`), then the rises, each of a skill they
-    /// have below the cap. Each new one and each raised one is said once.
+    /// Skills at random from a fresh corpse ([`Knowledge`]): first those the player lacks, then the
+    /// rises, each of a skill they have below the cap. Each new one and each raised one is said
+    /// once.
     fn corpse_knowledge(&mut self, knowledge: Knowledge) {
         let content = self.content.clone();
-        let most = content.skill_rolls().held(i32::MAX);
-        let all = |w: &World| -> Vec<(SkillRef, u16)> {
-            let me = w.state.player();
-            let skills = (content.skill_ids())
-                .map(|(id, _)| (SkillRef::Skill(id), me.skills.value(id).unwrap_or(0)));
-            let weapons = (content.weapon_skills().ids())
-                .filter(|&(id, def)| !def.hidden || me.weapon_skills.holds(id))
-                .map(|(id, _)| (SkillRef::Weapon(id), me.weapon_skills.value(id)));
-            skills.chain(weapons).collect()
-        };
+        let most = u16::from(content.skill_rolls().held(i32::MAX));
         let mut rng = draw!(self, "corpse/knowledge/player");
         for _ in 0..knowledge.new {
-            let lacked: Vec<_> = (all(self).into_iter()).filter(|(_, v)| *v == 0).collect();
-            if lacked.is_empty() {
+            let Some(skill) = self.skill_of_value(&mut rng, |v| v == 0) else {
                 break;
-            }
-            let (skill, _) = lacked[rng.index(lacked.len())];
+            };
             self.raise_skill(skill, i32::from(knowledge.at));
             let name = match skill {
                 SkillRef::Skill(id) => content.skill_phrase(id),
@@ -424,12 +413,9 @@ impl World {
         }
         let mut raised = Vec::new();
         for _ in 0..knowledge.rises {
-            let room = |&(_, v): &(SkillRef, u16)| v > 0 && v < u16::from(most);
-            let had: Vec<_> = all(self).into_iter().filter(room).collect();
-            if had.is_empty() {
+            let Some(skill) = self.skill_of_value(&mut rng, |v| v > 0 && v < most) else {
                 break;
-            }
-            let (skill, _) = had[rng.index(had.len())];
+            };
             self.raise_skill(skill, knowledge.by.roll(&mut rng));
             if !raised.contains(&skill) {
                 raised.push(skill);
@@ -446,6 +432,23 @@ impl World {
                 SkillRef::Spell(_) => continue,
             });
         }
+    }
+
+    /// One of the skills, weapon skills, and styles whose value with the player (0: not held)
+    /// `wanted` takes, each as likely; never a style nobody starts on (`WeaponSkillDef::hidden`)
+    /// that they do not hold. `None` when there is none.
+    fn skill_of_value(&self, rng: &mut Rng, wanted: impl Fn(u16) -> bool) -> Option<SkillRef> {
+        let me = self.state.player();
+        let skills = (self.content.skill_ids())
+            .map(|(id, _)| (SkillRef::Skill(id), me.skills.value(id).unwrap_or(0)));
+        let weapons = (self.content.weapon_skills().ids())
+            .filter(|&(id, def)| !def.hidden || me.weapon_skills.holds(id))
+            .map(|(id, _)| (SkillRef::Weapon(id), me.weapon_skills.value(id)));
+        let pool: Vec<SkillRef> = (skills.chain(weapons))
+            .filter(|&(_, value)| wanted(value))
+            .map(|(skill, _)| skill)
+            .collect();
+        (!pool.is_empty()).then(|| pool[rng.index(pool.len())])
     }
 
     /// The player's `skill` raised `by` points, within the cap.
