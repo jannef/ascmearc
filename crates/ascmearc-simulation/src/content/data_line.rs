@@ -1006,11 +1006,20 @@ pub fn first_sight(id: &str) -> String {
     format!("creature:{id}.first_sight")
 }
 
-/// The creatures' lines: a type's first sight, and the one a template gives.
+/// Creature type `id`'s `last_words`, said as it dies.
+pub fn last_words(id: &str) -> String {
+    format!("creature:{id}.last_words")
+}
+
+/// The creatures' lines: a type's first sight and last words, and the first sight a template
+/// gives.
 fn creature_lines(content: &Content, add: &mut impl FnMut(String, &str)) {
     for def in content.creature_defs() {
         if let Some(line) = &def.first_sight {
             add(first_sight(&def.id), line);
+        }
+        if let Some(line) = &def.last_words {
+            add(last_words(&def.id), line);
         }
     }
     for template in content.templates().iter() {

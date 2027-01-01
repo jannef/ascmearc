@@ -11,7 +11,7 @@ use crate::content::Trait;
 impl Content {
     /// Checks branch `def`'s layer bosses and pins their lairs.
     pub(super) fn pin_lairs(&mut self, def: &DungeonDef) -> Result<(), String> {
-        for boss in &def.bosses {
+        for boss in def.bosses.iter().chain(&def.unplaced_bosses) {
             let creature = self.creature(boss.creature);
             let id = creature.id.clone();
             if def.portal.is_none() && !creature.unique {
@@ -77,7 +77,8 @@ impl Content {
     /// Checks, once every branch is loaded, that only lairs mark stairs.
     pub(super) fn check_lairs(&self) -> Result<(), ContentError> {
         let lairs: Vec<&str> = (self.dungeons.iter())
-            .flat_map(|d| d.bosses.iter().map(|b| b.vault.as_str()))
+            .flat_map(|d| d.bosses.iter().chain(&d.unplaced_bosses))
+            .map(|b| b.vault.as_str())
             .collect();
         match (self.vaults.iter()).find(|v| v.down.is_some() && !lairs.contains(&v.id())) {
             Some(v) => Err(ContentError::new(

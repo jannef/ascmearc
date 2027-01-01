@@ -251,3 +251,41 @@ fn skill_at_throwing_hurries_no_flask() {
         assert_eq!(price(100), price(1), "{what:?}");
     }
 }
+
+/// A bomber of two kinds of flask is made with a supply of each and throws the kind it has most
+/// of, so they fly in turn.
+#[test]
+fn a_bomber_of_two_kinds_throws_them_in_turn() {
+    let one = "object = \"flask_of_fire\"";
+    let bomber = |to: &str, more: &str| {
+        scene("#########\n#@.....g#\n#########\n")
+            .legend('g', "creature = \"goblin+firebomber\"")
+            .edit("templates", one, to)
+            .edit("templates", "supply = \"2d3\"", more)
+    };
+    let two = format!("{one}\nalso = [\"flask_of_tar\"]");
+    let mut w = bomber(&two, "supply = \"1d1+1\"").world();
+    let goblin = first_of(&w, "goblin+firebomber");
+    let left = |w: &World| {
+        ["flask_of_fire", "flask_of_tar"].map(|id| {
+            let id = w.content.object_id(id).expect("a flask");
+            (w.state.actors[&goblin].inventory.iter())
+                .filter(|s| s.object == id)
+                .map(|s| s.count)
+                .sum::<u32>()
+        })
+    };
+    let at = w.player_pos();
+    let mut counts = vec![left(&w)];
+    for _ in 0..4 {
+        w.throw_at(goblin, Throws::Own, at, &mut Vec::new());
+        counts.push(left(&w));
+    }
+    assert_eq!(counts, [[2, 2], [1, 2], [1, 1], [0, 1], [0, 0]]);
+
+    let err = bomber(&two, "").refusal();
+    assert!(err.contains("`also` needs a `supply`"), "{err}");
+    let rock = format!("{one}\nalso = [\"rock\"]");
+    let err = bomber(&rock, "supply = \"2d3\"").refusal();
+    assert!(err.contains("also `rock`, which is no flask"), "{err}");
+}
