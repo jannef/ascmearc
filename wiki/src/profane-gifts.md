@@ -69,6 +69,10 @@ doors every one on the land around you, whatever stands between. It never shows 
 anything else without life. Hounds, wolves, and wargs are neutral to you until you attack one; then
 every creature of that kind is as it would have been.
 
+[Wolf-child's arm](#talent-wolf-childs-arm) works with short, long, and great blades, in either
+hand, and not with daggers. Siegmund's corpse also adds 20 points to your Great blades and 20 to the
+two-handed [fighting style](weapon-skills.md), once, whatever they were before, up to 100.
+
 [Hate-wyrm's heart](#talent-hate-wyrms-heart) lets you breathe fire, as the Wyvern's [Fire breath](horoscope.md#talent-fire-breath)
 does but far stronger. It is used from the [abilities menu](abilities.md#the-abilities-menu). If your sign
 already gave you Fire breath you still have one fire breath: the
