@@ -91,10 +91,17 @@ often as you come. It never follows you up or down the stairs. Once it is dead i
 and that depth's floors are ordinary from then on. The floors below the last keeper are
 ordinary too.
 
-The first two, Fasolt and Mime, are the dead of an old story about a stolen ring. Each has a line to
-say when you first see them and another when they fall, and leaves behind what they fought with. The
-tenth floor is Mime's, and 8 to 12 hidden [traps](traps.md) lie on every floor of that depth, even
-after his death.
+The keepers down to the twentieth floor are the dead of an old story about a stolen ring. Each has a
+line to say when you first see them and another when they fall, and leaves behind what they fought
+with. Three of their floors are not like the rest:
+
+- The tenth is Mime's, and 8 to 12 hidden [traps](traps.md) lie on every floor of that depth, even
+  after his death.
+- On the fifteenth Gunther's sister Gutrune stands behind him. She holds you staring, slows you, and
+  goes to heal him when he is below half his hit points. The stairs open when he dies, with or
+  without her. She leaves a corpse and a gift of her own, and once dead she never comes back.
+- The twentieth is a larger floor with a wood in it. Hunding's hounds wait in the clearing before his
+  hall, and he whistles up more.
 
 Every keeper leaves a corpse that never rots. Eating it changes your body for good: its own gift,
 gifts drawn at random, and a hard pull toward evil (see [Profane gifts](profane-gifts.md)).

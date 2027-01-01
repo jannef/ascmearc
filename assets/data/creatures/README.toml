@@ -53,6 +53,8 @@
 #                (breathes its [creature.breath] whenever it is ready, else fights as melee)
 #   range        how far a ranged or caster creature reaches, in cells (default 1; it
 #                needs a clear line of fire); a caster casts no farther than its spells reach
+#   tends        a healer's: it goes to a friend below half its hit points from this many cells off
+#                and heals it there (default 0: it heals only who is beside it)
 #   spells       the spells a caster starts with, and only a caster: ids in data/spells/, in any
 #                order; harm, hexes that lay a plain status, heals by touch, and buffs (no zones, corpses, open sky, pushes,
 #                charms, summons, cleansings, or utilities). Each cast spends the spell's cost

@@ -139,6 +139,9 @@
 #                                 not its race's; the first such talent's
 #   blind { senses }              it sees nothing and feels the cells beside it; it senses the
 #                                 living within that many cells, through any wall (Blind prophet)
+#   senses_living                 it senses every breathing creature on the land or floor about it,
+#                                 through any wall
+#   forgets_floors                it forgets the map of every dungeon floor it leaves
 #   scent { status, radius }      it sees creatures suffering that status (an id in
 #                                 ../status/) in its line of sight within radius cells
 #                                 (1 to 20), however dark
@@ -256,6 +259,8 @@
 #                                 of its own choosing, the caster among them (Echo)
 #   potions_inert                 a potion it drinks does nothing and tells nothing (Never
 #                                 hungry)
+#   potions_percent { value }     what a potion gives it (hit points, mana, degrees of a status,
+#                                 food), that percent more; never a harm, nor an elixir's stat
 #   potion_kept { chance }        a potion it drinks is not used up, by that chance in percent
 #   spares_self                   its own bursts never catch it
 #   hole                          no magic works for it or on it, potions aside (Hole in the
@@ -344,6 +349,7 @@
 #                                 them, and so on (Wed to the blade)
 #   stance_to_hit { stance, percent }   that combat stance's to-hit penalty, that percent
 #                                 smaller (100: none)
+#   never_unaware                 nothing it has not noticed catches it off its guard
 #   slip_percent { value }        a step out of reach of every hostile beside it costs that
 #                                 percent more (negative: cheaper), whatever its stance
 #   pain { value }                every hit (a blow, a shot, a throw, a trap) does that much
@@ -461,6 +467,8 @@
 #   blow_on_hit { status, chance, severity }   every melee blow that hits, with a weapon or
 #                                 without, causes that many degrees of that status, by that
 #                                 chance in percent
+#   skill_blows { skills, blows }   every melee blow with a weapon of one of those weapon skills
+#                                 rolls `blows`, { damage, damage_type }, more
 #   unarmed_on_hit { status, chance, severity }   a blow with nothing in hand (not a kick)
 #                                 that hits causes severity degrees of status (an id in
 #                                 ../status/) by chance percent (1 to 100), as a natural attack's

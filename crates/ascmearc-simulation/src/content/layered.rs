@@ -378,7 +378,7 @@ impl CreatureSpec {
             corrodes: _, resist: _, immune: _, on_eat: _,
             training: _, animated: _, mimic: _, family: _, rank: _, ranked: _, race: _, music: _,
             // The mind's.
-            combat, range, mana, loot, sneak, skills, spells, powers, weapon_skills, gear,
+            combat, range, tends, mana, loot, sneak, skills, spells, powers, weapon_skills, gear,
             leavings, racial_weapon, throw, summon, steals, blinks, fades,
             spins, gaze, aura, cry, season, performs, nose, first_sight, last_words, depart, dies,
             budge, torch, light,
@@ -389,7 +389,7 @@ impl CreatureSpec {
         if torch.take().is_some() {
             *light = None;
         }
-        (*range, *mana, *loot, *sneak) = (None, 0, 0, 0);
+        (*range, *tends, *mana, *loot, *sneak) = (None, 0, 0, 0, 0);
         skills.clear();
         spells.clear();
         powers.clear();

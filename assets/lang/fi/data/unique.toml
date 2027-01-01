@@ -8,8 +8,8 @@ lore = { text = "Karhu ei kysy, oletko valmis.", of = "c7ad73" }
 phrase = { text = "Kun sen kantaja on kuoleman partaalla, karhu siinä herää ja raivoaa hänen puolestaan, väsyneenä tai ei; sitten se nukkuu pitkään.", of = "cf2b50" }
 
 [borrowed_crown]
-lore = { text = "Se voitettiin hänelle, kuten hänen morsiamensa ja laulunsa." }
-phrase = { text = "Jokainen kuolema, jonka sen kantaja näkee, on hänen: niin kunnia kuin syykin." }
+lore = { text = "Se voitettiin hänelle, kuten hänen morsiamensa ja laulunsa.", of = "ebca85" }
+phrase = { text = "Jokainen kuolema, jonka sen kantaja näkee, on hänen: niin kunnia kuin syykin.", of = "d5ca0b" }
 
 
 [brosinga_mene]
@@ -110,8 +110,8 @@ phrase = { text = "Mikään isku ei horjuta sen kantajaa.", of = "847eb1" }
 message = { text = "Pysyt jaloillasi.", of = "dada06" }
 
 [guest_right]
-lore = { text = "Se riippui oven yllä. Yhtäkään vierasta ei ole vahingoitettu sillä ennen aamua." }
-phrase = { text = "Sen haavoista jää vana, jota mikä tahansa koira osaa seurata." }
+lore = { text = "Se riippui oven yllä. Yhtäkään vierasta ei ole vahingoitettu sillä ennen aamua.", of = "7da36c" }
+phrase = { text = "Sen haavoista jää vana, jota mikä tahansa koira osaa seurata.", of = "90d20b" }
 
 
 [haersceorp]
@@ -275,12 +275,12 @@ lore = { text = "Jokainen helmi on rystyluu, eikä yksikään niistä pyhimyksen
 phrase = { text = "Sen kantaja näkee pimeässä.", of = "8a8773" }
 
 [welcome_cup]
-lore = { text = "Kuppi, joka ei ole sormustinta suurempi. Yksi siemaus riitti vahvimmalle miehelle, joka on elänyt." }
-phrase = { text = "Mikään ei saa sen kantajaa jäämään tuijottamaan." }
+lore = { text = "Kuppi, joka ei ole sormustinta suurempi. Yksi siemaus riitti vahvimmalle miehelle, joka on elänyt.", of = "9d299a" }
+phrase = { text = "Mikään ei saa sen kantajaa jäämään tuijottamaan.", of = "e81a46" }
 
 
 [welcome_cup.power]
-message = { text = "Olet unohtanut sen, ennen kuin se ehtii vangita sinut." }
+message = { text = "Olet unohtanut sen, ennen kuin se ehtii vangita sinut.", of = "999a4f" }
 
 [wergild]
 lore = { text = "Jokainen pisara kirjataan, ja jokainen velka maksetaan täysimääräisenä.", of = "fca7ae" }
