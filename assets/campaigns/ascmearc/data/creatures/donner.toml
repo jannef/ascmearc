@@ -32,7 +32,7 @@ mana = 110
 footsteps = 110
 ears = 0
 weight = 130000
-stats = { strength = 42, dexterity = 22, toughness = 40, intelligence = 22, willpower = 28, presence = 26 }
+stats = { strength = 40, dexterity = 22, toughness = 40, intelligence = 22, willpower = 28, presence = 26 }
 base_hp = 380
 skills = { concentration = 100, spellcraft = 80 }
 weapon_skills = { maces = 100, duelist = 60, heavy_armour = 60 }
