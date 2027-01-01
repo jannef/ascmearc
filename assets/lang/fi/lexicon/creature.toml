@@ -190,6 +190,7 @@ deer = "peura/9"
 demilich = "puoli|kalman|velho/1"
 dire_gate = "kauhu|portti/5*C"
 dire_warg = "kauhu|hukka/10*A"
+donner = { word = "Ukkosenjumala Donner", proper = true }
 draugr = "draugr/5"
 draugr_lord = "draugrien ruhtinas/41"
 dread_lord = "kauhu|ruhtinas/41"
@@ -457,6 +458,7 @@ ultroloth = "ultrolotti/5*C"
 villager = "kyläläinen/38"
 vrock = "vrokki/5*A"
 waelcyrge = { word = "Valitsija Wælcyrge", proper = true }
+waltraute = { word = "Ratsastaja Waltraute", proper = true }
 ward_stone = "suoja|kivi/7"
 warg = "hukka/10*A"
 washer_at_the_ford = "kahlaamon pesijä/12"

@@ -682,10 +682,11 @@ impl TalentEffect {
             TalentEffect::Offence(OffenceEffect::LauncherRange {
                 skill: Some(id), ..
             }) => weapon_skill(id),
-            TalentEffect::Offence(OffenceEffect::UnarmedOnHit { chance, .. })
-                if !(1..=100).contains(chance) =>
-            {
-                Err(format!("`unarmed_on_hit`: chance {chance} is not 1 to 100"))
+            TalentEffect::Offence(
+                OffenceEffect::UnarmedOnHit { chance, .. }
+                | OffenceEffect::BlowOnHit { chance, .. },
+            ) if !(1..=100).contains(chance) => {
+                Err(format!("an `_on_hit`: chance {chance} is not 1 to 100"))
             }
             TalentEffect::Senses(SensesEffect::Vision { profile }) => content
                 .vision(profile)

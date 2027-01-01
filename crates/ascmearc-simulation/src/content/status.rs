@@ -234,6 +234,18 @@ pub struct OnHit {
     pub chance: u8,
 }
 
+impl OnHit {
+    /// `severity` degrees of `status` by `chance` percent, with no check against it.
+    pub fn status(status: StatusId, chance: u8, severity: u16) -> Self {
+        let what = Affliction::Status {
+            status,
+            severity,
+            check: None,
+        };
+        Self { what, chance }
+    }
+}
+
 /// What an `on_hit` entry causes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Affliction {

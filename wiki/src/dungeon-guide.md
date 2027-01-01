@@ -91,10 +91,10 @@ often as you come. It never follows you up or down the stairs. Once it is dead i
 and that depth's floors are ordinary from then on. The floors below the last keeper are
 ordinary too.
 
-The keepers down to the thirtieth floor are the dead of an old story about a stolen ring. Each has a
+The keepers down to the fortieth floor are the dead of an old story about a stolen ring. Each has a
 line to say when you first see them and another when they fall, and leaves behind what they fought
-with. None of a floor's ordinary creatures starts in its keeper's lair, but they may walk in. Three
-of their floors are not like the rest:
+with. None of a floor's ordinary creatures starts in its keeper's lair, but they may walk in. Waltraute,
+on the fortieth, calls up dead warriors, at most four at a time. Three of their floors are not like the rest:
 
 - The tenth is Mime's, and 8 to 12 hidden [traps](traps.md) lie on every floor of that depth, even
   after his death.

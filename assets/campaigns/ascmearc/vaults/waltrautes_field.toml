@@ -1,0 +1,28 @@
+# Vault of the Ascmearc: the battlefield Waltraute never finished clearing, the lair of Waltraute the
+# Rider, who keeps Dēaþwīc's fortieth floor. Trampled grass, old bones, and standing stones over those
+# she came too late for; little cover, for she is faster than anyone who comes. Dēaþwīc's boss row for its
+# fortieth floor names it, so it is stamped there, for certain, until she is slain, and nowhere else.
+# Its `>` is the floor's only way down: laid as plain ground, it opens when she dies
+# (`world/levels/layer_boss.rs`).
+name = "The rider's field"
+dungeons = ["deathwic"]
+map = '''
+#########################
+#..b....,..b.....I.I.I.##
+#b....b....,...b......o.#
++..,.....b.......Ω.W..>.#
+#....b.......b........$.#
+#.b....,..b....,.I.I.I.##
+#########################
+'''
+
+[legend]
+"." = "dry_grass"
+"," = "rocky_ground"
+"b" = { terrain = "dry_grass", objects = ["bones"] }
+"I" = "standing_stone"
+"Ω" = "brazier"
+# She waits among the stones, and wakes to what she sees or hears.
+"W" = { terrain = "dry_grass", creature = "waltraute" }
+"$" = { terrain = "dry_grass", objects = ["gold_coin*300"] }
+"o" = { terrain = "dry_grass", loot = "rare" }

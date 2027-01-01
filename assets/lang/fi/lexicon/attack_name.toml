@@ -106,6 +106,7 @@
 "deer.0" = "kavio/3"
 "demilich.0" = "kosketus/39"
 "dire_warg.0" = "puraisu/2"
+"donner.0" = "nyrkki/5*A"
 "draugr.0" = "isku/1"
 "draugr_lord.0" = "isku/1"
 "dread_lord.0" = "isku/1"
@@ -340,6 +341,7 @@
 "vrock.0" = { word = "kynsi/28", many = true }
 "waelcyrge.0" = "keihäs/41"
 "waelcyrge.1" = "keihäs/41"
+"waltraute.0" = "nyrkki/5*A"
 "ward_stone.0" = "suoja/10"
 "warg.0" = "puraisu/2"
 "washer_at_the_ford.0" = "kosketus/39"

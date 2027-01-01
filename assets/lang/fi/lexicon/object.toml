@@ -90,6 +90,7 @@ deep_gnome_priest_corpse = { word = "syvämaahispapin ruumis/41", forms = { mate
 deep_gnome_trader_corpse = { word = "syvämaahiskauppiaan ruumis/41", forms = { material = "lihainen" } }
 deer_corpse = { word = "peuran raato/1*F", forms = { material = "lihainen" } }
 dire_warg_corpse = { word = "kauhuhukan raato/1*F", forms = { material = "lihainen" } }
+donner_corpse = { word = "Ukkosenjumala Donnerin ruumis/41", forms = { material = "lihainen" } }
 doublet = { word = "nuttu/1*C", forms = { material = "villainen" } }
 draught_of_chance = { word = "onnen|juoma/10", forms = { material = "lasinen" } }
 draugr_corpse = { word = "draugrin raato/1*F", forms = { material = "lihainen" } }
@@ -645,6 +646,7 @@ vial_of_silence = { word = "hiljaisuus|pullo/1", forms = { material = "lasinen" 
 villager_corpse = { word = "kyläläisen ruumis/41", forms = { material = "lihainen" } }
 waelcyrge_corpse = { word = "Valitsija Wælcyrgen ruumis/41", forms = { material = "lihainen" } }
 waistcoat = { word = "villa|liivi/5", forms = { material = "villainen" } }
+waltraute_corpse = { word = "Ratsastaja Waltrauten ruumis/41", forms = { material = "lihainen" } }
 wand_of_bind = { word = "sidonnan taika|sauva/9", forms = { material = "puinen" } }
 wand_of_burning_hands = { word = "palavien käsien taika|sauva/9", forms = { material = "puinen" } }
 wand_of_fireball = { word = "tulipallon taika|sauva/9", forms = { material = "puinen" } }

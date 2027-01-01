@@ -1,0 +1,27 @@
+# Vault of the Ascmearc: the height from which Donner called the storm together, the lair of Donner
+# the Thunderer, who keeps Dēaþwīc's thirty-fifth floor. Bare rock under a sky that is not there,
+# with storm-light in the crystals at its edges. Standing stones break the line of his lightning;
+# there is none near him. Dēaþwīc's boss row for its thirty-fifth floor names it, so it is stamped
+# there, for certain, until he is slain, and nowhere else. Its `>` is the floor's only way down:
+# laid as plain ground, it opens when he dies (`world/levels/layer_boss.rs`).
+name = "The thunderer's height"
+dungeons = ["deathwic"]
+map = '''
+#########################
+###C....I.........C.o####
+#....I........I.......m##
++.........I.........D.>.#
+#....I........I.......$##
+###C....I.........C..####
+#########################
+'''
+
+[legend]
+"." = "rocky_ground"
+"C" = { terrain = "crystal", light = "storm" }
+"I" = "standing_stone"
+# He stands before the way down, and wakes to what he sees or hears.
+"D" = { terrain = "rocky_ground", creature = "donner" }
+"$" = { terrain = "rocky_ground", objects = ["gold_coin*280"] }
+"o" = { terrain = "rocky_ground", loot = "rare" }
+"m" = { terrain = "rocky_ground", loot = "magic" }

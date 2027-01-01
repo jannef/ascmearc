@@ -119,6 +119,16 @@ creature = "hagen"
 vault = "hagens_watch"
 
 [[dungeon.endless.boss]]
+depth = 35
+creature = "donner"
+vault = "donners_height"
+
+[[dungeon.endless.boss]]
+depth = 40
+creature = "waltraute"
+vault = "waltrautes_field"
+
+[[dungeon.endless.boss]]
 creature = "hrimwyrm"
 vault = "hrimwyrms_bed"
 
@@ -135,12 +145,10 @@ creature = "ligetdry"
 vault = "ligetdrys_stones"
 
 [[dungeon.endless.boss]]
-depth = 35
 creature = "staneoten"
 vault = "staneotens_gallery"
 
 [[dungeon.endless.boss]]
-depth = 40
 creature = "nihtscinna"
 vault = "nihtscinnas_warren"
 

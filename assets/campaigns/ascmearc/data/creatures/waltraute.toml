@@ -1,0 +1,63 @@
+# Campaign-owned: the Ascmearc's own type, which only its files
+# may name.
+#
+# The eighth of the fallen of the Ring who keep Dēaþwīc (#4660), on its fortieth floor: Waltraute,
+# one of Wotan's nine riders, who fetched the slain to his hall. She begged him to take
+# back the command that keeps her sister asleep behind the fire; he could not, and she fell with him. Once a run (`unique`), in
+# no population: only her field places her. She acts almost twice to anyone's once, her spear leaves
+# wounds that bleed, and the dead she once carried still come when she calls.
+[[creature]]
+id = "waltraute"
+level = 81
+xp = 415
+xp_percent = 200
+rarity = "very_rare"
+loot = 100
+unique = true
+name = "Waltraute the Rider"
+first_sight = "\"My sister lies asleep behind a wall of fire, because our father said so,\" Waltraute says. \"I begged him to unsay it. Even he could not.\""
+last_words = "\"I carried so many,\" Waltraute says. \"Who rides for me?\""
+glyph = "@"
+fg = "#e8d8a0"
+speed = 1850
+faction = "layer_keepers"
+traits = ["sapient", "breathing", "opens-doors", "everlasting", "summoner"]
+alignment = "good"
+vision = "darkvision"
+sight = 16
+mana = 120
+footsteps = 30
+ears = 4
+weight = 70000
+stats = { strength = 30, dexterity = 36, toughness = 32, intelligence = 20, willpower = 32, presence = 36 }
+base_hp = 260
+skills = { spot = 90 }
+weapon_skills = { spears = 90, heavy_armour = 60 }
+resist = { cold = 25, electricity = 25 }
+# A profane corpse: its signature, sure, and three draws.
+on_eat = { message = "Lean and wind-dried. Your feet will not keep still.", gives = "riders_haste", profane = { rolls = 3, tiers = { greater = 50, dire = 50 } } }
+blood = "#8a1a2a"
+[creature.music]
+when_engaged = { pieces = ["walkuere_ride"] }
+when_defeated = { pieces = ["walkuere_farewell"], repeats = 1 }
+[creature.attack]
+damage = "4d8"
+damage_type = "bludgeoning"
+name = "fist"
+verb = "strikes"
+to_hit = 14
+[creature.summon]
+creatures = ["draugr_lord", "death_knight", "grave_knight"]
+count = "1d2"
+cooldown = 60
+mana = 30
+most = 4
+verb = "calls up"
+[[creature.gear]]
+chance = 100
+one_of = ["unique:the_choosing_spear"]
+keep = "wield"
+[[creature.gear]]
+chance = 100
+one_of = ["chain_mail"]
+keep = "wear"

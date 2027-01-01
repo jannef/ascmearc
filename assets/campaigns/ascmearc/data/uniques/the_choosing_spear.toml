@@ -1,0 +1,13 @@
+# The Choosing Spear: Waltraute's, her weapon on the fortieth floor of Dēaþwīc
+# (data/creatures/waltraute.toml), which alone places it. Item level 80: quick, sure, and every
+# second wound bleeds.
+[[unique]]
+id = "the_choosing_spear"
+name = "the Choosing Spear"
+object = "spear"
+affixes = ["accurate=5", "heavy=3d6", "of_celerity=16"]
+level = 80
+quality = "masterwork"
+parts = [{ of = "steel" }]
+power = { inflict = "bleeding", chance = 50, severity = 3, phrase = "The wounds it makes do not close." }
+lore = "Whoever it pointed at on a battlefield fell before evening, and dined in her father's hall."
