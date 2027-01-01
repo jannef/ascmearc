@@ -260,7 +260,7 @@ greater_wraith = "kauhu|haamu/1"
 green_hag = "vihreä/15 syöjätär/32*C"
 grundwyrgen = { word = "Lammenvaimo Grundwyrgen", proper = true }
 guildmaster = "oltermanni/5"
-gunther = { word = "Kuningas Gunther", proper = true }
+gunther = { word = "Valaveli Gunther", proper = true }
 gutrune = { word = "Gutrune", proper = true }
 hagen = { word = "Vartija Hagen", proper = true }
 hand_of_glory = "hirtetyn käsi/27"

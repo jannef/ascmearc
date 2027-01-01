@@ -3,8 +3,8 @@
 #
 # The sixth of the fallen of the Ring who keep Dēaþwīc (#4660), on its thirtieth floor, alone as he
 # always was: Hagen, half-brother to Gunther (gunther.toml), whose father made the ring and raised a
-# son to fetch it back. He put a spear in Siegfried's back for it, killed his brother for it, and
-# drowned reaching for it. Once a run (`unique`), in no population: only his watch place puts him
+# son to fetch it back. He kept watch for the last duke of Heretogaburg (last_duke.toml) until he
+# reached for the ring on his hand, and died of it. Once a run (`unique`), in no population: only his watch place puts him
 # there. His fight is the spear, which no armour stops and which finds the vital place again and
 # again; nothing stuns him, charms him, frightens him, or puts him to sleep.
 [[creature]]
@@ -16,7 +16,7 @@ rarity = "very_rare"
 loot = 100
 unique = true
 name = "Hagen the Watcher"
-first_sight = "\"My father raised me to fetch him one ring,\" Hagen says. \"I killed the best man alive for it, and then my own brother. The river has it.\""
+first_sight = "\"My father raised me to fetch him one ring, and I kept the duke's watch for years to get near it,\" Hagen says. \"I reached for it once. It is on his hand yet.\""
 last_words = "\"Father,\" Hagen says, \"is that enough?\""
 glyph = "@"
 fg = "#8a98a8"
@@ -36,7 +36,7 @@ skills = { spot = 100 }
 weapon_skills = { spears = 100, heavy_armour = 60 }
 immune = ["stunned", "asleep", "drowsy", "transfixed", "frightened"]
 # A profane corpse: its signature, sure, and two draws.
-on_eat = { message = "Cold and grey, with river water in it.", gives = "the_unsleeping", profane = { rolls = 2, tiers = { lesser = 20, greater = 55, dire = 25 } } }
+on_eat = { message = "Cold and grey, with black water in it.", gives = "the_unsleeping", profane = { rolls = 2, tiers = { lesser = 20, greater = 55, dire = 25 } } }
 blood = "#4a1a20"
 [creature.attack]
 damage = "4d8"
