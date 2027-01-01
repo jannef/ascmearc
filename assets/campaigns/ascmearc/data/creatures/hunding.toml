@@ -11,6 +11,7 @@ id = "hunding"
 level = 41
 xp = 215
 xp_percent = 200
+speed = 1100
 rarity = "very_rare"
 loot = 100
 unique = true
@@ -29,10 +30,10 @@ footsteps = 90
 ears = 4
 weight = 98000
 stats = { strength = 32, dexterity = 18, toughness = 32, intelligence = 12, willpower = 22, presence = 18 }
-base_hp = 190
+base_hp = 205
 mana = 90
 skills = { spot = 60 }
-weapon_skills = { axes = 60, great_weapon = 40 }
+weapon_skills = { axes = 80, great_weapon = 60 }
 natural = { defence = 2, protection = 2, name = "wolfskin" }
 resist = { cold = 50 }
 # A profane corpse: its signature, sure, and two draws.
