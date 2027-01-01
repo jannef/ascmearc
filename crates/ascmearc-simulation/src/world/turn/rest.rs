@@ -389,7 +389,7 @@ impl World {
     /// would find it, worked out by the rules of sight ([`sight::sees`], the perception's own) for
     /// their cells alone. `None`
     /// where the perception sees by more than line of sight and light: on the overworld, with
-    /// Blood scent, blind (Blind prophet), with light-blind eyes; and where smoke lies (a line of sight kept across
+    /// Blood scent or Hound's blood, blind (Blind prophet), with light-blind eyes; and where smoke lies (a line of sight kept across
     /// turns would not know it).
     pub(super) fn watched_in_sight(
         &mut self,
@@ -399,8 +399,10 @@ impl World {
         let state = &self.state;
         let level = state.current();
         let player = state.player();
+        let senses = &player.talent_mods(&content).senses;
         if level.kind() == LevelKind::Overworld
-            || !player.talent_mods(&content).senses.scent.is_empty()
+            || !senses.scent.is_empty()
+            || senses.living
             || player.is_blind()
             || player.light_blind(&content).is_some()
             || (level.zones.iter()).any(|z| z.kind == crate::content::ZoneKind::Smoke)

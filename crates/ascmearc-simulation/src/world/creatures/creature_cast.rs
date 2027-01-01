@@ -54,11 +54,12 @@ use crate::content::{
     harms_an_area,
 };
 use crate::fov::radius2;
-use crate::geom::Pos;
+use crate::geom::{Dir, Pos};
 use crate::lang::Msg;
 use crate::msg;
 use crate::rng::draw;
 use crate::time::Duration;
+use crate::world::creatures::ai::Route;
 use crate::world::magic::spell::{burst_cells, cone_cells};
 use crate::world::turn::plan::Plan;
 use crate::world::{Actor, ActorId, World};
@@ -290,6 +291,32 @@ impl World {
             .filter(|a| self.stance(id, a.id) != Stance::Hostile && hurt(a))
             .map(|a| a.id)
             .next()
+    }
+
+    /// The step of healer `id` toward the nearest friend hurt below half within its type's
+    /// `tends` cells, while it has a heal to cast and nobody to cast it on where it stands.
+    pub(super) fn tends_to(&self, id: ActorId) -> Option<Dir> {
+        let me = &self.state.actors[&id];
+        let cells = self.content.creature(me.creature).tends;
+        let heals = |a: &Actor| !a.is(Trait::Undead);
+        if cells == 0
+            || self.wounded_friend(id, heals).is_some()
+            || !(self.castable_now(id).into_iter())
+                .any(|s| self.content.spell(s).kind == SpellPurpose::Heal)
+        {
+            return None;
+        }
+        let near = self.state.in_focus(&me.level);
+        let friend = (self.state.actors.of(&near))
+            .filter(|a| a.id != id && a.hp * 2 < a.max_hp() && heals(a) && !a.is_hole())
+            .filter(|a| a.pos.chebyshev(me.pos) <= cells)
+            .filter(|a| self.stance(id, a.id) != Stance::Hostile)
+            .min_by_key(|a| (a.pos.chebyshev(me.pos), a.id))?
+            .pos;
+        match self.route(id, friend, 1, |q| q.chebyshev(friend) <= 1) {
+            Route::Step(dir) => Some(dir),
+            _ => None,
+        }
     }
 
     /// Whether `def`, cast by creature `id` from where it stands, reaches `target` on `at`

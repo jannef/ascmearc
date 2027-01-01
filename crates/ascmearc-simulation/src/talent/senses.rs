@@ -42,6 +42,13 @@ pub enum SensesEffect {
     /// cells shows through any wall, and what is not alive never does, until it touches it (Blind
     /// prophet; `perception/seeing.rs`, `world/creatures/unseen.rs`).
     Blind { senses: i32 },
+    /// Every living thing in the land now loaded shows through any wall (on a dungeon's floor,
+    /// the whole floor's; Hound's blood), what is not alive never; it sees as ever besides
+    /// (`perception/seeing.rs`).
+    SensesLiving,
+    /// It forgets the map of every floor it leaves (Forgetful draught;
+    /// `world/levels/travel.rs`).
+    ForgetsFloors,
 }
 
 /// What an actor's talents of the area do, summed: one field per effect kind, read by one
@@ -72,6 +79,10 @@ pub struct SensesMods {
     pub vision: Option<usize>,
     /// How far it senses the living, if it is blind.
     pub blind: Option<i32>,
+    /// Whether it senses every living thing in the land loaded.
+    pub living: bool,
+    /// Whether it forgets each floor it leaves.
+    pub forgets_floors: bool,
 }
 
 impl SensesMods {
@@ -97,6 +108,8 @@ impl SensesMods {
                 self.vision = self.vision.or(content.vision_index(&profile));
             }
             SensesEffect::Blind { senses } => self.blind = self.blind.max(Some(senses)),
+            SensesEffect::SensesLiving => self.living = true,
+            SensesEffect::ForgetsFloors => self.forgets_floors = true,
         }
     }
 }

@@ -191,6 +191,8 @@ green_hag_corpse = { word = "vihreän syöjättären ruumis/41", forms = { mater
 grimoire_of_sheep = { word = "lampaan loitsu|kirja/9", forms = { material = "paperinen" } }
 grundwyrgen_corpse = { word = "Lammenvaimo Grundwyrgenin ruumis/41", forms = { material = "lihainen" } }
 guildmaster_corpse = { word = "oltermannin ruumis/41", forms = { material = "lihainen" } }
+gunther_corpse = { word = "Valaveli Guntherin ruumis/41", forms = { material = "lihainen" } }
+gutrune_corpse = { word = "Gutrunen ruumis/41", forms = { material = "lihainen" } }
 habit = { word = "munkin|kaapu/1*E", forms = { material = "villainen" } }
 halberd = { word = "hilpari/6", forms = { material = "rautainen" } }
 hand_axe = { word = "käsi|kirves/41", forms = { material = "rautainen" } }
@@ -214,6 +216,8 @@ hound_of_the_hunt_corpse = { word = "villin ajon koiran raato/1*F", forms = { ma
 houppelande = { word = "kauhtana/12", forms = { material = "villainen" } }
 hrimwyrm_corpse = { word = "Valkean Hrīmwyrmin ruumis/41", forms = { material = "lihainen" } }
 human_corpse = { word = "ihmisen ruumis/41", forms = { material = "lihainen" } }
+hunding_corpse = { word = "Metsämies Hundingin ruumis/41", forms = { material = "lihainen" } }
+hundings_hound_corpse = { word = "Hundingin koiran ruumis/41", forms = { material = "lihainen" } }
 hydra_corpse = { word = "hydran raato/1*F", forms = { material = "lihainen" } }
 hydra_head_corpse = { word = "hydran pään raato/1*F", forms = { material = "lihainen" } }
 ice_troll_corpse = { word = "jääpeikon ruumis/41", forms = { material = "lihainen" } }

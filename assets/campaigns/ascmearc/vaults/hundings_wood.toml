@@ -1,0 +1,37 @@
+# Vault of the Ascmearc: Hunding's wood, the lair of Hunding the Hunter, who keeps Dēaþwīc's
+# twentieth floor. A wood with no sky over it, trees in the dirt, a clearing, and his timber hall in
+# the clearing with the hearth lit; the trees break up the pack for whoever fights with their back
+# to one. Dēaþwīc's boss row for its twentieth floor names it, so it is stamped there, for certain,
+# until he is slain, and nowhere else. Its `>` is the floor's only way down: laid as plain floor, it
+# opens when he dies (`world/levels/layer_boss.rs`).
+name = "Hunding's wood"
+dungeons = ["deathwic"]
+map = '''
+###############################
+#♣,♣,,♣,,♣,,♣,♣,,♣,,♣,♣,,♣,♣,♣#
+#,,♣,♣,,♣,,♣,,,,,,,,,,,,♣,,,,,#
+#♣,,,,♣,,,♣,,,d,======,,,,♣,♣,#
+#,♣,♣,,,♣,,,,,,,=w.Ω.=,,♣,,,,♣#
++,,,♣,,♣,,,♣,,d,D..H>=,d,,♣,,,#
+#♣,,,♣,,,♣,,,,,,=m..o=,,,♣,,♣,#
+#,♣,,,♣,,,,♣,,d,======,d,,,♣,,#
+#,,,,♣,,♣,,,,♣,,,,,,,,,♣,♣,,♣,#
+#,,♣,,♣,♣,♣,,♣,♣,♣,,♣,,♣,,♣,♣,#
+###############################
+'''
+
+[legend]
+"♣" = "tree"
+"," = "forest_floor"
+"=" = "timber_wall"
+"." = "plank_floor"
+"D" = "door_closed"
+"Ω" = "brazier"
+# He sits by his hearth, and comes out to what he sees or hears.
+"H" = { terrain = "plank_floor", creature = "hunding" }
+# The pack, in the yard.
+"d" = { terrain = "forest_floor", creature = "hundings_hound" }
+# What other guests left, rolled when the level is made.
+"o" = { terrain = "plank_floor", loot = "rare" }
+"m" = { terrain = "plank_floor", loot = "magic" }
+"w" = { terrain = "plank_floor", loot = "any" }

@@ -50,6 +50,7 @@ use crate::dice::Dice;
 use crate::lang::{Arg, Msg, Phrase};
 use crate::msg;
 use crate::rng::draw;
+use crate::talent::TalentMods;
 use crate::world::{Actor, ActorId, World};
 
 impl Actor {
@@ -168,6 +169,7 @@ impl World {
             }
             Draught::Mana { dice } => {
                 let points = dice.roll(&mut draw!(self, "potion/mana/{key}")).max(0);
+                let points = self.potion_gives(by, points);
                 let Some(me) = self.state.actors.get_mut(&by) else {
                     return false;
                 };
@@ -215,12 +217,13 @@ impl World {
             | Draught::Vision { .. }
             | Draught::Haste { .. }
             | Draught::Resistance { .. }
-            | Draught::Status { .. } => does
-                .lends()
-                .is_some_and(|lent| self.lend(by, seen, lent, events)),
+            | Draught::Status { .. } => does.lends().is_some_and(|(status, degrees)| {
+                let degrees = self.potion_gives(by, degrees);
+                self.lend(by, seen, (status, degrees), events)
+            }),
             &Draught::Nourish { satiation } => {
                 // No creature hungers yet (`hunger.rs`): it does nothing for one.
-                let fuller = self.satiate(by, satiation);
+                let fuller = self.satiate(by, self.potion_gives(by, satiation));
                 if own {
                     self.say(if fuller {
                         msg::health::FILLS_YOU
@@ -251,6 +254,19 @@ impl World {
         }
     }
 
+    /// What a potion worth `points` (of anything it gives) is worth to actor `id`: a talent's
+    /// percent more (`MagicMods::potions_percent`; Forgetful draught).
+    pub(super) fn potion_gives<N>(&self, id: ActorId, points: N) -> N
+    where
+        N: Copy + TryInto<u64> + TryFrom<u64>,
+    {
+        let more = (self.state.actors.get(&id))
+            .map_or(0, |a| a.talent_mods(&self.content).magic.potions_percent);
+        (points.try_into().ok())
+            .and_then(|worth| N::try_from(TalentMods::scaled(worth, more)).ok())
+            .unwrap_or(points)
+    }
+
     /// A healing potion's `dice` and `cures` do their work on actor `id`, who drank it or whom
     /// `by` threw it at (`flask.rs`): a heal by magic (`magic_heal.rs`), so bleeding stops too and
     /// an undead is seared, and cured of nothing. Whether the player saw it work on the creature
@@ -264,6 +280,7 @@ impl World {
     ) -> bool {
         let key = self.state.actors.key(id);
         let points = dice.roll(&mut draw!(self, "potion/heal/{key}")).max(0);
+        let points = self.potion_gives(id, points);
         let hp = |w: &Self| w.state.actors.get(&id).map(|a| a.hp);
         let (wounds, before) = (self.healing_wounds(id), hp(self));
         let healed = self.heal_by_magic((by, id), points, events) > 0;

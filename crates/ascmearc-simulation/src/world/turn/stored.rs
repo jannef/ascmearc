@@ -67,6 +67,26 @@ impl Stored {
 }
 
 impl LevelState {
+    /// The player no longer remembers anything of this level, its stored chunks too (Forgetful
+    /// draught): the map, and what they last saw lying or done there.
+    pub(crate) fn forget_all(&mut self) {
+        self.terrain.forget_all();
+        self.ground_memory.clear();
+        self.object_memory.clear();
+        self.blood_memory.clear();
+        self.scorch_memory.clear();
+        self.zone_memory.clear();
+        self.trap_memory.clear();
+        let stored = (self.chunks.values_mut()).filter_map(|r| r.stored.as_deref_mut());
+        for chunk in stored {
+            chunk.seen.clear();
+            chunk.outdated.clear();
+            if let Some(rare) = &mut chunk.rare {
+                rare.forget();
+            }
+        }
+    }
+
     /// Stores loaded chunk `c` of this world-sized level (module docs) against `base`, the
     /// terrain its generator makes (row-major; `None`: all its terrain kept). `false`, and
     /// nothing done, where `c` is not loaded or has no record.

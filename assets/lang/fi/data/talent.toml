@@ -131,6 +131,10 @@ description = { text = "Haistat verta vuotavat olennot pimeässä paljon kauempa
 [bone_breaker]
 description = { text = "Purusi ja kyntesi yltävät luuhun asti: 1d6 lisää vahinkoa.", of = "507e1f" }
 
+[borrowed_glory]
+description = { text = "Sinussa nähdään sankari, ja olet alkanut tarvita sitä: olet komeampi näky, ja tahtosi on heikompi.", of = "db27dd" }
+
+
 [bowman]
 description = { text = "Olet kansasi paras ampuja.", of = "c91e58" }
 
@@ -440,6 +444,10 @@ description = { text = "Teet omat nuolesi ja varsijousen nuolesi, ja teet ne hyv
 [flurry]
 description = { text = "Tyhjin käsin taistellessasi lyöt kahdesti, jälkimmäinen isku hieman villimpi, yhden puhtipisteen hinnalla.", of = "6bf502" }
 
+[forgetful_draught]
+description = { text = "Kaikki, mitä juot, menee suoraan sinne, missä sitä tarvitaan, ja taikajuomat auttavat sinua kaksin verroin, mutta jokainen kerros, jolta lähdet, katoaa mielestäsi karttaa myöten.", of = "3d906c" }
+
+
 [frail]
 description = { text = "Olet hauras kuin kytevä kipinä: enimmäisosumapisteesi ovat 10 % pienemmät.", of = "918963" }
 
@@ -572,6 +580,9 @@ description = { text = "Yksisarvisen armo: verenvuotosi ja myrkytyksesi päätty
 
 [hounds_bay]
 description = { text = "Bargestin ulvonta: sen kuulevat heikommat viholliset pakenevat sinua hetken; sitten kurkkusi on tunnin käheä.", of = "12b032" }
+
+[hounds_blood]
+description = { text = "Kuulut laumaan: olet sitkeämpi ja nälkäisempi, eikä mikään seinä kätke eläviä vainultasi. Koirat ja sudet jättävät sinut rauhaan, kunnes satutat yhtä niistä.", of = "01f32a" }
 
 [hounds_nose]
 description = { text = "Haistat veren lähellä olevista vuotavista olennoista pimeässäkin, ja tunnet hajusta, kuinka tuoretta ruoka on.", of = "85ac1f" }

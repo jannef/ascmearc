@@ -94,6 +94,16 @@ pub(super) struct Rare {
 }
 
 impl Rare {
+    /// The player no longer remembers any of it.
+    pub(super) fn forget(&mut self) {
+        self.ground_memory.clear();
+        self.object_memory.clear();
+        self.blood_memory.clear();
+        self.scorch_memory.clear();
+        self.zone_memory.clear();
+        self.trap_memory.clear();
+    }
+
     /// The block to keep: `None` where every layer is empty, so no chunk holds an empty one.
     pub(super) fn kept(self) -> Option<Box<Self>> {
         (self != Self::default()).then(|| Box::new(self))

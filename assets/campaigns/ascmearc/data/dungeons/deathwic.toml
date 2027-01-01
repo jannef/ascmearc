@@ -53,6 +53,12 @@ to = 10
 traps = ["arrow", "spear", "pit", "alarm", "fireball"]
 traps_per_level = [8, 12]
 
+# The twentieth floor is larger, to hold Hunding's wood.
+[[dungeon.levels]]
+from = 20
+to = 20
+size = [100, 40]
+
 # Rooms most of the time, caves rarely; drawn as each floor is made.
 [dungeon.endless]
 caves = 15
@@ -94,11 +100,19 @@ vault = "attorcoppes_web"
 
 [[dungeon.endless.boss]]
 depth = 15
+creature = "gunther"
+vault = "gunthers_hall"
+
+[[dungeon.endless.boss]]
+depth = 20
+creature = "hunding"
+vault = "hundings_wood"
+
+[[dungeon.endless.boss]]
 creature = "hrimwyrm"
 vault = "hrimwyrms_bed"
 
 [[dungeon.endless.boss]]
-depth = 20
 creature = "wealaf"
 vault = "wealafs_hall"
 

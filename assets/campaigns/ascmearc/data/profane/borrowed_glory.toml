@@ -1,0 +1,15 @@
+# Campaign-owned: Gunther's signature gift, given sure by its
+# corpse's `on_eat.gives` and never drawn (`only`, weight 0). Its tier groups it in the wiki.
+[[gift]]
+id = "borrowed_glory"
+name = "Borrowed glory"
+kind = "mixed"
+tier = "lesser"
+weight = 0
+only = "gunther"
+description = "People see a hero in you, and you have begun to need them to: you cut a finer figure, and your will is weaker."
+line = "You stand straighter, and look round to see who noticed."
+effects = [
+    { kind = "stat", stat = "presence", value = 3 },
+    { kind = "stat", stat = "willpower", value = -2 },
+]

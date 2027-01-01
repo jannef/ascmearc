@@ -198,6 +198,12 @@ impl Terrain {
         }
     }
 
+    /// The player no longer remembers any of it.
+    pub(super) fn forget_all(&mut self) {
+        self.seen = Seen::like(&self.grid);
+        self.outdated.clear();
+    }
+
     /// Every terrain the player remembers other than the terrain now (a guard for loaded saves).
     pub(crate) fn outdated(&self) -> impl Iterator<Item = &TerrainId> {
         self.outdated.values()

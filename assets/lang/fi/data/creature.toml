@@ -1402,6 +1402,32 @@ you = { text = "puret", of = "624b7b" }
 [grundwyrgen.on_eat]
 message = { text = "Eltaantunutta kuin lammen pohja.", of = "7b347c" }
 
+[gunther]
+first_sight = { text = "\"Herttua oli valaveljeni, ja elin hyvin hänen teoillaan\", Gunther sanoo. \"Sitten halusin hänen sormuksensakin. Se on hänellä yhä.\"", of = "d745b5" }
+last_words = { text = "\"Minusta lauletaan yhä\", Gunther sanoo. \"Joka sana siitä on hänen tekojaan.\"", of = "718f8a" }
+
+
+[gunther.attack.0]
+verb = { text = "lyö", of = "6fdbe3" }
+you = { text = "lyöt", of = "b4af6a" }
+
+[gunther.on_eat]
+message = { text = "Herttuan pöydässä ei ole koskaan tarjottu huonompaa.", of = "bb6ac0" }
+
+
+[gutrune]
+first_sight = { text = "\"Kaadoin herttualle juoman, jonka piti saada hänet unohtamaan sormuksensa\", Gutrune sanoo. \"Hän joi kaiken eikä unohtanut mitään. Sinäkin näytät väsyneeltä. Kaadanko?\"", of = "b5e85d" }
+last_words = { text = "\"Nyt minäkin saan unohtaa sen\", Gutrune sanoo.", of = "ddba23" }
+
+
+[gutrune.attack.0]
+verb = { text = "raapii", of = "43505a" }
+you = { text = "raavit", of = "62a1d1" }
+
+[gutrune.on_eat]
+message = { text = "Makeaa, kuin viiniin olisi sekoitettu jotakin. Unohdat, mitä olit ajattelemassa.", of = "dbcdaf" }
+
+
 [hand_of_glory.attack.0]
 verb = { text = "koskettaa", of = "883c7f" }
 you = { text = "kosketat", of = "8989b1" }
@@ -1510,6 +1536,32 @@ message = { text = "Kalpeaa, tiivistä lihaa, joka turruttaa leuat.", of = "fa5f
 
 [hrimwyrm.breath]
 verb = { text = "syöksee huurretta", of = "4ce477" }
+
+[hunding]
+first_sight = { text = "\"Hän nukkui kattoni alla ja lähti vaimoni kanssa\", Hunding sanoo. \"Jumala antoi minun voittaa taistelun ja tappoi minut siitä. Sinä et nuku täällä.\"", of = "fecdaf" }
+last_words = { text = "\"Kutsukaa koirat kotiin\", Hunding sanoo. \"Ne ovat juosseet jo tarpeeksi.\"", of = "0477c1" }
+
+
+[hunding.attack.0]
+verb = { text = "lyö", of = "6fdbe3" }
+you = { text = "lyöt", of = "b4af6a" }
+
+
+[hunding.on_eat]
+message = { text = "Oman tulisijansa läpikotaisin savustama. Jossakin vinkuu koira.", of = "7b4cf5" }
+
+
+[hunding.summon]
+verb = { text = "viheltää luokseen", of = "afaf84" }
+
+
+[hundings_hound.attack.0]
+verb = { text = "puree", of = "bd3846" }
+you = { text = "puret", of = "624b7b" }
+
+
+[hundings_hound.on_eat]
+message = { text = "Koiraa, ja hyvää sellaista.", of = "6c45f5" }
 
 [hydra]
 first_sight = { text = "Hydra. Jokainen pää puree, eikä niistä pääse eroon sitä tappamalla.", of = "d9ddf4" }

@@ -16,6 +16,10 @@ line = { text = "Sydämesi hidastuu, eikä se välitä.", of = "7fba1f" }
 [bile_spitting]
 line = { text = "Jotain hapanta kumpuaa kurkkuusi ja jää sinne.", of = "99c06f" }
 
+[borrowed_glory]
+line = { text = "Ryhtisi suoristuu, ja vilkaiset ympärillesi nähdäksesi, kuka sen huomasi.", of = "586103" }
+
+
 [choosers_quickness]
 line = { text = "Laihaa ja kitkerää. Sydämesi lyö nopeammin ja pitää tahtinsa.", of = "f824e6" }
 
@@ -44,6 +48,10 @@ undone = { text = "Kolmas käsivartesi kuihtuu, ja se on poissa.", of = "ff30d1"
 
 [fell_minded]
 line = { text = "Ajatuksesi kulkevat nopeammin ja kylmemmin.", of = "a7dfb4" }
+
+[forgetful_draught]
+line = { text = "Jokin makea valuu lävitsesi sormenpäitä myöten. Mistä sinä tulitkaan sisään?", of = "cc2e05" }
+
 
 [frost_breathed]
 line = { text = "Hengityksesi höyryää valkoisena, ja huurre hiipii huulillesi.", of = "ba64d6" }
@@ -75,6 +83,9 @@ line = { text = "Jalkasi kovettuvat ja kopisevat kiveä vasten.", of = "73cabe" 
 
 [horned]
 line = { text = "Kaksi luista kyhmyä työntyy esiin otsastasi.", of = "bec634" }
+
+[hounds_blood]
+line = { text = "Maailma täyttyy kaiken elävän tuoksusta, ja se kaikki on illallista.", of = "3ff733" }
 
 [hungering]
 line = { text = "Olet jo taas nälkäinen.", of = "7c99da" }

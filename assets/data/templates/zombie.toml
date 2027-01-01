@@ -25,7 +25,7 @@ faction = "undead"
 stray = true
 traits = ["undead", "mindless"]
 sheds = [
-    "breathing", "sapient", "beast", "vermin", "tameable", "opens-doors", "archer",
+    "breathing", "sapient", "beast", "canine", "vermin", "tameable", "opens-doors", "archer",
     "caster", "summoner", "priest", "cultist", "outlaw", "tower_wizard",
 ]
 alignment = "evil"

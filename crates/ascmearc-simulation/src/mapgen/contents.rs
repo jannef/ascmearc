@@ -232,6 +232,11 @@ fn fill_floor(
     } = kept;
     // The floor's level, and so its vaults' chests', is of this visit.
     template.item_level = content.item_level(&id, visit.player_level);
+    // A lair made again is without those of its uniques already slain.
+    template.creatures.retain(|spawn| {
+        let def = content.creature(spawn.creature);
+        !(def.unique && visit.slain.is_some_and(|slain| slain.contains(&def.id)))
+    });
     for chest in template.chests.values_mut() {
         chest.level = template.item_level;
     }

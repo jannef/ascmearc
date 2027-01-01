@@ -56,9 +56,18 @@ tier of the table.
 
 A gift's resistance adds to the rest of yours, and all of it counts (see
 [resistance](damage-types.md#armour-and-resistance)). So a signature's 100 % makes you immune:
-[Rime-blooded](#talent-rime-blooded) alone keeps all cold from you. A weakness still takes its share off. Eat both
-wyrms and their gifts add up: 100 − 25 = 75 % to fire and to cold alike, so you are immune to
-neither until something else you wear or drink adds the missing 25 %.
+[Smith's spite](#talent-smiths-spite) alone keeps all poison from you. A weakness still takes its
+share off.
+
+[Forgetful draught](#talent-forgetful-draught) doubles what a [potion](potions.md) gives you: hit
+points, mana, food, and the degrees of a status. A bad potion harms you no more than before, and an
+elixir adds no more to a stat. The floors it takes from you are those under the ground and in
+towers, never the land.
+
+[Hound's blood](#talent-hounds-blood) shows you every living creature on a dungeon floor, and out of
+doors every one on the land around you, whatever stands between. It never shows the undead, or
+anything else without life. Hounds, wolves, and wargs are neutral to you until you attack one; then
+every creature of that kind is as it would have been.
 
 [Hate-wyrm's heart](#talent-hate-wyrms-heart) lets you breathe fire, as the Wyvern's [Fire breath](horoscope.md#talent-fire-breath)
 does but far stronger. It is used from the [abilities menu](abilities.md#the-abilities-menu). If your sign

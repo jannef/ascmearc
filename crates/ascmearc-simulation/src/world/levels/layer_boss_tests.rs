@@ -244,7 +244,12 @@ fn every_boss_depth_makes_its_lair() {
         let seed = crate::test_support::rig_seed(&label, |r| r.chance(chance) == caves);
         let level = mapgen::generate(&CONTENT, ("ascmearc", seed), &at, None)
             .unwrap_or_else(|e| panic!("{id}: {e}"));
-        let size = if caves { (100, 40) } else { (80, 21) };
+        let plan = if caves {
+            def.caves_plan()
+        } else {
+            def.plan(boss.depth)
+        };
+        let size = plan.map(|p| (p.width, p.height)).expect("a plan");
         assert_eq!(
             (level.terrain.width(), level.terrain.height()),
             size,
@@ -325,4 +330,19 @@ fn a_keeper_is_unique_and_leaves_an_everlasting_profane_corpse() {
         let err = keeper_file.refusal();
         assert!(err.contains(message), "{edits:?}: {err}");
     }
+}
+
+/// A lair made again while its keeper lives is without the unique slain beside him.
+#[test]
+fn a_keepers_slain_sister_is_not_made_again_with_the_lair() {
+    let mut w = start(5);
+    jump(&mut w, 15);
+    let sister = bosses(&w, "gutrune");
+    assert_eq!(sister.len(), 1);
+    kill(&mut w, sister[0]);
+    assert!(!has_way_down(&w), "she keeps no stair");
+    take(&mut w, StairsDir::Up);
+    take(&mut w, StairsDir::Down);
+    assert_eq!(bosses(&w, "gunther").len(), 1);
+    assert!(bosses(&w, "gutrune").is_empty(), "slain, never again");
 }

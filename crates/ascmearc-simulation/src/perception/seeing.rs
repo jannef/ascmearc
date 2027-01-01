@@ -263,7 +263,7 @@ impl Seeing {
             Some(bond) => seeing.see_by_bond(v, bond, lights),
             None => Vec::new(),
         };
-        // Blind prophet: the living near, through any wall, noticed as what the eye reaches is.
+        // Blind prophet, Hound's blood: the living, through any wall, noticed as what the eye reaches is.
         for (id, p) in quick(v) {
             seeing.scented.push(id);
             seeing.by_eye[p] = true;
@@ -396,16 +396,21 @@ impl Seeing {
     }
 }
 
-/// The living a blind prophet senses (`SensesEffect::Blind`): those not lifeless within its reach,
-/// whatever stands between, in actor id order. None on the overworld's map scale.
+/// The living the player senses, whatever stands between, in actor id order: those not lifeless
+/// within a blind prophet's reach (`SensesEffect::Blind`), or anywhere loaded
+/// (`SensesEffect::SensesLiving`). None on the overworld's map scale.
 fn quick(v: &Viewing) -> Vec<(ActorId, Pos)> {
-    let Some(reach) = v.talents.senses.blind.filter(|_| !v.overworld) else {
+    let senses = &v.talents.senses;
+    if v.overworld || (senses.blind.is_none() && !senses.living) {
         return Vec::new();
-    };
+    }
     let here = v.state.actors.loaded(v.level);
     (v.state.actors.of(&here))
         .filter(|a| a.kind == ActorKind::Creature && !a.in_retinue() && !a.is(Trait::Lifeless))
-        .filter(|a| a.pos.dist2(v.viewer) <= radius2(reach))
+        .filter(|a| {
+            let near = |reach| a.pos.dist2(v.viewer) <= radius2(reach);
+            senses.living || senses.blind.is_some_and(near)
+        })
         .map(|a| (a.id, a.pos))
         .collect()
 }

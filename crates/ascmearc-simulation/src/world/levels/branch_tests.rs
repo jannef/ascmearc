@@ -184,3 +184,13 @@ fn after_a_save_the_next_generated_level_is_the_same() {
     }
     assert_eq!(a.state_hash(), b.state_hash());
 }
+
+/// Forgetful draught: the floor left is forgotten, and the one arrived on is learnt as ever.
+#[test]
+fn a_forgetful_player_keeps_no_map_of_a_floor_left() {
+    let mut world = depths(8);
+    world.player_takes("forgetful_draught", None);
+    take(&mut world, StairsDir::Down, &mut Vec::new());
+    assert_eq!(world.state.levels["depths:1"].terrain.remembered_cells(), 0);
+    assert!(world.state.current().terrain.remembered_cells() > 0);
+}

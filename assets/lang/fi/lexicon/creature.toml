@@ -259,6 +259,8 @@ greater_wraith = "kauhu|haamu/1"
 green_hag = "vihreä/15 syöjätär/32*C"
 grundwyrgen = { word = "Lammenvaimo Grundwyrgen", proper = true }
 guildmaster = "oltermanni/5"
+gunther = { word = "Valaveli Gunther", proper = true }
+gutrune = { word = "Gutrune", proper = true }
 hand_of_glory = "hirtetyn käsi/27"
 hare = "jänis/39"
 headless_knight = "päätön/34*C ritari/6"
@@ -276,6 +278,8 @@ hound = "koira/10"
 hound_of_the_hunt = "villin ajon koira/10"
 hrimwyrm = { word = "Valkea/15 Hrīmwyrm/5", proper = true }
 human = "ihminen/38"
+hunding = { word = "Metsämies Hunding", proper = true }
+hundings_hound = "Hundingin koira/10"
 hydra = "hydra/9"
 hydra_head = "hydran pää/18"
 ice_devil = "jää|paholainen/38"

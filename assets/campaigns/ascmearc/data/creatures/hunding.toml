@@ -1,0 +1,59 @@
+# Campaign-owned: the Ascmearc's own type, which only its files
+# may name.
+#
+# The fourth of the fallen of the Ring who keep Dēaþwīc (#4660), on its twentieth floor: Hunding, who
+# took a stranger in from the storm, lost his wife to him by morning, and was given the fight that
+# followed and then struck dead by the god who gave it, for the sake of the ring he had never heard
+# of. Once a run (`unique`), in no population: only his hall in the wood places him. His fight is the
+# hunt: a big pack of hounds on whoever comes, and his axe behind them.
+[[creature]]
+id = "hunding"
+level = 41
+xp = 215
+xp_percent = 200
+speed = 1100
+rarity = "very_rare"
+loot = 100
+unique = true
+name = "Hunding the Hunter"
+first_sight = "\"He slept under my roof and left with my wife,\" Hunding says. \"A god gave me the fight, and killed me for winning it. You will not sleep here.\""
+last_words = "\"Call the dogs in,\" Hunding says. \"They have run far enough.\""
+glyph = "@"
+fg = "#a86a3a"
+faction = "layer_keepers"
+traits = ["summoner", "sapient", "breathing", "opens-doors", "everlasting"]
+alignment = "neutral"
+race = "human"
+vision = "darkvision"
+sight = 14
+footsteps = 90
+ears = 4
+weight = 98000
+stats = { strength = 32, dexterity = 18, toughness = 32, intelligence = 12, willpower = 22, presence = 18 }
+base_hp = 205
+mana = 90
+skills = { spot = 60 }
+weapon_skills = { axes = 80, great_weapon = 60 }
+natural = { defence = 2, protection = 2, name = "wolfskin" }
+resist = { cold = 50 }
+# A profane corpse: its signature, sure, and two draws.
+on_eat = { message = "Smoked through by his own hearth. Somewhere a dog whines.", gives = "hounds_blood", profane = { rolls = 2, tiers = { lesser = 40, greater = 50, dire = 10 } } }
+blood = "#7a1a1a"
+[creature.attack]
+damage = "3d8"
+damage_type = "bludgeoning"
+name = "fist"
+verb = "strikes"
+to_hit = 8
+# The pack he whistles up, over the one in his yard.
+[creature.summon]
+creatures = ["hundings_hound"]
+count = "1d3"
+cooldown = 36
+mana = 30
+most = 6
+verb = "whistles up"
+[[creature.gear]]
+chance = 100
+one_of = ["unique:guest_right"]
+keep = "wield"

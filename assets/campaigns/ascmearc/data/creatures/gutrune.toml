@@ -1,0 +1,51 @@
+# Campaign-owned: the Ascmearc's own type, which only its files
+# may name.
+#
+# Gunther's sister (gunther.toml), of the fallen of the Ring (#4660): Gutrune, who poured
+# the last duke (last_duke.toml) a drink that should have made him forget the ring, and died of it. Once a run (`unique`), in no
+# population: only their hall on Dēaþwīc's fifteenth floor places her, and she keeps no stair: the
+# way down is her brother's. Her fight is his: she catches a foe's eye, slows their hands, and goes to
+# her brother when he is hurt. Alone she is no match for anybody who came this far.
+[[creature]]
+id = "gutrune"
+level = 28
+xp = 150
+xp_percent = 100
+rarity = "very_rare"
+loot = 50
+unique = true
+name = "Gutrune"
+first_sight = "\"I poured the duke a drink to make him forget his ring,\" Gutrune says. \"He drank it all, and forgot nothing. You look tired too. Shall I pour?\""
+last_words = "\"Now I may forget it as well,\" Gutrune says."
+glyph = "@"
+fg = "#e890b0"
+faction = "layer_keepers"
+traits = ["caster", "sapient", "breathing", "opens-doors", "everlasting"]
+alignment = "neutral"
+race = "human"
+vision = "darkvision"
+sight = 12
+combat = "caster"
+range = 6
+tends = 12
+spells = ["mesmerise", "curse_of_sloth", "cure_wounds"]
+mana = 110
+footsteps = 40
+ears = 2
+weight = 60000
+stats = { strength = 12, dexterity = 18, toughness = 20, intelligence = 20, willpower = 22, presence = 26 }
+base_hp = 60
+skills = { concentration = 60, spellcraft = 60 }
+# A profane corpse: its signature, sure, and one draw.
+on_eat = { message = "Sweet, like something stirred into wine. You forget what you were thinking of.", gives = "forgetful_draught", profane = { rolls = 1, tiers = { lesser = 60, greater = 40 } } }
+blood = "#7a1a1a"
+[creature.attack]
+damage = "2d6"
+damage_type = "slashing"
+name = "nails"
+verb = "scratches"
+to_hit = 4
+[[creature.gear]]
+chance = 100
+one_of = ["unique:welcome_cup"]
+keep = "wear"

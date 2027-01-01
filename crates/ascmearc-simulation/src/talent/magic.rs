@@ -50,6 +50,10 @@ pub enum MagicEffect {
     PotionKept { chance: u8 },
     /// A potion it drinks does nothing (Never hungry).
     PotionsInert,
+    /// A potion working on it gives this percent more (negative: less; Forgetful draught): the
+    /// hit points, mana, food, and degrees of a status, never the harm of a bad one
+    /// (`world/health/potion.rs`).
+    PotionsPercent { value: i32 },
     /// Each spell it casts goes off twice, the second time at a target of its own choosing, the
     /// caster among them (Echo; `world/magic/echo.rs`).
     Echoes,
@@ -130,6 +134,8 @@ pub struct MagicMods {
     pub potion_kept: u8,
     /// A potion it drinks does nothing.
     pub potions_inert: bool,
+    /// Percent more a potion gives (negative: less).
+    pub potions_percent: i32,
     /// Its spells go off twice.
     pub echoes: bool,
     /// Its own bursts never catch it.
@@ -177,6 +183,7 @@ impl MagicMods {
             MagicEffect::ScrollKept { chance } => self.scroll_kept = self.scroll_kept.max(chance),
             MagicEffect::PotionKept { chance } => self.potion_kept = self.potion_kept.max(chance),
             MagicEffect::PotionsInert => self.potions_inert = true,
+            MagicEffect::PotionsPercent { value } => self.potions_percent += value,
             MagicEffect::Echoes => self.echoes = true,
             MagicEffect::SparesSelf => self.spares_self = true,
             MagicEffect::Hole => self.hole = true,
