@@ -1,0 +1,13 @@
+# Cloudbreaker: Donner's hammer, his weapon on the thirty-fifth floor of Dēaþwīc
+# (data/creatures/donner.toml), which alone places it. Item level 70: lightning in every blow, and
+# one in four stuns.
+[[unique]]
+id = "cloudbreaker"
+name = "Cloudbreaker"
+object = "war_hammer"
+affixes = ["heavy=4d6", "sharp=5", "shocking=2d6"]
+level = 70
+quality = "masterwork"
+parts = [{ of = "steel" }]
+power = { inflict = "stunned", chance = 25, severity = 1, phrase = "What it strikes stands dazed, as if lightning had fallen beside it." }
+lore = "It swept the sky clear once, so that the gods could walk home over the rainbow."

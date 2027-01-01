@@ -975,6 +975,20 @@ you = { text = "puret", of = "624b7b" }
 [dire_warg.on_eat]
 message = { text = "Sitkeää, riistanmakuista sudenlihaa.", of = "1f8479" }
 
+[donner]
+first_sight = { text = "\"Isku kummallekin, ja jättiläisille olisi maksettu\", Donner sanoo. \"Mutta hän oli vannonut heille palkan ja piti keihästään välissämme.\"" }
+last_words = { text = "\"Kuuntele\", Donner sanoo. \"Ei edes kaikua.\"" }
+
+
+[donner.attack.0]
+verb = { text = "lyö" }
+you = { text = "lyöt" }
+
+
+[donner.on_eat]
+message = { text = "Hampaasi soivat joka puraisulla." }
+
+
 [draugr.attack.0]
 verb = { text = "iskee", of = "b49b97" }
 you = { text = "isket", of = "a456c7" }
@@ -2533,6 +2547,23 @@ you = { text = "sivallat", of = "73e821" }
 
 [waelcyrge.on_eat]
 message = { text = "Raatolinnun lihaa.", of = "2bdbfc" }
+
+[waltraute]
+first_sight = { text = "\"Rukoilin sisartani antamaan sormuksen takaisin joelle\", Waltraute sanoo. \"Hän piti sen, koska oli saanut sen rakastamaltaan mieheltä. Niin me paloimme.\"" }
+last_words = { text = "\"Kannoin niin monta\", Waltraute sanoo. \"Kuka ratsastaa minun luokseni?\"" }
+
+
+[waltraute.attack.0]
+verb = { text = "lyö" }
+you = { text = "lyöt" }
+
+
+[waltraute.on_eat]
+message = { text = "Sitkeää ja tuulen kuivaamaa. Jalkasi eivät pysy paikoillaan." }
+
+
+[waltraute.summon]
+verb = { text = "kutsuu" }
 
 [ward_stone.attack.0]
 verb = { text = "näpäyttää", of = "b5826a" }

@@ -168,6 +168,15 @@ pub(super) fn text(content: &Content, effect: &OffenceEffect) -> String {
             if severity == 1 { "degree" } else { "degrees" },
             status(&id)
         ),
+        OffenceEffect::BlowOnHit {
+            status: id,
+            chance,
+            severity,
+        } => format!(
+            "a melee blow that hits has a {chance} % chance to cause {severity} {} of {}",
+            if severity == 1 { "degree" } else { "degrees" },
+            status(&id)
+        ),
         OffenceEffect::LauncherRange { value, skill: None } => {
             format!("missile weapon range {} cells", signed(value))
         }

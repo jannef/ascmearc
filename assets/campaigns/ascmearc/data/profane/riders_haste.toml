@@ -1,0 +1,16 @@
+# Campaign-owned: Waltraute's signature gift, given sure by its
+# corpse's `on_eat.gives` and never drawn (`only`, weight 0). Its tier groups it in the wiki.
+[[gift]]
+id = "riders_haste"
+name = "Rider's haste"
+kind = "mixed"
+tier = "dire"
+weight = 0
+only = "waltraute"
+description = "You move as if something carried you: you are far quicker, and nimbler. You burn through your food as fast."
+line = "The ground seems to slide by under you, and you have not taken a step."
+effects = [
+    { kind = "speed_percent", value = 30 },
+    { kind = "stat", stat = "dexterity", value = 2 },
+    { kind = "hunger_percent", value = 25 },
+]

@@ -1487,6 +1487,7 @@ impl Actor {
         } else if fists {
             profile.on_hit = talents.offence.unarmed_on_hit.clone();
         }
+        (profile.on_hit).extend(talents.offence.blow_on_hit.iter().cloned());
         // A greater or lesser one's blow (`grade.rs`).
         profile = crate::grade::sharpen(profile, self.graded());
         if !beside && self.off_hand(content).is_some() {
@@ -1579,6 +1580,7 @@ impl Actor {
         profile.riders.extend(&talents.offence.blows);
         let skill = content.object(stack.object).skill;
         profile.riders.extend(talents.offence.blows_of(skill));
+        (profile.on_hit).extend(talents.offence.blow_on_hit.iter().cloned());
         // Tentacles (a Kraken's pick): the off hand's blows harder.
         profile.bonus += talents.offence.melee_damage + talents.offence.off_hand_damage;
         profile.penetration += talents.offence.penetration_for(&profile.kinds);

@@ -7,7 +7,7 @@
 
 use crate::action::AttackKind;
 use crate::content::{
-    Affliction, Benefit, Content, DamageTypeDef, DamageTypeId, FreeBlowTrigger, ObjectId, OnHit,
+    Benefit, Content, DamageTypeDef, DamageTypeId, FreeBlowTrigger, ObjectId, OnHit,
     Ref, Role, StatusDef, StatusId, WeaponAbility, WeaponSkillDef, WeaponSkillId,
 };
 use crate::damage::{Kinds, Rider};
@@ -105,6 +105,13 @@ pub enum OffenceEffect {
     /// (Clawed's bleeding; `Actor::melee`, applied in `World::after_blow`). Several are several
     /// entries.
     UnarmedOnHit {
+        status: Ref<StatusDef>,
+        chance: u8,
+        severity: u16,
+    },
+    /// Every melee blow it lands, with a weapon or without, may cause `severity` degrees of
+    /// `status`, by `chance` percent (1 to 100): Thunder's marrow. Several are several entries.
+    BlowOnHit {
         status: Ref<StatusDef>,
         chance: u8,
         severity: u16,
@@ -292,6 +299,8 @@ pub struct OffenceMods {
     pub unarmed_die: Option<u8>,
     /// What its blows with nothing in hand may cause besides their damage, one entry each.
     pub unarmed_on_hit: Vec<OnHit>,
+    /// What every melee blow of its may cause ([`OffenceEffect::BlowOnHit`]).
+    pub blow_on_hit: Vec<OnHit>,
     /// Damage more against a creature suffering a status: `(status, value)`.
     pub status_damage: Vec<(StatusId, i32)>,
     /// To hit and damage against the creature types carrying each tag, by tag (Sworn foe).
@@ -432,14 +441,14 @@ impl OffenceMods {
                 chance,
                 severity,
             } => {
-                self.unarmed_on_hit.push(OnHit {
-                    what: Affliction::Status {
-                        status: status.id(),
-                        severity,
-                        check: None,
-                    },
-                    chance,
-                });
+                (self.unarmed_on_hit).push(OnHit::status(status.id(), chance, severity));
+            }
+            OffenceEffect::BlowOnHit {
+                status,
+                chance,
+                severity,
+            } => {
+                (self.blow_on_hit).push(OnHit::status(status.id(), chance, severity));
             }
             OffenceEffect::SwornFoe { to_hit, damage } => {
                 let tag = choice.unwrap_or_default().to_string();

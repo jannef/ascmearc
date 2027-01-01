@@ -213,6 +213,22 @@ fn siegmunds_meal_teaches_the_sword_and_his_gift_rides_every_sword() {
     }
 }
 
+/// Donner's gift: every melee blow may stun, a weapon's as well as a fist's.
+#[test]
+fn donners_gift_stuns_with_any_blow() {
+    let mut w = bare_warrior();
+    let gift = w.content.talents().id("thunders_marrow").expect("the gift");
+    w.bestow_gift(gift);
+    let stuns = |w: &World| {
+        let stunned = OnHit::status(w.content.status_id("stunned").expect("there"), 15, 1);
+        w.state.player().melee(&w.content).on_hit.contains(&stunned)
+    };
+    assert!(stuns(&w), "with a fist");
+    let (player, mace) = (w.state.player, Stack::new(object(&w, "mace"), 1));
+    wear(&mut w, player, mace);
+    assert!(stuns(&w), "with a mace");
+}
+
 /// Hagen's gift: what puts others out of a fight never lays hold of the eater, and one unnoticed
 /// does not catch them off their guard.
 #[test]

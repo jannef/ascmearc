@@ -146,6 +146,9 @@ line = { text = "Vinkuna päässäsi vaimenee mutinaksi, ja huomaat ymmärtävä
 [reeking]
 line = { text = "Tunkion haju seuraa sinua, etkä saa sitä pestyä pois.", of = "1f62cc" }
 
+[riders_haste]
+line = { text = "Maa tuntuu liukuvan altasi, vaikka et ole ottanut askeltakaan." }
+
 [rime_blooded]
 line = { text = "Lohikäärmeen liha on kylmää kuin syvyys, ja kylmyys jää.", of = "c10c5c" }
 
@@ -193,6 +196,10 @@ line = { text = "Kallosi paksuuntuu. Ajatukset kulkevat pitkää kiertotietä.",
 
 [thunder_throated]
 line = { text = "Rintasi jyrisee kuin kaukainen ukkonen.", of = "30f84a" }
+
+[thunders_marrow]
+line = { text = "Jokin vyöryy luittesi läpi, ensin kaukana ja sitten lähellä." }
+
 
 [twice_born]
 line = { text = "Jokin sinussa ei suostu pysymään kuolleena.", of = "38ac60" }

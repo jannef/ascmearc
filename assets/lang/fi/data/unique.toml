@@ -19,6 +19,11 @@ phrase = { text = "Mikään myrkky ei tartu sen kantajaan.", of = "78b2f2" }
 [brosinga_mene.power]
 message = { text = "Myrkky ei saa sinusta otetta.", of = "f7ef80" }
 
+[cloudbreaker]
+lore = { text = "Se lakaisi kerran taivaan puhtaaksi, jotta jumalat pääsivät kotiin sateenkaarta pitkin." }
+phrase = { text = "Se, mihin se osuu, jää huojumaan kuin salama olisi lyönyt viereen." }
+
+
 [cracked_resurrection_stone]
 lore = { text = "Se hiottiin herättämään yksi kuningas kuolosta. Kolmannella herättämisellä se murtui, ja siitä asti se on herättänyt mitä tahansa.", of = "42686a" }
 phrase = { text = "Mikä ikinä sen kantajan lähellä kuolee, se voi nousta jälleen eheänä, niin ystävä kuin vihollinenkin.", of = "a82e77" }
@@ -232,6 +237,10 @@ phrase = { text = "Sen kantaja näkee hämärässä.", of = "95fdf0" }
 [swige]
 lore = { text = "Sen kantajat eivät koskaan kertoneet, mitä varten se oli. He eivät kertoneet mitään.", of = "33821f" }
 phrase = { text = "Sen kantajan lähellä ei loitsita eikä kääröjä lueta, ja hänen rukouksensa käyvät keveämmin.", of = "5aeb36" }
+
+[the_choosing_spear]
+lore = { text = "Kenet se taistelukentällä osoitti, se kaatui ennen iltaa ja aterioi kantajan isän salissa." }
+phrase = { text = "Sen tekemät haavat eivät sulkeudu." }
 
 [the_watchers_spear]
 lore = { text = "Sen kärjen päällä vannottiin vala. Juuri se kärki löysi ainoan kohdan, johon häntä saattoi satuttaa." }

@@ -965,6 +965,9 @@ description = { text = "Lihasi kasvaa hetken nopeasti umpeen (loitsu, maksaa man
 [riddlers_mind]
 description = { text = "Saat 10 % enemmän kokemusta.", of = "ef5b86" }
 
+[riders_haste]
+description = { text = "Liikut kuin jokin kantaisi sinua: olet paljon nopeampi ja ketterämpi. Ruoka palaa sinussa yhtä nopeasti." }
+
 [rime]
 description = { text = "Tappavan pakkasen henkäys käsistäsi (loitsu, maksaa manaa): jokainen sen alla kohmettuu ja hidastuu, ja vesi sen alla jäätyy.", of = "58acc1" }
 
@@ -1231,6 +1234,10 @@ description = { text = "Heittoaseet osuvat käsissäsi 1 kovemmin, ja heität hi
 
 [thunder_throated]
 description = { text = "Myrsky rinnassasi: voit puhaltaa pitkän salamanräsähdyksen, ja salama vaivaa sinua vähemmän.", of = "55eec9" }
+
+[thunders_marrow]
+description = { text = "Ukkonen asuu luissasi: salama ei voi vahingoittaa sinua, olet vahvempi, ja iskusi tainnuttavat toisinaan. Kätesi eivät ole koskaan aivan vakaat." }
+
 
 [tinkerer]
 description = { text = "Maahisen näppärät sormet: voit purkaa tietämiäsi ansoja (kyky), koulutettuna tai ilman.", of = "00e752" }

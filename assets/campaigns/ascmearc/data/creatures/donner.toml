@@ -1,0 +1,60 @@
+# Campaign-owned: the Ascmearc's own type, which only its files
+# may name.
+#
+# The seventh of the fallen of the Ring who keep Dēaþwīc (#4660), on its thirty-fifth floor: Donner,
+# the gods' own thunderer, who would have settled the giants' wage with his hammer had Wotan's oath
+# not stood between them, and who burned with the hall that bargain bought. Once a run (`unique`),
+# in no population: only his height places him. His fight is the hammer, which stuns, and the
+# lightning he calls while his mana lasts; lightning never harms him.
+[[creature]]
+id = "donner"
+level = 71
+xp = 365
+xp_percent = 200
+rarity = "very_rare"
+loot = 100
+unique = true
+name = "Donner the Thunderer"
+first_sight = "\"One blow each, and the giants would have been paid,\" Donner says. \"But he had sworn them their wage, and he held his spear between us.\""
+last_words = "\"Listen,\" Donner says. \"Not even an echo.\""
+glyph = "@"
+fg = "#9ab8ff"
+glow = 0.2
+faction = "layer_keepers"
+traits = ["caster", "sapient", "breathing", "opens-doors", "everlasting"]
+alignment = "neutral"
+vision = "darkvision"
+sight = 16
+combat = "caster"
+range = 8
+spells = ["chain_lightning"]
+mana = 110
+footsteps = 110
+ears = 0
+weight = 130000
+stats = { strength = 42, dexterity = 22, toughness = 40, intelligence = 22, willpower = 28, presence = 26 }
+base_hp = 380
+skills = { concentration = 100, spellcraft = 80 }
+weapon_skills = { maces = 100, duelist = 60, heavy_armour = 60 }
+immune = ["electricity"]
+# A profane corpse: its signature, sure, and two draws.
+on_eat = { message = "Your teeth ring with every bite.", gives = "thunders_marrow", profane = { rolls = 2, tiers = { lesser = 10, greater = 50, dire = 40 } } }
+blood = "#9a2a2a"
+[creature.attack]
+damage = "5d8"
+damage_type = "bludgeoning"
+name = "fist"
+verb = "strikes"
+to_hit = 12
+[[creature.gear]]
+chance = 100
+one_of = ["unique:cloudbreaker"]
+keep = "wield"
+[[creature.gear]]
+chance = 100
+one_of = ["chain_mail"]
+keep = "wear"
+# What his lightning uses up.
+[[creature.gear]]
+chance = 100
+one_of = ["gem:topaz*4"]
