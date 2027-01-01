@@ -1701,7 +1701,7 @@ verb = { text = "kynsii", of = "46f960" }
 you = { text = "kynsit", of = "25052a" }
 
 [mime]
-first_sight = { text = "\"Minä kasvatin pojan, ja hän olisi hakenut minulle sormuksen\", Mime sanoo. \"Maustoin vain hänen juomansa. Mitä sinulle saisi olla?\"", of = "8d0918" }
+first_sight = { text = "\"Minä kasvatin pojan, ja hän olisi hakenut minulle sormuksen\", Mime sanoo. \"Maustoin vain hänen juomansa. Mitä sinulle saisi olla?\"" }
 last_words = { text = "\"Paras työni\", Mime sanoo, \"ja taas se päätyy jollekulle, jolla on miekka.\"", of = "21c751" }
 
 
