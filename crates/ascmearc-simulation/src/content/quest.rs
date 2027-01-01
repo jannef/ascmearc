@@ -145,6 +145,7 @@ struct QuestSpec {
     requires_alignment: Option<Requirement>,
     min_level: Option<u8>,
     early: Option<String>,
+    known: Option<String>,
     #[serde(default)]
     alignment: i32,
     #[serde(default)]
@@ -459,6 +460,8 @@ pub struct QuestDef {
     /// The character level the player must have reached for it to be given, and what the giver
     /// says, asked about it before then (`early`): the topic is listed, the quest not given.
     pub min_level: Option<(u8, String)>,
+    /// What the giver says in place of `accept` where all it reveals as it is given is found.
+    pub known: Option<String>,
     /// How far completing it moves the player's alignment score:
     /// helping quests good, dark ones evil.
     pub alignment: i32,
@@ -976,6 +979,14 @@ fn resolve(
         .into_iter())
     .map(|r| reveal(content, owner, r))
     .collect::<Result<Vec<_>, _>>()?;
+    let given = |r: &Reveal| r.when == RevealWhen::Given;
+    let told = match &roll {
+        Some(Rolled::Variants(all)) => all.iter().any(|v| v.reveals.as_ref().is_some_and(given)),
+        _ => false,
+    };
+    if spec.known.is_some() && !told && !reveals.iter().any(given) {
+        return Err("`known` is for a quest that `reveals` a location as it is given".into());
+    }
     Ok(QuestDef {
         id: spec.id,
         name: spec.name,
@@ -987,6 +998,7 @@ fn resolve(
         requires,
         requires_alignment: spec.requires_alignment,
         min_level,
+        known: spec.known,
         alignment: spec.alignment,
         repeatable: spec.repeatable,
         campaign: None,
@@ -1039,6 +1051,8 @@ pub(super) fn reward(reward: &RewardSpec, content: &Content) -> Result<Reward, S
             let name = &content.skill(skill).id;
             return Err(format!("reward: skill `{name}` needs `start` or `marks`"));
         }
+        (content.check_skill_start(s.start.map(|dice| (skill, dice))))
+            .map_err(|m| format!("reward: {m}"))?;
         skills.push(SkillReward {
             skill,
             start: s.start,

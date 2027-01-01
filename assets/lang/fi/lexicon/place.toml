@@ -7,11 +7,11 @@
 "dungeon.banfeld" = { word = "Bānfeld", proper = true }
 "dungeon.brocenburg" = { word = "Brocenburg", proper = true }
 "dungeon.cealdhlaw" = { word = "Cealdhlāw", proper = true }
+"dungeon.deathwic" = { word = "Dēaþwīc", proper = true }
 "dungeon.deopgang" = { word = "Dēopgang", proper = true }
 "dungeon.drytorr_tower" = { word = "Drȳtorr", proper = true }
 "dungeon.fennmynster" = { word = "Fennmynster", proper = true }
 "dungeon.fyrdelf" = { word = "Fyrdelf", proper = true }
-"dungeon.grundleas" = { word = "Grundlēas", proper = true }
 "dungeon.hellegeat" = { word = "Hellegeat", proper = true }
 "dungeon.heretogaburg" = { word = "Heretogaburg", proper = true }
 "dungeon.lytelscraef" = { word = "Lytelscræf", proper = true }
@@ -37,7 +37,7 @@
 "level.ascmearc.hidden.wyrtholm" = { word = "Wyrtholm", proper = true }
 "level.ascmearc.legend.1" = { word = "Cealdhlāw", proper = true }
 "level.ascmearc.legend.8" = { word = "Lytelscræf", proper = true }
-"level.ascmearc.legend.9" = { word = "Grundlēas", proper = true }
+"level.ascmearc.legend.9" = { word = "Dēaþwīc", proper = true }
 "level.ascmearc.legend.A" = { word = "Æppelstede", proper = true }
 "level.ascmearc.legend.B" = { word = "Berewīc", proper = true }
 "level.ascmearc.legend.D" = { word = "Dēopgang", proper = true }

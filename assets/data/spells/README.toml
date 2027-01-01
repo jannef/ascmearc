@@ -158,7 +158,7 @@
 #                 roll (the six hooks, ../talents/README.toml `spell_mod`).
 #   [spell.ranks]  what a caster gains as their value in the spell grows: a spell
 #                 is known at a value, as a skill is (10 as it is learned or as a class gives
-#                 it, up to 255), raised by its grimoire, casting, and level-up rolls
+#                 it, up to the cap), raised by its grimoire, casting, and level-up rolls
 #                 (../study.toml, ../spells.toml `cast_marks`). One entry a point, keyed `2` to
 #                 `10` (any of them, in any order): entry N is the point at value 10 × N, an
 #                 inline table of what REACHING THAT POINT ADDS. Entries are cumulative, and

@@ -477,6 +477,95 @@ fn a_scenario_is_refused_for_what_its_character_names() {
     )]);
 }
 
+/// Nobody starts above the cap of skills, and no corpse teaches past it.
+#[test]
+fn a_skill_above_the_cap_is_refused() {
+    let most = builtin().skill_rolls().most;
+    let past = u16::from(most) + 1;
+    let (lich, matron) = (
+        "data/creatures/lich.toml",
+        "data/creatures/drow_matron.toml",
+    );
+    let trained = |id: &str| format!("skills = {{ {id} = {past}, ");
+    let weapon = format!("weapon_skills = {{ long_blades = {past}, ");
+    let class = (builtin().classes().iter())
+        .find(|c| c.id == "wizard")
+        .map(|c| c.file.clone())
+        .expect("the wizard");
+    let above =
+        |id: &str| format!("`{id}` starts at {past}, above the most a skill reaches, {most}");
+    let dice = format!("dice = {past}");
+    refused(&[
+        (
+            "data/classes/03-priest.toml",
+            "dice = \"2d4\"",
+            &dice,
+            &above("listen"),
+        ),
+        (
+            "data/classes/13-commoner.toml",
+            "dice = \"2d4+4\"",
+            &dice,
+            &above("alchemy"),
+        ),
+        (
+            "data/classes/02-bard.toml",
+            "school_dice = \"2d4+4\"",
+            &format!("school_{dice}"),
+            &above("school_dice"),
+        ),
+        ("races", "dice = \"1d4+2\"", &dice, &above("bluff")),
+        (
+            "races",
+            "class_skill = \"2d4+4\"",
+            &format!("class_skill = {past}"),
+            &above("class_skill"),
+        ),
+        (
+            "data/background/03-childhood.toml",
+            "spot = \"2d4\"",
+            &format!("spot = {past}"),
+            &above("spot"),
+        ),
+        (
+            lich,
+            "skills = { concentration = 100, ",
+            &trained("concentration"),
+            &above("concentration"),
+        ),
+        (
+            &class,
+            "skills = { concentration = \"2d6+10\", ",
+            &trained("concentration"),
+            &above("concentration"),
+        ),
+        (
+            "races",
+            "skills = { listen = \"1d6+4\", ",
+            &trained("listen"),
+            &above("listen"),
+        ),
+        (
+            "races",
+            "weapon_skills = { long_blades = 10, ",
+            &weapon,
+            &above("long_blades"),
+        ),
+        (
+            matron,
+            "up_to = 100",
+            &format!("up_to = {past}"),
+            "`up_to` is above the most a skill",
+        ),
+        (
+            "skills",
+            "\nmost = 100",
+            "\nmost = 0",
+            "`most` must be at least 1",
+        ),
+    ]);
+}
+
 #[test]
 fn levels_place_lights_and_set_ambient_light() {
     let level = read_level(

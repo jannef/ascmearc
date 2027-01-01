@@ -23,7 +23,7 @@ use super::weapon_skill::Ranked;
 use super::{ActionKind, Content, ContentError, TalentBook, TalentId, WeaponSkillId};
 use super::{SkillDef, WeaponSkillDef};
 use crate::dice::Dice;
-use crate::skills::{self, SkillId};
+use crate::skills::SkillId;
 use crate::stats::{PerStat, Stat, adjustments};
 use crate::text::article;
 use serde::{Deserialize, Serialize};
@@ -248,10 +248,15 @@ impl ClassDef {
         let err = |m: String| ContentError::new(file, m);
         let id = &spec.id;
         let stats = adjustments(&spec.stats);
-        let skills = skills::grants(spec.skills.0);
+        let skills = (content.skill_grants(spec.skills.0))
+            .map_err(|m| err(format!("class `{id}`: skills: {m}")))?;
         let affinity = Affinities::resolve(&spec.affinity, content)
             .map_err(|m| err(format!("class `{id}`: {m}")))?;
-        let optional_skills = super::skill::optional_skills(spec.optional_skills);
+        let optional_skills = super::skill::optional_skills(spec.optional_skills, content)
+            .map_err(|m| err(format!("class `{id}`: {m}")))?;
+        (content.skill_rolls())
+            .check_start(spec.school_dice.map(|dice| ("school_dice", dice)))
+            .map_err(|m| err(format!("class `{id}`: {m}")))?;
         let skill_choice = match spec.skill_choice {
             None => None,
             Some(choice) => {
@@ -267,6 +272,8 @@ impl ClassDef {
                         "class `{id}`: skill_choice: name two skills or more"
                     )));
                 }
+                (content.check_skill_start(picks.iter().map(|&p| (p, choice.dice))))
+                    .map_err(|m| err(format!("class `{id}`: skill_choice: {m}")))?;
                 picks.sort();
                 Some(SkillChoice {
                     skills: picks,
@@ -275,7 +282,7 @@ impl ClassDef {
             }
         };
         let ranks = |data: &Keyed<WeaponSkillDef, Dice>, ranked| {
-            (weapon_table.starting_values(&data.0, ranked))
+            (weapon_table.starting_values(&data.0, ranked, content.skill_rolls()))
                 .map_err(|m| err(format!("class `{id}`: {m}")))
         };
         let choice = |sets: &[Keyed<WeaponSkillDef, Dice>], ranked| {

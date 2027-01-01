@@ -33,7 +33,6 @@ use crate::damage::Kinds;
 use crate::dice::Dice;
 use crate::lang::MessageId;
 use crate::object::Stack;
-use crate::skills::MAX_VALUE;
 use crate::stats::{AVERAGE, Stat, Stats};
 use crate::talent::TalentMods;
 use crate::time::GameTime;
@@ -309,15 +308,14 @@ impl Changes {
         spec.level = level;
         spec.class = Some(class.id.clone());
         let average = |dice: Dice| (dice.min() + dice.max()) / 2;
-        let known =
-            |value: u16, dice| (i32::from(value) + average(dice)).clamp(0, MAX_VALUE.into()) as u16;
+        let known = |value: i32, dice| content.skill_rolls().held(value + average(dice));
         for stat in Stat::ALL {
             let score = spec.stats.entry(stat).or_insert(AVERAGE);
             *score = crate::stats::adjusted(*score, average(class.stats[stat]));
         }
         for &(id, dice) in &class.skills {
             let value = spec.skills.entry(Ref::of(id)).or_insert(0);
-            *value = known(*value, dice);
+            *value = known((*value).into(), dice);
         }
         spec.racial_weapon = self.racial_weapon.or(spec.racial_weapon);
         let own = match spec.racial_weapon {
@@ -328,8 +326,8 @@ impl Changes {
         let weapons = &mut spec.weapon_skills.0;
         for &(id, dice) in (class.weapon_skills.iter().chain(&class.styles)).chain(&attack) {
             match weapons.iter_mut().find(|(known, _)| *known == id) {
-                Some((_, value)) => *value = known(*value, dice),
-                None => weapons.push((id, known(0, dice))),
+                Some((_, value)) => *value = known((*value).into(), dice).into(),
+                None => weapons.push((id, known(0, dice).into())),
             }
         }
         spec.combat = self.combat.unwrap_or(spec.combat);
@@ -382,7 +380,8 @@ impl CreatureSpec {
             // The mind's.
             combat, range, mana, loot, sneak, skills, spells, powers, weapon_skills, gear,
             leavings, racial_weapon, throw, summon, steals, blinks, fades,
-            spins, gaze, aura, cry, performs, nose, first_sight, depart, dies, budge, torch, light,
+            spins, gaze, aura, cry, season, performs, nose, first_sight, depart, dies, budge, torch,
+            light,
         } = self;
         if matches!(combat, Combat::Ranged | Combat::Caster) {
             *combat = Combat::Melee;
@@ -401,7 +400,7 @@ impl CreatureSpec {
         (*throw, *summon, *steals) = (None, None, None);
         (*blinks, *fades, *spins) = (None, None, None);
         (*gaze, *aura, *cry) = (None, None, None);
-        (*performs, *nose) = (None, None);
+        (*season, *performs, *nose) = (None, None, None);
         (*first_sight, *depart, *dies) = (None, None, None);
         // It keeps no post.
         *budge = Budge::default();

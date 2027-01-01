@@ -17,7 +17,7 @@ use crate::world::World;
 use crate::world::turn::record::Residency;
 use std::collections::BTreeSet;
 
-/// The square of Grundlēas's entrance, and the one west of it.
+/// The square of Dēaþwīc's entrance, and the one west of it.
 const CLOSED: Chunk = Chunk::new(18, 35);
 const BESIDE: Chunk = Chunk::new(17, 35);
 /// The square of Fyrdelf's hidden entrance.
@@ -54,7 +54,7 @@ fn miner(w: &mut World) {
 }
 
 #[test]
-fn nothing_breaks_the_rock_under_grundleas() {
+fn nothing_breaks_the_rock_under_deathwic() {
     let mut w = under(BESIDE, 4);
     let face = cell(CLOSED, 0, 60);
     let at = face.step(Dir::W);

@@ -60,7 +60,7 @@ fn a_skill_that_quickens_moves_the_stored_speed() {
         .find(|(_, def)| def.benefits.iter().any(|b| b.effect == Effect::Speed))
         .expect("a skill that quickens");
     let before = player(&w).speed();
-    w.edit_player().skills.add(id, 200);
+    w.edit_player().add_skill(id, 200);
     assert!(fresh(&w));
     assert_ne!(player(&w).speed(), before);
 }
@@ -126,7 +126,7 @@ fn concentrations_deeper_pool_one_mana_short_is_not_whole() {
         .expect("a skill that deepens the pool");
     w.edit_player().mana_base += 50;
     let shallow = player(&w).max_mana();
-    w.edit_player().skills.add(id, 200);
+    w.edit_player().add_skill(id, 200);
     assert!(
         player(&w).max_mana() > shallow,
         "the skill deepens the pool"

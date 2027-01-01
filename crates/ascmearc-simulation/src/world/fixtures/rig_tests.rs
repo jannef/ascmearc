@@ -50,7 +50,7 @@ fn world_asking(map: &str, trained: bool, race: &str, class: &str, asked: &str) 
             .content
             .skill_id("disable_device")
             .expect("disable_device");
-        w.edit_player().skills.add(disable, 10);
+        w.edit_player().add_skill(disable, 10);
     }
     w.edit_player().stats = crate::stats::Stats::new(
         crate::stats::PerStat::splat(10),

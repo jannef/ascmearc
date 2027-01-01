@@ -80,7 +80,7 @@ impl Summary {
     }
 
     /// Where the character is, as the list shows it, named from `content`: `Cēaptūn`,
-    /// `Grundlēas 1`.
+    /// `Dēaþwīc 1`.
     pub fn place_name(&self, content: &Content) -> String {
         crate::ui::text::label_in(content, self.place.clone())
     }
@@ -261,9 +261,9 @@ mod tests {
     #[test]
     fn a_run_on_the_endless_branch_is_summarised_by_its_floor() {
         let content = crate::test_support::CONTENT.clone();
-        let world = World::new(content, "grundleas", Some(1)).expect("world");
+        let world = World::new(content, "deathwic", Some(1)).expect("world");
         let summary = Summary::of(&world, 1_781_654_400);
-        assert_eq!(summary.place_name(world.content()), "Grundlēas 1");
+        assert_eq!(summary.place_name(world.content()), "Dēaþwīc 1");
         assert!(!summary.campaign.is_empty());
         assert_eq!(Summary::from_text(&summary.to_text()), Some(summary));
     }

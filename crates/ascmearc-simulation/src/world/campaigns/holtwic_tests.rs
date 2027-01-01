@@ -167,6 +167,57 @@ fn the_star_boys_are_each_heard_from_where_they_stand_and_one_silenced_or_gone_i
     assert_eq!(heard(&w), places, "the others go on");
 }
 
+/// Holtwīc's square of the land is made on the run's first day, stored and loaded while the boys are
+/// home, and seen again in their next season.
+#[test]
+fn on_the_land_the_star_boys_are_there_in_their_season_alone_and_the_slain_no_more() {
+    let mut w = entered();
+    let boys = |w: &World| -> Vec<Pos> {
+        let sings = |a: &&Actor| w.content().creature(a.creature).season.is_some();
+        (w.state.actors.values().filter(sings).map(|a| a.pos)).collect()
+    };
+    let first = boys(&w);
+    assert_eq!(first.len(), 4);
+    let slain = w
+        .state
+        .actor_at(&w.state.current_level, first[0])
+        .expect("a boy")
+        .id;
+    w.state.actors.remove(&slain);
+    let comes_after = |w: &mut World, days: u32| {
+        act(
+            w,
+            &format!("goto:{},{}", VILLAGE_CELL.x, VILLAGE_CELL.y - 4),
+        );
+        act(w, &format!("skip:{}h", days * 24));
+        act(
+            w,
+            &format!("goto:{},{} descend", VILLAGE_CELL.x, VILLAGE_CELL.y),
+        );
+    };
+    // One is led off into a cave, and let go there.
+    let led = w
+        .state
+        .actor_at(&w.state.current_level, first[1])
+        .expect("a boy")
+        .id;
+    act(&mut w, "travel:lytelscraef:1");
+    let cave = w.state.current_level.clone();
+    let beside = w.free_cell_near(&cave, w.player_pos());
+    w.cross_to(led, &cave, beside);
+    act(&mut w, "skip:1440h");
+    assert!(
+        !w.state.actors.contains_key(&led),
+        "he went home from there"
+    );
+    act(&mut w, "travel:ascmearc");
+    comes_after(&mut w, 1);
+    assert_eq!(boys(&w), [], "Frostmere");
+    act(&mut w, "ascend");
+    comes_after(&mut w, 300);
+    assert_eq!(boys(&w), first[1..], "Darkening again, each at his place");
+}
+
 #[test]
 fn the_mound_is_hidden_in_the_wood_until_revealed() {
     let mut w = quiet("ascmearc");

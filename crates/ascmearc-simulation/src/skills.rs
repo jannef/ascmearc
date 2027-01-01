@@ -11,7 +11,7 @@
 //! - **Values** start from what the race and the class grant (dice, rolled when the character is
 //!   made, [`roll_grants`]), or what a creature type lists, and grow only by **skill rolls**
 //!   (`world/character/skill_roll.rs`), smaller the higher the value stands
-//!   ([`RollRules::counted`]). At most [`MAX_VALUE`].
+//!   ([`RollRules::counted`]). At most the cap, everyone's ([`RollRules::held`]).
 //! - **Training marks**: a meaningful use of a skill ([`Use`]) may earn it a mark, with the
 //!   chance its rule in data gives ([`MarkRule`]), drawn from the run's own training stream
 //!   (never the gameplay stream, so training never changes a fight's rolls). Marks are a
@@ -43,8 +43,8 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fmt;
 
-/// The highest value a skill can reach: 255, every skill's (the owner: one scale with the
-/// marks; a [`Trained`] holds it in a byte).
+/// The top of the scale the data's curves and steps are written on: 255 (one scale with the
+/// marks; a [`Trained`] holds it in a byte). How high a skill gets is [`RollRules::most`].
 pub const MAX_VALUE: u16 = u8::MAX as u16;
 
 /// The most training marks a skill holds: every skill's on the one scale, 0 to 255, the
@@ -891,6 +891,9 @@ pub struct RollRules {
     pub affinity: u8,
     /// The affinity a skill taught gives, with the race's ([`crate::talent::GrowthEffect::Trains`]).
     pub taught: i32,
+    /// The value no skill, weapon skill, style, or spell passes, whoever has it and whatever
+    /// raises it ([`RollRules::held`]).
+    pub most: u8,
     /// How a creature's level rolls go ([`crate::world::Actor::grow_to`]).
     #[serde(default)]
     pub creature: CreatureRolls,
@@ -903,8 +906,6 @@ pub struct RollRules {
 pub struct CreatureRolls {
     /// The marks each roll is taken to be of.
     pub marks: u8,
-    /// The value past which a skill gets no more rolls.
-    pub most: u8,
 }
 
 impl Default for RollRules {
@@ -919,10 +920,8 @@ impl Default for RollRules {
             halving: 25,
             affinity: 1,
             taught: 1,
-            creature: CreatureRolls {
-                marks: 25,
-                most: 100,
-            },
+            most: 100,
+            creature: CreatureRolls { marks: 25 },
         }
     }
 }
@@ -934,7 +933,31 @@ impl RollRules {
         if self.halved_every(*AFFINITY.start()) < 1 {
             return Err("rolls: `halving` must stay above 0 at the worst affinity".into());
         }
+        if self.most == 0 {
+            return Err("rolls: `most` must be at least 1".into());
+        }
         Ok(())
+    }
+
+    /// `value` as a skill can stand at: 0 to [`RollRules::most`]. The one place the cap is
+    /// applied, whatever raises the skill and whoever has it.
+    pub fn held(&self, value: i32) -> u8 {
+        value.clamp(0, i32::from(self.most)) as u8
+    }
+
+    /// Refuses starting values (`given`, by skill id) whose dice may roll past the cap.
+    pub(crate) fn check_start<'a>(
+        &self,
+        given: impl IntoIterator<Item = (&'a str, Dice)>,
+    ) -> Result<(), String> {
+        match (given.into_iter()).find(|(_, dice)| dice.max() > i32::from(self.most)) {
+            Some((id, dice)) => Err(format!(
+                "`{id}` starts at {}, above the most a skill reaches, {}",
+                dice.max(),
+                self.most
+            )),
+            None => Ok(()),
+        }
     }
 
     /// The points of value that halve the marks at affinity `affinity`.
@@ -1000,12 +1023,12 @@ impl Trained {
 }
 
 impl Trained {
-    /// A roll of `rolled` on it: its value grows by it (within [`MAX_VALUE`]), and the roll
+    /// A roll of `rolled` on it: its value grows by it (within the cap), and the roll
     /// consumes its share of the marks ([`RollRules::spent`]). The one growth of a regular skill,
     /// a weapon skill, and a spell alike. Returns the points gained.
     pub fn grow(&mut self, rolled: i32, rules: &RollRules) -> u16 {
         let before = self.value;
-        self.value = (i32::from(before) + rolled.max(0)).min(i32::from(MAX_VALUE)) as u8;
+        self.value = rules.held(i32::from(before) + rolled.max(0));
         self.marks -= rules.spent(self.marks);
         u16::from(self.value - before)
     }
@@ -1050,11 +1073,10 @@ impl Skills {
     }
 
     /// Trains skill `id` (at 0 if it was untrained) and adds `by` to its value, within 0 to
-    /// [`MAX_VALUE`].
-    pub fn add(&mut self, id: SkillId, by: i32) {
+    /// the cap.
+    pub fn add(&mut self, id: SkillId, by: i32, rules: &RollRules) {
         let trained = self.0.entry(id).or_default();
-        let value = (i32::from(trained.value) + by).clamp(0, i32::from(MAX_VALUE));
-        trained.value = value as u8;
+        trained.value = rules.held(i32::from(trained.value) + by);
     }
 
     /// One training mark for skill `id`, if trained (they gather until a level-up roll spends
@@ -1089,7 +1111,7 @@ impl Skills {
     /// What its skills give of `effect` with `bonus` added to some skills' values (what magic
     /// items add; `Actor::skill_effect`): a skill with a bonus gives as if its value were that
     /// much higher, and so does an untrained one, from 0. Values stay within 0 to
-    /// [`MAX_VALUE`]. Each is read at how far its value (with `bonus`) stands above `floor`,
+    /// the cap. Each is read at how far its value (with `bonus`) stands above `floor`,
     /// nothing at or below it (Knowledge's resist against a creature of level `floor`,
     /// [`Effect::Resist`]; `floor` 0 reads the values themselves).
     pub(crate) fn effect_above(
@@ -1110,7 +1132,7 @@ impl Skills {
                 })
                 .sum();
         }
-        (self.values_with(bonus))
+        (self.values_with(content, bonus))
             .map(|(id, value)| {
                 (content.skill(id).benefits.iter())
                     .filter(|b| b.effect == effect)
@@ -1130,7 +1152,7 @@ impl Skills {
         bonus: &[(SkillId, i32)],
         floor: u16,
     ) -> bool {
-        (self.values_with(bonus)).any(|(id, value)| {
+        (self.values_with(content, bonus)).any(|(id, value)| {
             value > floor
                 && content
                     .skill(id)
@@ -1140,19 +1162,25 @@ impl Skills {
         })
     }
 
-    /// Every skill trained or raised by `bonus`, by id, with its value with the bonus counted.
-    fn values_with(&self, bonus: &[(SkillId, i32)]) -> impl Iterator<Item = (SkillId, u16)> {
+    /// Every skill trained or raised by `bonus`, by id, with its value with the bonus counted,
+    /// within the cap.
+    fn values_with(
+        &self,
+        content: &Content,
+        bonus: &[(SkillId, i32)],
+    ) -> impl Iterator<Item = (SkillId, u16)> {
+        let rules = content.skill_rolls();
         let mut ids: Vec<SkillId> = self.0.keys().copied().collect();
         ids.extend(bonus.iter().map(|&(id, _)| id));
         ids.sort();
         ids.dedup();
-        ids.into_iter().map(|id| {
+        ids.into_iter().map(move |id| {
             let base = self.value(id).map_or(0, i32::from);
             let more: i32 = (bonus.iter())
                 .filter(|(s, _)| *s == id)
                 .map(|(_, v)| v)
                 .sum();
-            (id, (base + more).clamp(0, i32::from(MAX_VALUE)) as u16)
+            (id, rules.held(base + more).into())
         })
     }
 }
@@ -1169,17 +1197,16 @@ impl fmt::Display for SkillId {
     }
 }
 
-/// Grants (a race's or a class's `skills`) as data gives them, in skill order.
-pub fn grants(mut data: Vec<(SkillId, Dice)>) -> Vec<(SkillId, Dice)> {
-    data.sort_by_key(|&(id, _)| id);
-    data
-}
-
 /// Rolls `grants` from `rng` in their order (fixed numbers draw nothing) and adds each to
 /// `skills`, training those it names.
-pub fn roll_grants(grants: &[(SkillId, Dice)], skills: &mut Skills, rng: &mut Rng) {
+pub fn roll_grants(
+    grants: &[(SkillId, Dice)],
+    skills: &mut Skills,
+    rng: &mut Rng,
+    rules: &RollRules,
+) {
     for &(id, dice) in grants {
-        skills.add(id, dice.roll(rng));
+        skills.add(id, dice.roll(rng), rules);
     }
 }
 
@@ -1314,7 +1341,7 @@ mod tests {
         assert!(!skills.mark(stealth), "no marks for an untrained skill");
         assert_eq!(skills.roll(stealth, 3, &rules), None);
         assert_eq!(skills.get(stealth), None);
-        skills.add(stealth, 0);
+        skills.add(stealth, 0, &rules);
         assert_eq!(
             skills.value(stealth),
             Some(0),
@@ -1339,14 +1366,14 @@ mod tests {
         skills.roll(stealth, 1, &rules);
         assert_eq!(skills.get(stealth).map(|t| t.marks), Some(3));
         // What is rolled is what is added, however high the value.
-        skills.add(listen, 200);
+        skills.add(listen, 90, &rules);
         assert_eq!(skills.roll(listen, 5, &rules), Some(5));
-        // Values stay within 0 to 255.
-        skills.add(stealth, -50);
+        // Values stay within 0 to the cap.
+        skills.add(stealth, -50, &rules);
         assert_eq!(skills.value(stealth), Some(0));
-        skills.add(stealth, 5000);
+        skills.add(stealth, 5000, &rules);
         assert_eq!(skills.roll(stealth, 9, &rules), Some(0));
-        assert_eq!(skills.value(stealth), Some(MAX_VALUE));
+        assert_eq!(skills.value(stealth), Some(rules.most.into()));
         assert_eq!(
             skills.iter().map(|(id, _)| id).collect::<Vec<_>>(),
             [stealth, listen]
@@ -1358,7 +1385,7 @@ mod tests {
     fn marks_stop_at_255() {
         let id = SkillId(3);
         let mut skills = Skills::default();
-        skills.add(id, 0);
+        skills.add(id, 0, &RollRules::default());
         assert!(skills.add_marks(id, 250));
         assert!(skills.add_marks(id, 10));
         assert_eq!(skills.get(id).map(|t| t.marks), Some(MOST_MARKS));
@@ -1435,8 +1462,8 @@ mod tests {
     #[test]
     fn skills_serialize_by_index_and_round_trip() {
         let mut skills = Skills::default();
-        skills.add(SkillId(2), 17);
-        skills.add(SkillId(0), 0);
+        skills.add(SkillId(2), 17, &RollRules::default());
+        skills.add(SkillId(0), 0, &RollRules::default());
         skills.mark(SkillId(2));
         let json = serde_json::to_string(&skills).expect("serializes");
         assert_eq!(
@@ -1450,17 +1477,16 @@ mod tests {
     #[test]
     fn grants_resolve_and_roll_in_skill_order() {
         let dice = |t: &str| t.parse::<Dice>().expect("dice");
-        let resolved = grants(vec![
-            (SkillId(2), dice("2d6+10")),
-            (SkillId(0), Dice::fixed(5)),
-        ]);
+        let content = crate::test_support::builtin();
+        let given = vec![(SkillId(2), dice("2d6+10")), (SkillId(0), Dice::fixed(5))];
+        let resolved = content.skill_grants(given).expect("within the cap");
         assert_eq!(
             resolved,
             [(SkillId(0), Dice::fixed(5)), (SkillId(2), dice("2d6+10"))]
         );
         let mut rng = Rng::stream(1, "skills-test");
         let mut skills = Skills::default();
-        roll_grants(&resolved, &mut skills, &mut rng);
+        roll_grants(&resolved, &mut skills, &mut rng, content.skill_rolls());
         assert_eq!(skills.value(SkillId(0)), Some(5));
         assert!((12..=22).contains(&skills.value(SkillId(2)).expect("rolled")));
         assert_eq!(skills.value(SkillId(1)), None);

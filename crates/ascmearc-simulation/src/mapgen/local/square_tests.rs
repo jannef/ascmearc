@@ -261,3 +261,61 @@ fn two_placed_levels_side_by_side_share_their_road_port() {
     assert!(port(to, Dir::N).is_some());
     assert_eq!(port(to, Dir::N), port(yard, Dir::S));
 }
+
+/// No way across the land is cut through the rock round a dungeon's entrance, and every port of
+/// its square is kept: with a mountain beside it, the rock lies over the rim and off the ports.
+#[test]
+fn no_way_is_cut_through_the_rock_round_an_entrance() {
+    let campaign = "ascmearc";
+    let kit = Kit::resolve(&CONTENT).expect("kit");
+    let entrances = CONTENT
+        .dungeons()
+        .filter(|def| CONTENT.is_entrance(&def.first_id()));
+    let mut wrong = Vec::new();
+    for def in entrances {
+        let first = def.first_id();
+        let map = CONTENT.overworld_of(campaign).expect("a map");
+        let pos = CONTENT.location_of(map, &first).expect("its square");
+        let area = world_area(&CONTENT, campaign, pos).expect("land");
+        for seed in 0..40 {
+            let of = (campaign, seed);
+            let floor = crate::mapgen::terrain(&CONTENT, of, &first, None, Default::default());
+            let floor = floor.expect("a floor");
+            let setting = Setting::read(&CONTENT, &area, seed, SQUARE);
+            let streams = fall::Fall::of(&CONTENT, map, seed).at(pos);
+            let ports = ports::route_in(&CONTENT, &area, &setting, &streams, Some(campaign));
+            let ground = (setting.world, setting.ground);
+            let mut land = Land::new(CONTENT.view(campaign), kit, ground.0, ground.1, SQUARE);
+            let size = (
+                floor.template().terrain.width(),
+                floor.template().terrain.height(),
+            );
+            let block = (floor.template(), crate::content::centred(SQUARE, size));
+            let all = placed::stands(&land, block);
+            placed::crag(&mut land, block, all, &ports);
+            let lay = crate::mapgen::plan::Lay::of_run(&CONTENT, campaign, seed).expect("a world");
+            let made = lay.terrain(&CONTENT, of, &local_area_id(pos));
+            let visit = crate::mapgen::Visit::default();
+            let made = crate::mapgen::contents(&CONTENT, made.expect("a square"), &visit);
+            let terrain = &made.terrain;
+            let walked = |p: &Pos| CONTENT.terrain(terrain[*p]).walkable;
+            let cut = (land.cells()).filter(|p| land.is_laid(*p) && walked(p));
+            let cut = cut.count();
+            let shut = (ports.iter())
+                .filter(|port| port.kind == PortKind::Way)
+                .filter(|port| !port.cells(SQUARE).iter().all(walked))
+                .count();
+            if (cut, shut) != (0, 0) {
+                wrong.push(format!(
+                    "{first} seed {seed}: {cut} cells cut, {shut} ports shut"
+                ));
+            }
+        }
+    }
+    assert!(
+        wrong.is_empty(),
+        "{} of them:\n{}",
+        wrong.len(),
+        wrong.join("\n")
+    );
+}

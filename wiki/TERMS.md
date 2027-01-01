@@ -157,7 +157,7 @@ above.
 | Out of depth, strays | `dungeons.md#who-lives-there-and-how-many` |
 | Dread, a dread draw | `dungeons.md#dread` |
 | Lairs of the wanted | `dungeon-guide.md#the-lairs-of-the-wanted` |
-| Grundlēas, floors forgotten | `dungeon-guide.md#grundlēas` |
+| Dēaþwīc, floors forgotten | `dungeon-guide.md#dēaþwīc` |
 | What a forgotten floor saves (a quest's objects, escorts, the wanted) | `dungeon-guide.md#what-a-quest-still-needs` |
 | Hellegeat, a Pit | `pits.md`, `pits.md#how-a-pit-opens`, `pits.md#floors-that-forget` |
 | A Pit's warden, a sealed Pit | `pits.md#the-warden` |

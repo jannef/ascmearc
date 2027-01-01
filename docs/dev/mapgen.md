@@ -117,7 +117,7 @@ quests, and `below` naming a Pit's floor.
 ### Endless branches
 
 `generate_for` runs an endless floor under its own seed, so `cargo dev-cli gen --level
-grundleas:3 --seed S` shows what that seed makes, not a run of seed `S`'s third floor. The
+deathwic:3 --seed S` shows what that seed makes, not a run of seed `S`'s third floor. The
 population's danger stops rising at the roster's top; the dread and the hidden and lock ramps
 read the floor's rising danger.
 
@@ -194,7 +194,7 @@ One line each of what a new one must keep; the module docs list the steps.
   styles, each the trained weights of one small net (`data/rules/cave_styles.toml`), never written by
   hand but trained (`cargo xtask style`); an example map is our own or in the public domain.
   Whatever the weights say, the floor stays joined.
-  Cealdhlāw's tunnels are such caves, small and far apart. Grundlēas's floors draw on every
+  Cealdhlāw's tunnels are such caves, small and far apart. Dēaþwīc's floors draw on every
   style. `one_way` (Ūtgang, the Skeul Hir) leaves no second route: no step opens a cell that closes a
   ring, or closes one that starts a pillar, and no pool is laid.
 - **The last attempt** (`voronoi::caves::open`): one open hall, for any kind of floor. It has the

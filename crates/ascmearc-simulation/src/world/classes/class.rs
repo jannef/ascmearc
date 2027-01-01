@@ -45,6 +45,7 @@ pub(in crate::world) fn hand_out(content: &Content, actor: &mut Actor, def: &Tal
 /// whatever the content holds; no armour skill) held below value `to` rises to it, in file order.
 fn raise_values(content: &Content, actor: &mut Actor, to: u16, skills: &[String]) {
     let table = content.weapon_skills();
+    let to = content.skill_rolls().held(to.into());
     let rows: Vec<_> = match skills.is_empty() {
         true => (table.ids())
             .filter(|(_, s)| !s.hidden && !s.is_armour())

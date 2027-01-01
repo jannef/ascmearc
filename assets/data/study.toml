@@ -16,7 +16,7 @@
 # points, bad below `terrible_from`, terrible from there, lucky ones beside any.
 #
 # Reading the grimoire of a spell already known deepens it: a spell is known at a value, 10 as
-# learned, up to 255, as a skill is; what each value gives is the spell's own `[spell.ranks]` table
+# learned, up to the cap (skills.toml `most`), as a skill is; what each value gives is the spell's own `[spell.ranks]` table
 # (spells/README.toml). A deepening of a spell at value V reads the whole book over T + 1 times (T =
 # V ÷ 10, whole tens, at most 9: level from value 90) and is the same check with `per_rank × T`
 # added to the difficulty. Made, the spell gains `marks` training marks (at most 255, the race's

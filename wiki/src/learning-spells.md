@@ -20,7 +20,7 @@ A grimoire is written in plain words, so you know which spell it teaches as soon
 
 **Reading** a grimoire (`r`, then the grimoire) is how you learn from it. The read list shows your
 chance beside each grimoire you could learn from, and asks before you begin. Reading the grimoire
-of a spell you know at value 255, the most there is, only tells you so, and takes no time.
+of a spell you know at value 100, the most there is, only tells you so, and takes no time.
 
 **A grimoire teaches you once.** When a reading succeeds, the grimoire crumbles to dust: "The
 grimoire crumbles to dust." That goes for a spell learned and for a spell
@@ -51,7 +51,7 @@ Learning a spell is one check:
 - You roll 2d12 plus your bonus, and must reach the spell's [difficulty](magic.md#spell-difficulty).
 - Your bonus is your [Intelligence](stats.md#stat-intelligence) [modifier](stats.md#modifiers),
   the study points of your *[Decipher script](skills.md#skill-decipher-script)* (+3 at 27, +8 at
-  60, +14 at 100, +22 at 200, at most +40), the points of the spell's
+  60, +14 at 100), the points of the spell's
   [school skill](schools.md#school-skills) if you have it, and
   *[Quick study](talents-mind.md#talent-quick-study)*'s +2.
 - Only the total counts (see [Checks and contests](stats.md#checks-and-contests)): a spell whose
@@ -117,7 +117,7 @@ level-up rolls raise it like any other skill. So does reading: see
 ## How well you know a spell
 
 Every spell you know has a **value**, as a [skill](skills.md#improving-a-skill) does. You know a
-spell at 10 when you learn it, or when your class gives it to you. It can grow to 255. The
+spell at 10 when you learn it, or when your class gives it to you. It can grow to 100. The
 [Magic page](schools.md#the-magic-page) shows each spell's value and, dimmer, how practised it is.
 
 A spell grows the way a skill grows: by **training marks** and **skill rolls**.
@@ -127,7 +127,7 @@ A spell grows the way a skill grows: by **training marks** and **skill rolls**.
   [human](races.md#race-human) or [half-orc](races.md#race-half-orc) sometimes earns more, as with
   any skill. Marks gather up to 255.
 - **Level-up rolls.** You may spend a level's [skill rolls](experience.md#levelling-up) on a spell
-  you know, below 255. The level-up screen lists each spell under its school. A roll on a spell
+  you know, below 100. The level-up screen lists each spell under its school. A roll on a spell
   works as on any skill: it throws the die the spell's marks have reached, counting for less
   the higher its value ([why](skills.md#why-a-high-skill-grows-slowly)), and spends half of the
   marks. Your [affinity](skills.md#affinity) for the spell is the one you have for its school.
@@ -155,7 +155,7 @@ have stay.
 **What the value gives** is the spell's own. Each spell has a table of what it adds at values 20,
 30, and so on up to 100, and the additions stack. Between two of those values, each addition
 grows in whole steps: Fireball's extra die comes at 50, while a 10 % mana cut at 60 is 5 % at
-55. From 100 on the table gives nothing more, though the value goes on to 255. A value may add to the
+55. A value may add to the
 roll (a bonus, a die more, bigger dice, dice rolled again), to the reach, to how long a blessing or
 hex lasts, take a share off the mana or the casting time, or, for a spell that must hit, sharpen
 the aim or widen the [critical](combat.md#criticals) range. A spell with no table casts the same

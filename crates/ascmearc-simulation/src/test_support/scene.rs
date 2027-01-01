@@ -193,6 +193,23 @@ impl Scene {
         self.without_rows("encounters", "data/encounters.toml")
     }
 
+    /// Wulfeshol without its entrance on the land: a location hidden in its square that is a stair,
+    /// which the campaign no longer has.
+    pub(crate) fn with_a_hidden_stair(self) -> Self {
+        let files = ContentFiles::builtin();
+        let (map, lair) = (
+            "campaigns/ascmearc/levels/ascmearc.toml",
+            "campaigns/ascmearc/data/dungeons/wulfeshol.toml",
+        );
+        let text = |path| files.get(path).expect("a file");
+        let (to, first) = ("to = \"wulfeshol:0\"", "to = \"wulfeshol:1\"");
+        assert!(text(map).contains(to));
+        let (above, entrance) = text(lair).split_once("[dungeon.entrance]").expect("one");
+        let (_, below) = entrance.split_once("\n\n").expect("more under it");
+        self.file(map, &text(map).replace(to, first))
+            .file(lair, &format!("{above}\n{below}"))
+    }
+
     /// No star sign does anything: the horoscope's animals and elements, and its lucky days,
     /// move no stat, grant no gift, and nudge no alignment.
     pub(crate) fn without_star_signs(self) -> Self {

@@ -74,28 +74,52 @@ fn down_on_a_drawn_entrance_lands_on_its_start_in_sight_of_it() {
     }
 }
 
-/// Nobody has told of it: `>` comes down as on any square, and being there finds it.
+/// Nobody has told of it: `>` comes down as on any square, and the sight of its paving finds it, by
+/// day or, where a fire of its own shows it, by night, not the square itself.
 #[test]
-fn an_entrance_not_found_yet_is_a_plain_square_and_is_found_by_coming_there() {
+fn a_hidden_drawn_entrance_is_found_by_the_sight_of_its_paving() {
     let map = CONTENT.overworld_of("ascmearc").expect("a map");
+    let (mut by_night, mut missed) = (0, 0);
     for (id, at) in drawn() {
         let Some(hidden) = map.hidden.get(&at) else {
             continue;
         };
         let lies = CONTENT.world_of("ascmearc").and_then(|w| w.place(&id));
         let start = CONTENT.drawn(&id).and_then(|map| map.player_start);
-        let start = lies.zip(start).map(|(l, p)| l.cell(p));
-        let mut w = quiet("ascmearc");
-        stand_at(&mut w, at);
-        act(&mut w, "descend");
-        assert!(w.state.revealed.contains(&hidden.id), "{id}");
-        assert_ne!(Some(w.player_pos()), start, "{id}");
-        alone(&mut w);
-        act(&mut w, "ascend");
-        w.let_walk_go();
-        act(&mut w, "descend");
-        assert_eq!(Some(w.player_pos()), start, "{id}");
+        let start = (lies.zip(start).map(|(l, p)| l.cell(p))).expect("a start");
+        let paved = |w: &World| {
+            let square = w.state.current().place_area(start);
+            (square.cells()).any(|p| CONTENT.is_paved(&id, p) && w.perception.is_visible(p))
+        };
+        let found = |w: &World| w.state.revealed.contains(&hidden.id);
+        let sides = [Dir::N, Dir::E, Dir::S, Dir::W].into_iter();
+        for (night, came) in sides.flat_map(|side| [(false, side), (true, side)]) {
+            let mut w = quiet("ascmearc");
+            stand_at(&mut w, at);
+            act(&mut w, if night { "skip:14h" } else { "skip:4h" });
+            assert_eq!(w.perception().sun().is_some_and(|s| s.is_night()), night);
+            w.state.last_step = Some(came);
+            act(&mut w, "descend");
+            assert_ne!(w.player_pos(), start, "{id}: as on any square");
+            alone(&mut w);
+            let mut seen = paved(&w);
+            assert_eq!(found(&w), seen, "{id}: night {night}, on the {came:?} way");
+            missed += i32::from(!seen);
+            stand_and_look(&mut w, start);
+            seen |= paved(&w);
+            assert_eq!(found(&w), seen, "{id}: night {night}, before it");
+            assert!(night || seen, "{id}: seen by day");
+            by_night += i32::from(night && seen);
+            if seen {
+                act(&mut w, "ascend");
+                w.let_walk_go();
+                act(&mut w, "descend");
+                assert_eq!(w.player_pos(), start, "{id}: and `>` comes down before it");
+            }
+        }
     }
+    assert!(by_night > 0, "none seen by its own light");
+    assert!(missed > 0, "all seen from anywhere in the square");
 }
 
 #[test]

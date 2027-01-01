@@ -1,7 +1,7 @@
 //! The level-up screen: it opens by itself at the end of the turn in which a level came
 //! (`screens::on_level_up`; the death screen wins) and walks that level's choices, one step at a
 //! time, skipping steps with nothing to choose: the **skill rolls** (the Skills screen's
-//! rows, [`super::skill_rows`], but a spell at the top value, each with its value and its meter),
+//! rows, [`super::skill_rows`], but one at the cap, each with its value and its meter),
 //! then a **free pick** of the level's free talent (a dwarf's Sworn foe,
 //! `PerceptionView::free_talents`), then the level's
 //! **talent** (the talents that may be taken now, grouped by tree). Each step is the one paged list
@@ -26,11 +26,12 @@ use super::paged_list::{PagedList, Pressed};
 use super::screens::ScreenAction;
 use super::skill_rows::skill_rows;
 use super::skills_screen::meter;
-use super::text::{label, level_up_screen as T, ui, ui_with, word};
+use super::text::{label, level_up_screen as T, ui, ui_msg_in, ui_with, word};
 use super::{ACCENT, TEXT, TEXT_DIM};
 use crate::render::console::Console;
 use ascmearc_simulation::Action;
 use ascmearc_simulation::lang::Arg;
+use ascmearc_simulation::msg::character::ROLLS_PASSED_OVER;
 use ascmearc_simulation::perception::PerceptionView;
 use ascmearc_simulation::world::{Affinity, RollCount, SkillRoll};
 
@@ -104,9 +105,8 @@ impl LevelUpScreen {
             return screen;
         };
         let content = view.content();
-        let skills = !view.own_skills().is_empty() || !view.own_weapon_skills_held().is_empty();
         screen.step = match () {
-            () if due.rolls > 0 && skills => Step::Rolls,
+            () if due.rolls > 0 => Step::Rolls,
             () if due.free > 0 => Step::Free,
             () => Step::Talent,
         };
@@ -153,6 +153,8 @@ impl LevelUpScreen {
         };
         if screen.step == Step::Rolls {
             screen.sources = roll_sources(view.roll_count());
+        } else if due.passed {
+            screen.notice = Some(ui_msg_in(content, ROLLS_PASSED_OVER.into()));
         }
         let book = content.talents();
         screen.entries = match screen.step {
@@ -443,15 +445,22 @@ mod tests {
     use ascmearc_simulation::action::parse_actions;
 
     /// A human warrior of the showcase brought to level 3 (skill rolls and a talent due).
-    fn levelled() -> World {
+    fn start() -> World {
         let content = crate::test_support::CONTENT.clone();
         let spec = "human,warrior".parse().expect("a character");
-        let mut world =
-            World::start_run(content, "showcase", Some(1), Some(&spec), None, true).expect("world");
+        World::start_run(content, "showcase", Some(1), Some(&spec), None, true).expect("world")
+    }
+
+    /// `world` with the experience of level 3.
+    fn risen(mut world: World) -> World {
         for action in parse_actions("xp:691").expect("actions") {
             world.apply(&action);
         }
         world
+    }
+
+    fn levelled() -> World {
+        risen(start())
     }
 
     fn text(screen: &LevelUpScreen) -> String {
@@ -508,6 +517,46 @@ mod tests {
             !drawn.contains("Fast healer"),
             "not met, so not listed: {drawn}"
         );
+    }
+
+    /// A warrior risen to levels 2 and 3 with all they have at the cap, but Athletics `below` it.
+    fn mastered(below: u8) -> World {
+        let world = start();
+        let content = world.content().clone();
+        let athletics = content
+            .skill_id("athletics")
+            .expect("athletics")
+            .0
+            .to_string();
+        let mut state = serde_json::to_value(world.state()).expect("the state");
+        let player = world.player_id().0.to_string();
+        let me = &mut state["actors"][player.as_str()];
+        let most = content.skill_rolls().most;
+        for (id, skill) in me["inputs"]["skills"].as_object_mut().expect("skills") {
+            let value = if *id == athletics { most - below } else { most };
+            *skill = serde_json::json!({ "value": value, "marks": 0 });
+        }
+        me["weapon_skills"] = serde_json::json!([]);
+        me["spells"] = serde_json::json!({});
+        let state = serde_json::from_value(state).expect("the state");
+        risen(World::from_state(content, state).expect("loads"))
+    }
+
+    /// Rolls nothing can take are passed over, and the talent step says so; it says nothing when
+    /// every roll was used, though the last one took the last skill to the cap.
+    #[test]
+    fn only_rolls_passed_over_are_said_to_be() {
+        let two_levels = 2 * start().perception().roll_count().total();
+        // Without marks a roll gives 1.
+        for (below, passed) in [(0, true), (1, true), (two_levels, false)] {
+            let mut world = mastered(below);
+            spend_rolls(&mut world, &Action::Advance("athletics".into()));
+            let screen = LevelUpScreen::new(&world.perception());
+            assert_eq!(screen.step, Step::Talent);
+            let drawn = text(&screen);
+            let said = drawn.contains("the skill rolls pass unused");
+            assert_eq!(said, passed, "{below} below the cap: {drawn}");
+        }
     }
 
     #[test]

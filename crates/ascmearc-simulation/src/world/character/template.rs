@@ -80,7 +80,7 @@ impl World {
             };
             let now = me.skills.get(id).map_or(0, |t| i32::from(t.value));
             if me.skills.get(id).is_none() || rolled > now {
-                me.edit(&content).skills.add(id, (rolled - now).max(0));
+                me.edit(&content).add_skill(id, (rolled - now).max(0));
             }
         }
     }

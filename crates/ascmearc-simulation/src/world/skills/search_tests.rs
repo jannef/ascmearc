@@ -192,7 +192,7 @@ fn traps_are_detect_traps_to_find_and_the_rest_spot_and_search() {
         let mut w = world(map, character);
         if let Some(skill) = skill {
             let id = w.content().skill_id(skill).expect(skill);
-            w.edit_player().skills.add(id, 1);
+            w.edit_player().add_skill(id, 1);
         }
         let before = draws(&w);
         w.rest_until(w.time() + Duration::seconds(6), &mut Vec::new());
@@ -209,7 +209,7 @@ fn traps_are_detect_traps_to_find_and_the_rest_spot_and_search() {
     };
     let raise = |w: &mut World, skill: &str| {
         let id = w.content().skill_id(skill).expect(skill);
-        w.edit_player().skills.add(id, 200);
+        w.edit_player().add_skill(id, 100);
     };
     let [(active_trap, active_door), (passive_trap, passive_door)] = all(&w);
     raise(&mut w, "search");
@@ -217,16 +217,16 @@ fn traps_are_detect_traps_to_find_and_the_rest_spot_and_search() {
     assert_eq!(
         all(&w),
         [
-            (active_trap, active_door + 12),
-            (passive_trap, passive_door + 12)
+            (active_trap, active_door + 8),
+            (passive_trap, passive_door + 8)
         ]
     );
     raise(&mut w, "detect_traps");
     assert_eq!(
         all(&w),
         [
-            (active_trap + 12, active_door + 12),
-            (passive_trap + 12, passive_door + 12)
+            (active_trap + 8, active_door + 8),
+            (passive_trap + 8, passive_door + 8)
         ]
     );
 }
@@ -308,7 +308,7 @@ fn a_high_search_skill_reaches_farther_in_line_of_sight() {
         let mut w = world(map, WARRIOR);
         if master {
             let skill = search(&w);
-            w.edit_player().skills.add(skill, 100);
+            w.edit_player().add_skill(skill, 100);
         }
         let expected = after_checks(&w, checks);
         run(&mut w, "search");

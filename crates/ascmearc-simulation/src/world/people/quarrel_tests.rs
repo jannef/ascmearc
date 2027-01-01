@@ -428,7 +428,7 @@ fn a_skill_already_trained_gets_its_marks_instead() {
     // Marks counted once, so the count is the reward's (no race's draw).
     plain_marks(&mut w);
     let spellcraft = w.content().skill_id("spellcraft").expect("skill");
-    w.edit_player().skills.add(spellcraft, 20);
+    w.edit_player().add_skill(spellcraft, 20);
     // The reward's marks, given as any marks are (they may roll the skill at once).
     let def = w
         .content()

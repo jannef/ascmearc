@@ -12,17 +12,17 @@ arrival = { text = "Hiisien merkkejä vanhan linnakkeen kivissä, ja niiden seas
 [cealdhlaw]
 arrival = { text = "Kummusta hönkii kylmää ilmaa.", of = "3e819a" }
 
+[deathwic]
+arrival = { text = "Portaiden yläpuolelle on hakattu sanoja: mitkään portaat eivät vie kahdesti samaan paikkaan.", of = "5dcb1e" }
+
 [deopgang]
-arrival = { text = "Hakatut, kuopalle kuluneet portaat vievät alas tyyneen, kylmään ilmaan. Kaukana alhaalla kilkattaa vasara.", of = "9ae5bb" }
+arrival = { text = "Kauan sitten hakatut, kuluneet lattiat jatkuvat tyyneen, kylmään ilmaan. Kaukana alhaalla kilkattaa vasara.", of = "45926d" }
 
 [fennmynster]
 arrival = { text = "Vesi ulottuu kolmannelle askelmalle.", of = "9b1173" }
 
 [fyrdelf]
 arrival = { text = "Käytävät haisevat rikiltä.", of = "163834" }
-
-[grundleas]
-arrival = { text = "Portaiden yläpuolelle on hakattu sanoja: mitkään portaat eivät vie kahdesti samaan paikkaan.", of = "5dcb1e" }
 
 [hellegeat]
 arrival = { text = "Kuumuus iskee kuin ovi. Ilma löyhkää tulikiveltä.", of = "192056" }

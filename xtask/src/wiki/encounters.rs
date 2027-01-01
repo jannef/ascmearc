@@ -2,14 +2,14 @@
 //! campaign's `data/encounters/`; `docs/dev/creatures.md`): the rates by landscape and phase, the
 //! checks and their odds, the skill ladders, where everyone stands, and each campaign's tables.
 
-use super::util::{Term, capital, exact_time_words, link, percent_of, signed};
+use super::util::{Term, capital, exact_time_words, link, percent_of, signed, up_to_cap};
 use ascmearc_simulation::check;
 use ascmearc_simulation::content::{
     Content, EncounterEntry, EncounterTable, EncounterWhen, EntryStance, Landscape, TalentEffect,
 };
 use ascmearc_simulation::daylight::DayPhase;
 use ascmearc_simulation::dice::Dice;
-use ascmearc_simulation::skills::{Effect, MAX_VALUE};
+use ascmearc_simulation::skills::Effect;
 use ascmearc_simulation::talent::DelvingEffect;
 use ascmearc_simulation::time::Duration;
 use std::fmt::Write as _;
@@ -210,8 +210,8 @@ pub(super) fn odds(_content: &Content) -> String {
     out
 }
 
-/// The skill values the ladders show.
-const LADDER_VALUES: [u16; 10] = [1, 10, 25, 50, 75, 100, 125, 150, 200, MAX_VALUE];
+/// The skill values the ladders show ([`up_to_cap`]).
+const LADDER_VALUES: [u16; 9] = [1, 10, 25, 50, 75, 100, 125, 150, 200];
 
 /// What each skill gives the lookout, the stalk, and the slip away, by value.
 pub(super) fn ladders(content: &Content) -> String {
@@ -235,7 +235,7 @@ pub(super) fn ladders(content: &Content) -> String {
     out.push_str("\n|---:|");
     out.push_str(&":---:|".repeat(columns.len()));
     out.push('\n');
-    for value in LADDER_VALUES {
+    for value in up_to_cap(content, &LADDER_VALUES) {
         let _ = write!(out, "| {value} |");
         for (_, b) in &columns {
             let n = b.at(value);

@@ -1,9 +1,9 @@
 # Campaign-owned: the Ascmearc's own type, which only its files
 # may name.
 #
-# The sixth layer boss of Grundlēas: Līgetdrȳ (Old English līget, lightning, and drȳ, a sorcerer),
+# The sixth layer boss of Dēaþwīc: Līgetdrȳ (Old English līget, lightning, and drȳ, a sorcerer),
 # the Storm-Wright, who went down after the thunder that rolls under the hills and found it on the
-# sixtieth floor. Once a run (`unique`), in no population: only his hall of standing stones places
+# thirtieth floor. Once a run (`unique`), in no population: only his hall of standing stones places
 # him. A caster: his fight is the storm at range. He hastens himself, silences whoever comes, and
 # throws lightning that leaps from one foe to the next; his body is a scholar's and his staff
 # little, so the fight is crossing the hall from stone to stone to reach him.
@@ -34,7 +34,7 @@ ears = -1
 weight = 70000
 stats = { strength = 18, dexterity = 26, toughness = 30, intelligence = 40, willpower = 38, presence = 32 }
 base_hp = 200
-skills = { concentration = 190, spellcraft = 195, spot = 60 }
+skills = { concentration = 100, spellcraft = 100, spot = 60 }
 natural = { defence = 5, protection = 6, name = "skin" }
 immune = ["electricity"]
 # A profane corpse: its signature, sure, and two draws; and a

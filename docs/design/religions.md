@@ -268,7 +268,7 @@ them are in §2.
 | | |
 |---|---|
 | Name | **the Never-Full**; fondly **Herself**, "the Ould Mother" in the ratfolk's brogue. The Mynster's name is the established one: **the Profane**, "something old and hungry" |
-| Seat | the groundless: Grundlēas, which eats whole floors; her best-fed children keep its layers (Gnægan the Rat King first among them; every keeper's corpse is her flesh, and eating it is her sacrament) |
+| Seat | Dēaþwīc, which eats whole floors; her best-fed children keep its layers (Gnægan the Rat King first among them; every keeper's corpse is her flesh, and eating it is her sacrament) |
 | What serving is like | **the craving** (established): every thinking thing eaten is a mark in the body and a bite out of the mind; she speaks ("The craving speaks now, and you listen"), she takes the name ("It is no longer your name"), and at the end "whatever you were is eaten". Ratfolk are born to it: they do not pray to her, they *are* her prayer. The owner's "slaves to Hunger" is the craving as it stands |
 | Gives | a body that eats anything, sickens at nothing, and grows; the profane gifts |
 | Takes | the mind, rest, the self; the gifts are called back ("The flesh that was given is called back to the one that gave it") |
@@ -445,7 +445,7 @@ rooms today.
   stumbled on. The Glimmering owns one (#14).
 - **The four deep powers own no fixed altar**, only shrines by dungeon (#3) and the altar rooms of
   their own dungeons (Q7): their worship is a people's, not a building's, and their seats
-  (Fyrbeorg's heart, below the deep, Grundlēas, the delf) are places the campaign has not built.
+  (Fyrbeorg's heart, below the deep, Dēaþwīc, the delf) are places the campaign has not built.
 
 ## 9. What steps 2 and 3 need from the lore
 

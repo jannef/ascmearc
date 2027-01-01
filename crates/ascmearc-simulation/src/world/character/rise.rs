@@ -131,26 +131,20 @@ impl Actor {
         if self.is(Trait::Mindless) && self.is(Trait::Undead) {
             return;
         }
-        let rules = &content.skill_rolls().creature;
+        let rules = content.skill_rolls();
         for _ in 0..RollCount::of(content, self).total() {
             let Some((skill, value)) = self.next_skill(content, rules.most) else {
                 return;
             };
             let learns = affinity(content, (self, None), self.talent_mods(content), skill);
-            let marks = rules.marks;
+            let marks = rules.creature.marks;
             let dice = skill_roll(content, learns, Trained { value, marks }).dice;
             let by = (dice.min() + dice.max()) / 2;
-            let by = by.min(i32::from(rules.most - value));
+            let value = rules.held(i32::from(value) + by);
             match skill {
-                SkillRef::Weapon(id) => {
-                    let value = u16::from(value) + u16::try_from(by).unwrap_or(0);
-                    self.weapon_skills.raise(id, value);
-                }
-                SkillRef::Skill(id) => self.edit(content).skills.add(id, by),
-                SkillRef::Spell(id) => {
-                    let value = value + u8::try_from(by).unwrap_or(0);
-                    self.set_spell(id, Trained::at(value));
-                }
+                SkillRef::Weapon(id) => self.weapon_skills.raise(id, value),
+                SkillRef::Skill(id) => self.edit(content).add_skill(id, by),
+                SkillRef::Spell(id) => self.set_spell(id, Trained::at(value)),
             }
         }
     }

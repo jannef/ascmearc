@@ -28,7 +28,7 @@ ears = 1
 weight = 72000
 stats = { strength = 27, dexterity = 22, toughness = 31, intelligence = 33, willpower = 36, presence = 33 }
 base_hp = 59
-skills = { concentration = 151, spellcraft = 156 }
+skills = { concentration = 100, spellcraft = 100 }
 natural = { defence = 3, protection = 4, name = "dead flesh" }
 immune = ["poison"]
 dies_into = { creatures = ["grave_worm"], count = "3d6", spread = 2 }

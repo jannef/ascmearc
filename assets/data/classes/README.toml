@@ -58,8 +58,8 @@
 #   creation_talents  talent picks at creation beyond everyone's (experience.toml `[levels]`
 #                 `creation_talents`; default 0): the bard, the lucky class, has 1
 #   weapon_skills starting values in weapon skills, by skill id in
-#                 weapon_skills.toml, a number or dice (every result within 0 to 255, 100 a
-#                 master), added to the race's (at most 255); the armour skills
+#                 weapon_skills.toml, a number or dice (no result past the cap, 100, a
+#                 master), added to the race's (at most the cap); the armour skills
 #                 (`light_armour`, `heavy_armour`) too
 #   weapon_skill_choice  two or more such sets, of which one is picked at random when the
 #                 character is made (the berserker's axes or great blades)

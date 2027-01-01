@@ -2,7 +2,7 @@
 // Licensed under the GNU General Public License, version 3 only, with additional terms under
 // its section 7(b): see LICENSE and NOTICE in this crate's directory.
 //! The growth probes: how a fighter's, a thief's, and a caster's skills, and a caster's spell, grow
-//! from level 1 to 45 by the rules of marks and rolls, on a model of play (no run is played: core's
+//! from level 1 to 25 by the rules of marks and rolls, on a model of play (no run is played: core's
 //! own pieces are driven, `skill_roll`, `Trained::grow`, `MarkRules::earned`, the weapon `worth`).
 //!
 //! The model, per level L, against opponents of level L: `32 × L^1.33` blows (about the melee
@@ -22,9 +22,9 @@
 //! cast, `cast_marks` (`data/spells.toml`). No grimoire is read: a spell grows by its casts and
 //! rolls alone (a deepening's marks and free roll come on top). At each
 //! level-up the level's rolls (`roll_count`) are spent: one on the first skill, the rest on the
-//! second. Measured: each skill's value at levels 5, 10, 25, and 45, and the mean ladder step (0
-//! the lowest, `1d2`, or a plain 1; 8 the top, `4d5`) the first skill's spent rolls threw over levels 1 to 10,
-//! 11 to 25, and 26 to 45.
+//! second. Measured: each skill's value at levels 5, 10, and 25, and the mean ladder step (0
+//! the lowest, `1d2`, or a plain 1; 8 the top, `4d5`) the first skill's spent rolls threw over levels 1 to 10
+//! and 11 to 25. What stands at the cap takes no roll.
 
 use super::{Probe, Unit};
 use ascmearc_simulation::World;
@@ -39,9 +39,9 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 /// The levels a value is read at.
-const LEVELS: [u8; 4] = [5, 10, 25, 45];
+const LEVELS: [u8; 3] = [5, 10, 25];
 /// The bands of levels a mean step is taken over, by their first and last level.
-const BANDS: [(u8, u8); 3] = [(1, 10), (11, 25), (26, 45)];
+const BANDS: [(u8, u8); 2] = [(1, 10), (11, 25)];
 /// The percent of blows that hit.
 const HITS: u32 = 60;
 
@@ -275,6 +275,9 @@ fn grow(content: &Arc<Content>, arch: &Archetype, seed: u64) -> Option<Run> {
         for r in 0..rolls {
             let s = usize::from(r != 0);
             let t = &mut trained[s];
+            if t.value >= content.skill_rolls().most {
+                continue;
+            }
             let learns = affinity(content, (player, Some(character)), &mods, held[s].of());
             let roll = skill_roll(content, learns, *t);
             if s == 0

@@ -29,6 +29,7 @@ more = { text = "Opit lisää parantamisesta.", of = "465509" }
 name = { text = "Suon luostari", of = "ab0a1b" }
 offer = { text = "Kalkki tuli meille Fennmynsteristä, meidän emoluostarista, ennen ku vesi vei sen. Mä tiedän, missä se seiso: meidän kirjoissa on yhä tie sinne. Mee sinne mun puolesta. Mee sen sisään alas, kolme tasoa, ja kerro mulle, onks siitä mitään jäljellä.", of = "6806f9" }
 accept = { text = "Tässä, anna ku mä näytän sun kartalta. Tiet loppuu Fennhāmiin; sen jälkeen pysy korkeella maalla.", of = "24614d" }
+known = { text = "Ai sä oot jo löytäny sen, lapsi? Sit mun ei tartte näyttää sulle tietä.", of = "9ed34e" }
 reminder = { text = "Fennmynster, kolme tasoa alas. Se on Micelfennissä, Fennhāmista itään.", of = "099959" }
 done = { text = "Krypta on siis yhä siellä, veden alla. Tässä: juuria niihin kuumeisiin, jotka sä oot saanu. Pidä ne.", of = "d57f4e" }
 where = { text = "Luostari on Micelfennissä, Fennhāmista itään.", of = "2cf727" }
@@ -80,6 +81,7 @@ done = { text = "Se on siis tehty? Paimenet sanovat, että valot nummilla ovat s
 name = { text = "Kadonnut kuilu", of = "5985c2" }
 offer = { text = "Olette käynyt alhaalla kummussa ja palannut, kuulin. Juuri sellaista henkilöä olen odottanutkin. Vanhoja kaivoksia kutsutaan Fyrdelfiksi, ja kuilu on merkitty tilikirjoihin, jos niitä osaa lukea. Menkää kaksi tasoa alas ja kertokaa minulle, ovatko käytävät yhä pystyssä.", of = "a1d9f7" }
 accept = { text = "Erinomaista. Merkitsen sen karttaanne. Sinne ei vie tietä: seuratkaa Rīniä etelään suon läpi ja kiivetkää tuhkakukkuloille sen itäpuolella.", of = "b3ecc6" }
+known = { text = "Mainiota. Olette näemmä jo löytänyt paikan, joten minulla ei ole mitään merkittävää.", of = "b56635" }
 early = { text = "Vanhoihin kaivoksiin? Ei, en usko, ei vielä. Palasitte kummusta, mikä on totisesti teidän ansiotanne, mutta se, mikä asuu Fyrbeorgin alla, söisi teidät välipalaksi. Tulkaa tapaamaan minua, kun olette hieman karaistuneempi.", of = "4404bb" }
 reminder = { text = "Fyrdelf, kaksi tasoa alas. Se sijaitsee Ascdūnissa, Fyrbeorgin alla olevilla kukkuloilla.", of = "6decd7" }
 done = { text = "Ne ovat siis pystyssä, ja jokin kulkee niissä. Se selittää miehet, jotka eivät koskaan palanneet. Olkaa hyvä, kuten sovittiin.", of = "656b13" }
@@ -96,11 +98,11 @@ where = { text = "Se on Fyrdelfin kahdennellatoista, alimmalla tasolla.", of = "
 [gnome_letter]
 name = { text = "Kirje syvyyksiin", of = "cc7445" }
 offer = { text = "Nyt kun lohikäärme on kuollut, kaivoksissa voidaan jälleen kaivaa, ja kivet kaipaavat hiojaa. Kauppiaat kuiskivat syvämaahisista, harmaasta kansasta, joka hioo jalokiviä taidolla, jota kenelläkään täällä ylhäällä ei ole, kaupungissa Syvätien pohjalla. Veisittekö tämän kirjeen sille, joka puhuu heidän puolestaan? Siinä ehdotetaan kauppaa, mitä kohteliaimmin.", of = "b1afa1" }
-accept = { text = "Erinomaista. Syvätie on Dēopgang: portaat, jotka on hakattu Grægweallin juureen, kaukana etelässä Lindwudun takana. Yksitoista tasoa alas, kuulemani mukaan. Pitäkää sinetti ehjänä, olkaa niin hyvä.", of = "a3bda4" }
+accept = { text = "Erinomaista. Syvätie on Dēopgang: oviaukko, joka on hakattu Grægweallin juureen, kaukana etelässä Lindwudun takana. Yksitoista tasoa alas, kuulemani mukaan. Pitäkää sinetti ehjänä, olkaa niin hyvä.", of = "35e761" }
 reminder = { text = "Kirjeeni sille, joka puhuu syvämaahisten puolesta, Dēopgangin pohjalla.", of = "d8c052" }
 # Said by Peran, who is handed the letter: Karelian.
 done = { text = "Kirje? Ylhäält? No jopas. Faktori Wulfrun, ja sinetti kans. Kauppaa, se sannoo, oikein kohteliaast. Käräjät halluu märehtiä sitä. Tässä, miun kultaine, alastulost. Reilu kivi se o, Gimmwīcis hiottu.", of = "23f401" }
-where = { text = "Dēopgangin portaat on hakattu Grægweallin juureen, kaukana etelässä Lindwudun takana. Gimmwīc on sen pohjalla.", of = "d65082" }
+where = { text = "Dēopgangin oviaukko on hakattu Grægweallin juureen, kaukana etelässä Lindwudun takana. Gimmwīc on sen pohjalla.", of = "26fc87" }
 
 # Wat One-Eye: the Gilde's chain.
 [guild_quarry]
@@ -128,6 +130,7 @@ done = { text = "Mahtavaa. Toi menee hyllyyn, ja tää menee sun kukkaroon.", of
 [guild_wanted]
 name = { text = "Etsintäkuulutettu", of = "37dc4c" }
 accept = { text = "Mä merkkaan sen sun karttaan. Kato miten meet: tää puree takas.", of = "0f5de3" }
+known = { text = "Ai sä oot jo löytäny sen paikan? Säästyypä mun muste.", of = "ac20cf" }
 reminder = { text = "{target:Name}, vielä hengissä. {where:Name}", of = "cbcb8d" }
 
 [guild_wanted.variant.sallow]
@@ -151,12 +154,12 @@ offer = { text = "Kersantti Herrick. Hoiteli kapteeninsa linnakkeella ja häipy,
 done = { text = "Kersantti, arkussa! Linnake maksaa arkusta, Kilta maksaa keikasta, ja sä oot nyt Rautaa.", of = "590b1a" }
 
 [guild_deep]
-name = { text = "Yksitoista kerrosta alas", of = "c0482d" }
-offer = { text = "Beorhtburnasta etelään, tiestä länteen, on ruohikossa portaat, Grundlēas, eikä ne vie koskaan kahdesti samaan paikkaan. Kilta haluu jonkun meikäläisen seisomaan yhdennelletoista kerrokselle alas, kymmenennen ohi, muista, ja sen ohi mikä sitä vahtii. Tuu takas kertoo, millasta ilma siellä on.", of = "0b3f44" }
-accept = { text = "Yksitoist kerrosta. Laske askeleet, äläkä luota niihin, jotka jää taakse.", of = "91cc73" }
-reminder = { text = "Grundlēas, Beorhtburnasta etelään, tiestä länteen. Yhdestoista kerros alas, kymmenennen ohi.", of = "18399e" }
-done = { text = "Yksitoist alas ja takas ylös pää paikallaan! Terästä, se on. Kilta ei sano sitä kahdesti.", of = "c01d96" }
-where = { text = "Grundlēas on ruohikossa Beorhtburnasta etelään, tiestä länteen.", of = "53ad40" }
+name = { text = "Kuusi kerrosta alas", of = "bacb85" }
+offer = { text = "Beorhtburnasta etelään, tiestä länteen, on ruohikossa portaat, Dēaþwīc, eikä ne vie koskaan kahdesti samaan paikkaan. Kilta haluu jonkun meikäläisen seisomaan kuudennelle kerrokselle alas, viidennen ohi, muista, ja sen ohi mikä sitä vahtii. Tuu takas kertoo, millasta ilma siellä on.", of = "ece5f9" }
+accept = { text = "Kuus kerrosta. Laske askeleet, äläkä luota niihin, jotka jää taakse.", of = "6d773d" }
+reminder = { text = "Dēaþwīc, Beorhtburnasta etelään, tiestä länteen. Kuudes kerros alas, viidennen ohi.", of = "7a1e79" }
+done = { text = "Kuus alas ja takas ylös pää paikallaan! Terästä, se on. Kilta ei sano sitä kahdesti.", of = "3df1df" }
+where = { text = "Dēaþwīc on ruohikossa Beorhtburnasta etelään, tiestä länteen.", of = "391296" }
 
 # Gammer Wynflæd: the escort and the rowan.
 [taken_under_the_hill]
@@ -165,6 +168,7 @@ joins = { text = "Ootsä oikee? Etsä oo yks niistä? Voi, vie mut kotiin, ole k
 thanks = { text = "Holtwīc! Kaivo, ja savu, ja äidin ovi. Mä en uskonu et näkisin mitään niistä enää.", of = "fba14e" }
 offer = { text = "Se on Ælfrun, kultaseni, Osgarin tyttö. Meni hakeen risuja metsän laidalta kolme päivää sitten, eikä tullu kotiin. Sen kori löyty sienirenkaasta. Pimeet on vieny sen, kukkulansa alle. Tuo se takas meille, ennen ku se unohtaa, et sillä koskaan oli kotia.", of = "327abe" }
 accept = { text = "Tässä, mä näytän sulle, missä kumpu on. Pidä rautaa mukanas, äläkä syö mitään mitä ne tarjoo. Se on ihan sen pohjalla.", of = "9bdb21" }
+known = { text = "Ai sä oot jo löytäny kummun, kultaseni? No, pidä rautaa mukanas, äläkä syö mitään mitä ne tarjoo. Tyttö on ihan sen pohjalla.", of = "205b57" }
 reminder = { text = "Ælfrun on yhä kukkulan alla, kultaseni, Ælfhāmin pohjalla. Tuo se kotiin Holtwīciin.", of = "500049" }
 done = { text = "Siunatkoon sua, siunatkoon. Kotona, ja yhä oma ittensä. Ota nää, mun omaa keitostani, ja muista ettet kiitä niistä ketään metsässä. Yks vielä on, jonka luo mä sut lähettäisin, kultaseni, ylös metsään: oppinut mies tornissa. Kysy multa hänestä.", of = "b83a85" }
 where = { text = "Ælfhām on paatsamametsässä, Holtwīcista etelään kahlaamon takana.", of = "c3f2ab" }

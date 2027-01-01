@@ -12,7 +12,7 @@ use crate::world::combat::fight::Harm;
 use crate::world::test_actors::born_on;
 use crate::world::*;
 
-/// The ten keepers of Grundlēas, from the shallowest.
+/// The ten keepers of Dēaþwīc, from the shallowest.
 const KEEPERS: [&str; 10] = [
     "gnaegan",
     "attorcoppe",
