@@ -2,8 +2,8 @@
 # may name.
 #
 # The third of the fallen of the Ring who keep Dēaþwīc (#4660), on its fifteenth floor with his
-# sister: Gunther, king at Heretogaburg, who won his bride by another man's strength, let that man
-# be murdered, and was killed by the murderer over the ring. Once a run (`unique`), in no
+# sister: Gunther, sworn brother of the last duke of Heretogaburg (last_duke.toml), who lived on the
+# duke's deeds, then tried to take the ring from him, and died of it. Once a run (`unique`), in no
 # population: only his hall places him. His fight is an honest one, sword, shield, and good mail, and
 # Gutrune at his back (gutrune.toml), who binds his foe and heals him.
 [[creature]]
@@ -15,8 +15,8 @@ speed = 1100
 rarity = "very_rare"
 loot = 100
 unique = true
-name = "Gunther the King"
-first_sight = "\"Siegfried won me my bride and swore to be my brother,\" Gunther says. \"I let him take a spear in the back for it, and then I wanted his ring.\""
+name = "Gunther the Oath-Brother"
+first_sight = "\"The duke was my sworn brother, and I lived well on his deeds,\" Gunther says. \"Then I wanted his ring too. He still has it.\""
 last_words = "\"They sing of me still,\" Gunther says. \"Every word of it is something he did.\""
 glyph = "@"
 shine = 0.5
@@ -35,7 +35,7 @@ stats = { strength = 31, dexterity = 19, toughness = 28, intelligence = 14, will
 base_hp = 178
 weapon_skills = { long_blades = 80, sword_and_board = 50, heavy_armour = 60 }
 # A profane corpse: its signature, sure, and one draw.
-on_eat = { message = "A king's table never served worse.", gives = "borrowed_glory", profane = { rolls = 1, tiers = { lesser = 60, greater = 40 } } }
+on_eat = { message = "The duke's table never served worse.", gives = "borrowed_glory", profane = { rolls = 1, tiers = { lesser = 60, greater = 40 } } }
 blood = "#7a1a1a"
 [creature.attack]
 damage = "3d8"

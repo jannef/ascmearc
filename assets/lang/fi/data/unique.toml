@@ -8,7 +8,7 @@ lore = { text = "Karhu ei kysy, oletko valmis.", of = "c7ad73" }
 phrase = { text = "Kun sen kantaja on kuoleman partaalla, karhu siinä herää ja raivoaa hänen puolestaan, väsyneenä tai ei; sitten se nukkuu pitkään.", of = "cf2b50" }
 
 [borrowed_crown]
-lore = { text = "Se voitettiin hänelle, kuten hänen morsiamensa ja laulunsa.", of = "ebca85" }
+lore = { text = "Hän teetti sen herttuan kruunun näköiseksi. Nekin teot, joista sen kantajaa lauletaan, teki herttua." }
 phrase = { text = "Jokainen kuolema, jonka sen kantaja näkee, on hänen: niin kunnia kuin syykin.", of = "d5ca0b" }
 
 
@@ -252,7 +252,7 @@ lore = { text = "Hän veisti sen maailman omasta puusta ja kaiversi siihen sopim
 phrase = { text = "Kirjaimet kulkevat varren päästä päähän: jokainen lupaus, jonka jumala on antanut." }
 
 [the_watchers_spear]
-lore = { text = "Sen kärjen päällä vannottiin vala. Juuri se kärki löysi ainoan kohdan, johon häntä saattoi satuttaa.", of = "7fb198" }
+lore = { text = "Sen kärjen päällä herttuan miehet vannoivat hänelle uskollisuutta. Sen kantaja oli se, joka aikoi rikkoa valan." }
 phrase = { text = "Se menee haarniskasta läpi kuin sellaista ei olisikaan.", of = "e7b79b" }
 
 [tiptoe]
@@ -275,7 +275,7 @@ lore = { text = "Jokainen helmi on rystyluu, eikä yksikään niistä pyhimyksen
 phrase = { text = "Sen kantaja näkee pimeässä.", of = "8a8773" }
 
 [welcome_cup]
-lore = { text = "Kuppi, joka ei ole sormustinta suurempi. Yksi siemaus riitti vahvimmalle miehelle, joka on elänyt.", of = "9d299a" }
+lore = { text = "Malja, joka ei ole sormustinta suurempi. Yhden siemauksen piti saada maailman vahvin mies unohtamaan." }
 phrase = { text = "Mikään ei saa sen kantajaa jäämään tuijottamaan.", of = "e81a46" }
 
 

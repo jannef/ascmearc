@@ -2,8 +2,8 @@
 # may name.
 #
 # The eighth of the fallen of the Ring who keep Dēaþwīc (#4660), on its fortieth floor: Waltraute,
-# one of Wotan's nine riders, who fetched the slain to his hall. She rode out against his word to beg
-# her sister for the ring, came back without it, and burned with the rest. Once a run (`unique`), in
+# one of Wotan's nine riders, who fetched the slain to his hall. She begged him to take
+# back the command that keeps her sister asleep behind the fire; he could not, and she fell with him. Once a run (`unique`), in
 # no population: only her field places her. She acts almost twice to anyone's once, her spear leaves
 # wounds that bleed, and the dead she once carried still come when she calls.
 [[creature]]
@@ -15,7 +15,7 @@ rarity = "very_rare"
 loot = 100
 unique = true
 name = "Waltraute the Rider"
-first_sight = "\"I begged my sister to give the ring back to the river,\" Waltraute says. \"She kept it, for the sake of the man who gave it. So we burned.\""
+first_sight = "\"My sister lies asleep behind a wall of fire, because our father said so,\" Waltraute says. \"I begged him to unsay it. Even he could not.\""
 last_words = "\"I carried so many,\" Waltraute says. \"Who rides for me?\""
 glyph = "@"
 fg = "#e8d8a0"
