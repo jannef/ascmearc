@@ -627,7 +627,7 @@ fn lay_courses(
         Some(Stamp::Level { map, at }) => {
             placed::block(land, map, at);
             let all = placed::stands(land, (map, at));
-            placed::crag(land, (map, at), all, ports);
+            placed::crag(land, (map, at), all);
             Some(all)
         }
         _ => None,

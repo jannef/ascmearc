@@ -29,7 +29,7 @@
 use super::Setting;
 use super::land::{Claim, Land};
 use super::noise::MAX;
-use super::ports::{Port, PortKind, length};
+use super::ports::{Port, PortKind};
 use super::road::{pave, stubs};
 use crate::chunk::Chunk;
 use crate::content::{
@@ -239,12 +239,9 @@ fn mouth(land: &Land, map: &LevelTemplate) -> Option<End> {
     (depth == 0).then(|| ends(map, land.kit.road).into_iter().next())?
 }
 
-/// How far `p` lies in from the edges of the rock round a floor of `floor`'s cells, those at the
-/// rim left out, where the rock fills `boxed` of a `size` square ([`stands`]): on a mountain's side
-/// it leaves the square's `ports`, each with the land from it to its corner, so they are joined
-/// round the rock.
-fn depth(p: Pos, (floor, boxed, size): (Rect, Rect, (i32, i32)), ports: &[Port]) -> i32 {
-    let near = floor.grown(CRAG);
+/// How far `p` lies in from the edges of the rock, which fills `boxed` of a `size` square
+/// ([`stands`]), those at the rim left out: there it runs on into a mountain.
+fn depth(p: Pos, (boxed, size): (Rect, (i32, i32))) -> i32 {
     // How far `p` lies in from side `side` of `of`.
     let from = |of: Rect, side: Dir| match side {
         Dir::N => p.y - of.y,
@@ -253,31 +250,21 @@ fn depth(p: Pos, (floor, boxed, size): (Rect, Rect, (i32, i32)), ports: &[Port])
         _ => of.x + of.w - 1 - p.x,
     };
     let square = Rect::new(0, 0, size.0, size.1);
-    let to_rim = |side: Dir| from(boxed, side) == from(square, side);
-    let open = [Dir::N, Dir::E, Dir::S, Dir::W].into_iter();
-    let open = open
-        .filter(|side| !to_rim(*side))
-        .map(|side| from(boxed, side));
-    let ports = ports.iter().filter(|port| to_rim(port.side)).map(|port| {
-        let o = along(port.side, p);
-        let beside = match 2 * port.at < length(size, port.side) {
-            true => o - (port.at + port.width + 1),
-            false => port.at - 2 - o,
-        };
-        beside.max(from(near, port.side))
-    });
-    open.chain(ports).min().unwrap_or(CRAG)
+    let sides = [Dir::N, Dir::E, Dir::S, Dir::W].into_iter();
+    (sides.map(|side| (from(boxed, side), from(square, side))))
+        .filter_map(|(rock, rim)| (rock != rim).then_some(rock))
+        .min()
+        .unwrap_or(CRAG)
 }
 
 /// Raises the rock round the branch's entrance `map` at `at`, ragged by a world field, within
-/// `(min, size)` ([`stands`]) and off the square's `ports` ([`depth`]), and keeps the land open
-/// before its mouth. Nothing round any other map. A pure function of the world, as the rim must
+/// `(min, size)` ([`stands`]), and keeps the land open before its mouth. Nothing round any other
+/// map. A pure function of the world, as the rim must
 /// be (`land.rs`).
 pub(super) fn crag(
     land: &mut Land,
     (map, at): (&LevelTemplate, Pos),
     (min, (w, h)): (Pos, (i32, i32)),
-    ports: &[Port],
 ) {
     let Some(mouth) = mouth(land, map) else {
         return;
@@ -320,14 +307,14 @@ pub(super) fn crag(
         out >= 0 && (-BAY - wide(0, out)..=BAY + 1 + wide(1, out)).contains(&off)
     };
     let boxed = Rect::new(min.x, min.y, w, h);
-    let lies = (Rect::new(at.x, at.y, hi.0, hi.1), boxed, (width, height));
+    let lies = (boxed, (width, height));
     let (open, rock): (Vec<Pos>, Vec<Pos>) =
         (boxed.cells()).filter(|&p| !own(p)).partition(|&p| bay(p));
     for p in open {
         land.keep_clear(p);
     }
     let mut raised = Grid::new(width, height, false);
-    for p in rock.into_iter().filter(|&p| depth(p, lies, ports) > cut(p)) {
+    for p in rock.into_iter().filter(|&p| depth(p, lies) > cut(p)) {
         raised[p] = true;
     }
     // No hollow in it, shut off from the land before the mouth.

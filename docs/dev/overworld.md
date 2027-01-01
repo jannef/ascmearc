@@ -159,7 +159,7 @@ the world fields. **A new land is a table there**; the loader refuses a land wit
 - **The rim rule**: the courses (river and lake bands, streams, the road) are laid first, then
   the whole rim is sealed and only field passes write it, from world fields and hashes of the
   world cell. A retry never changes an edge. The rock round an entrance (`placed::crag`) is laid
-  first of all, over the rim too on a mountain's side, off that side's ports.
+  first of all, over the rim too on a mountain's side, where no port lies.
 - **The bands are one world function**: a lake's or river's water at a cell depends on the world
   alone, never on the square asking, so water runs on across a chunk line as one body and deep
   meets deep. A river's **course** is drawn from the map alone.

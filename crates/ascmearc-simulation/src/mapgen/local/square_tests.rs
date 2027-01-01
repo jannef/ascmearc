@@ -295,7 +295,7 @@ fn no_way_leads_into_a_mountain() {
 }
 
 /// No way across the land is cut through the rock round a dungeon's entrance, and every port of
-/// its square is kept: with a mountain beside it, the rock lies over the rim and off the ports.
+/// its square is kept: the rock lies over the rim only on a mountain's side, which has none.
 #[test]
 fn no_way_is_cut_through_the_rock_round_an_entrance() {
     let campaign = "ascmearc";

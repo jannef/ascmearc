@@ -185,8 +185,8 @@ where = { text = "Drȳtorr seisoo Holegnwudussa, haltiakummusta lounaaseen; velh
 [the_wizards_quarrel]
 name = { text = "Velhojen riita", of = "d45f8f" }
 offer = { text = "Tässä maassa on kolme meistä, jotka voivat kutsua itseään velhoiksi, ja se on kaksi liikaa. Rouva Ælfswīð ja mestari Sigeric haluavat kirjani, tornini ja hyvin todennäköisesti pääni. Kahden meistä on kaaduttava. Toivoisin, ettei se olisi minä.", of = "454925" }
-accept = { text = "Wedertorr seisoo nummilla vanhan hautakummun takana, Steorratorr harmaan meren rannalla, ja korkeampana. Olen merkinnyt molemmat sinulle. Heidän torninsa ovat minun torniani korkeampia, eivätkä heidän portaansa ole ystävällisempiä. He tarjoavat sinulle ehtoja; niin he aina tekevät. Juo heidän teetään, jos on pakko, mutta älä allekirjoita mitään.", of = "b73130" }
-known = { text = "Olet jo löytänyt heidän molempien tornit, joten minulla ei ole mitään merkittävää. He tarjoavat sinulle ehtoja; niin he aina tekevät. Juo heidän teetään, jos on pakko, mutta älä allekirjoita mitään.", of = "27728c" }
+accept = { text = "Wedertorr seisoo nummilla vanhan hautakummun takana, Steorratorr harmaan meren rannalla, ja korkeampana. Olen merkinnyt molemmat sinulle. Heidän torninsa ovat minun torniani korkeampia, eivätkä heidän portaansa ole ystävällisempiä. Ehtojen tarjoaminen on velhon ensimmäinen ase. Juo teetä, jos on pakko, mutta älä allekirjoita mitään.", of = "b73130" }
+known = { text = "Olet jo löytänyt heidän molempien tornit, joten minulla ei ole mitään merkittävää. Ehtojen tarjoaminen on velhon ensimmäinen ase. Juo teetä, jos on pakko, mutta älä allekirjoita mitään.", of = "27728c" }
 reminder = { text = "Kaksi velhoa. Minulle kerrotaan, että olet taitava portaissa, ja minä olen yhä täällä, mikä on se puoli asiasta, josta pidän.", of = "1eb606" }
 where = { text = "Rouva Ælfswīð pitää tornia nummilla, mestari Sigeric toista harmaan meren rannalla; kumpikin asuu ylimmässä kerroksessa.", of = "47744d" }
 
