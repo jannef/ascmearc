@@ -7,7 +7,7 @@ Nothing takes a profane gift away again except another gift, and no gift is ever
 twice, even one you have lost.
 
 Every keeper's corpse gives profane gifts, from [Fasolt the Builder](creatures.md#creature-fasolt)
-on the fifth floor to [Nīðdraca the Hate-Wyrm](creatures.md#creature-nithdraca) on the fiftieth.
+on the fifth floor to [Wotan the Wanderer](creatures.md#creature-wotan) on the fiftieth.
 The deeper the keeper, the more gifts its meal draws, and the more of them come from the greater and dire
 tiers.
 
@@ -73,10 +73,14 @@ every creature of that kind is as it would have been.
 hand, and not with daggers. Siegmund's corpse also adds 20 points to your Great blades and 20 to the
 two-handed [fighting style](weapon-skills.md), once, whatever they were before, up to 100.
 
-[Hate-wyrm's heart](#talent-hate-wyrms-heart) lets you breathe fire, as the Wyvern's [Fire breath](horoscope.md#talent-fire-breath)
-does but far stronger. It is used from the [abilities menu](abilities.md#the-abilities-menu). If your sign
-already gave you Fire breath you still have one fire breath: the
-stronger one, whichever came first.
+[Oath-bound](#talent-oath-bound) changes only what pulls you toward evil: a good deed counts as
+before. The pull of the meal itself comes after the gift, so it is doubled too.
+
+Wotan's corpse gives you skills as well as [the given eye](#talent-the-given-eye). First you get 3
+skills you do not have, drawn at random, each at 10. Then 10 times over, one skill you have rises by
+2d6, drawn at random each time. Every kind counts: skills, schools of magic,
+[weapon skills](weapon-skills.md), and fighting styles. Nothing rises above 100, and a skill already
+there is not drawn.
 
 ## How a gift is drawn
 
