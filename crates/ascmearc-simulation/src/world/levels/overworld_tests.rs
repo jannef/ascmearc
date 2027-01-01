@@ -716,7 +716,7 @@ fn the_given_eye_sees_less_far() {
     let mut world = wilds(&format!("{field}{row}{field}")).world_of("world");
     world.apply(&Action::SkipTime(Duration::hours(4)));
     let viewer = world.player_pos();
-    let sees = |w: &World, cells: i32| (w.perception()).is_visible(viewer - Pos::new(0, cells));
+    let sees = |w: &World, cells: i32| (w.perception()).is_visible(Pos::new(viewer.x, viewer.y - cells));
     assert!(sees(&world, SIGHT_DAY));
     let gift = world.content.talents().id("the_given_eye");
     world.bestow_gift(gift.expect("the gift"));

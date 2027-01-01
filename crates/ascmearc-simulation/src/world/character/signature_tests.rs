@@ -257,7 +257,7 @@ fn frickas_gift_doubles_what_pulls_toward_evil() {
             w.bestow_gift(oath);
         }
         let player = w.state.player;
-        let score = |w: &World| w.state.player().rare().alignment.expect("a score").get();
+        let score = |w: &World| w.state.player().rare().alignment.expect("a score").value();
         let before = score(&w);
         w.shift_alignment(player, amount);
         score(&w) - before
