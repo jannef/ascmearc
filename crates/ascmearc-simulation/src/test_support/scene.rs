@@ -196,18 +196,19 @@ impl Scene {
     /// Wulfeshol without its entrance on the land: a location hidden in its square that is a stair,
     /// which the campaign no longer has.
     pub(crate) fn with_a_hidden_stair(self) -> Self {
-        let files = ContentFiles::builtin();
-        let (map, lair) = (
-            "campaigns/ascmearc/levels/ascmearc.toml",
-            "campaigns/ascmearc/data/dungeons/wulfeshol.toml",
-        );
-        let text = |path| files.get(path).expect("a file");
+        let map = include_str!("../../../../assets/campaigns/ascmearc/levels/ascmearc.toml");
+        let lair =
+            include_str!("../../../../assets/campaigns/ascmearc/data/dungeons/wulfeshol.toml");
         let (to, first) = ("to = \"wulfeshol:0\"", "to = \"wulfeshol:1\"");
-        assert!(text(map).contains(to));
-        let (above, entrance) = text(lair).split_once("[dungeon.entrance]").expect("one");
+        assert!(map.contains(to));
+        let (above, entrance) = lair.split_once("[dungeon.entrance]").expect("one");
         let (_, below) = entrance.split_once("\n\n").expect("more under it");
-        self.file(map, &text(map).replace(to, first))
-            .file(lair, &format!("{above}\n{below}"))
+        let lair = format!("{above}\n{below}");
+        self.file(
+            "campaigns/ascmearc/levels/ascmearc.toml",
+            &map.replace(to, first),
+        )
+        .file("campaigns/ascmearc/data/dungeons/wulfeshol.toml", &lair)
     }
 
     /// No star sign does anything: the horoscope's animals and elements, and its lucky days,
