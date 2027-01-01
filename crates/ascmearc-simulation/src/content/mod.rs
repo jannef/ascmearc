@@ -332,8 +332,8 @@ pub use craving::{
 };
 pub use creature::{
     BodyKind, Budge, Combat, CorpseGifts, Corrodes, CorrodesWhat, CreatureDef, CreatureId,
-    DEFAULT_SIGHT, Hide, Knowledge, NORMAL_SPEED, NaturalAttack, OnEat, Performs, SkillGift, is_proper,
-    possessive, the, the_start,
+    DEFAULT_SIGHT, Hide, Knowledge, NORMAL_SPEED, NaturalAttack, OnEat, Performs, SkillGift,
+    is_proper, possessive, the, the_start,
 };
 pub use creature_rarity::{COMMON, CreatureRarity};
 pub use creature_spells::{castable, harms_an_area};
