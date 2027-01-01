@@ -192,6 +192,30 @@ fn a_healer_mends_a_hurt_friend_beside_it() {
     assert!(hp > 1 && hp <= max, "{hp}");
 }
 
+/// A healer that `tends` leaves its place for a friend hurt out of its reach; one that does not
+/// stays and casts.
+#[test]
+fn a_healer_that_tends_goes_to_a_hurt_friend() {
+    let map = "\
+############
+#..........#
+#..@..f...k#
+#..........#
+############
+";
+    let mut w = world(map, "gutrune", "gunther");
+    let (sister, brother) = (first_of(&w, "gutrune"), first_of(&w, "gunther"));
+    let tends = |w: &World| w.tends_to(sister);
+    assert_eq!(tends(&w), None, "he is whole");
+    w.state.actors.get_mut(&brother).expect("there").hp = 1;
+    let step = tends(&w).expect("she goes");
+    let here = w.state.actors[&sister].pos;
+    assert_eq!(here.step(step).x, here.x - 1, "toward him");
+    // Beside him she has somebody to heal, and stays.
+    w.state.actors.get_mut(&sister).expect("there").pos = Pos::new(7, 2);
+    assert_eq!(tends(&w), None);
+}
+
 #[test]
 fn an_area_spell_spares_the_casters_friends() {
     // The goblin wizard's burning hands would catch the goblin beside the player: it sparks.

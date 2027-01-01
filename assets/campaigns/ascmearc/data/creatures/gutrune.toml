@@ -27,6 +27,7 @@ vision = "darkvision"
 sight = 12
 combat = "caster"
 range = 6
+tends = 12
 spells = ["mesmerise", "curse_of_sloth", "cure_wounds"]
 mana = 110
 footsteps = 40

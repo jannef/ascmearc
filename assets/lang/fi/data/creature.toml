@@ -1417,29 +1417,29 @@ you = { text = "puret", of = "624b7b" }
 message = { text = "Eltaantunutta kuin lammen pohja.", of = "7b347c" }
 
 [gunther]
-first_sight = { text = "\"Siegfried voitti minulle morsiamen ja vannoi olevansa veljeni\", Gunther sanoo. \"Annoin iskeä häntä siitä hyvästä keihäällä selkään, ja sitten himoitsin hänen sormustaan.\"" }
-last_words = { text = "\"Minusta lauletaan yhä\", Gunther sanoo. \"Joka sana siitä on hänen tekojaan.\"" }
+first_sight = { text = "\"Siegfried voitti minulle morsiamen ja vannoi olevansa veljeni\", Gunther sanoo. \"Annoin iskeä häntä siitä hyvästä keihäällä selkään, ja sitten himoitsin hänen sormustaan.\"", of = "fa025f" }
+last_words = { text = "\"Minusta lauletaan yhä\", Gunther sanoo. \"Joka sana siitä on hänen tekojaan.\"", of = "718f8a" }
 
 
 [gunther.attack.0]
-verb = { text = "lyö" }
-you = { text = "lyöt" }
+verb = { text = "lyö", of = "6fdbe3" }
+you = { text = "lyöt", of = "b4af6a" }
 
 [gunther.on_eat]
-message = { text = "Yhdenkään kuninkaan pöydässä ei ole tarjottu huonompaa." }
+message = { text = "Yhdenkään kuninkaan pöydässä ei ole tarjottu huonompaa.", of = "48b0e9" }
 
 
 [gutrune]
-first_sight = { text = "\"Kaadoin hänelle juoman, ja hän unohti, että hänellä oli vaimo\", Gutrune sanoo. \"Sinäkin näytät väsyneeltä. Kaadanko?\"" }
-last_words = { text = "\"Nyt minäkin saan unohtaa sen\", Gutrune sanoo." }
+first_sight = { text = "\"Kaadoin hänelle juoman, ja hän unohti, että hänellä oli vaimo\", Gutrune sanoo. \"Sinäkin näytät väsyneeltä. Kaadanko?\"", of = "8b9ead" }
+last_words = { text = "\"Nyt minäkin saan unohtaa sen\", Gutrune sanoo.", of = "ddba23" }
 
 
 [gutrune.attack.0]
-verb = { text = "raapii" }
-you = { text = "raavit" }
+verb = { text = "raapii", of = "43505a" }
+you = { text = "raavit", of = "62a1d1" }
 
 [gutrune.on_eat]
-message = { text = "Makeaa, kuin viiniin olisi sekoitettu jotakin. Unohdat, mitä olit ajattelemassa." }
+message = { text = "Makeaa, kuin viiniin olisi sekoitettu jotakin. Unohdat, mitä olit ajattelemassa.", of = "dbcdaf" }
 
 
 [hagen]
@@ -1565,30 +1565,30 @@ message = { text = "Kalpeaa, tiivistä lihaa, joka turruttaa leuat.", of = "fa5f
 verb = { text = "syöksee huurretta", of = "4ce477" }
 
 [hunding]
-first_sight = { text = "\"Hän nukkui kattoni alla ja lähti vaimoni kanssa\", Hunding sanoo. \"Jumala antoi minun voittaa taistelun ja tappoi minut siitä. Sinä et nuku täällä.\"" }
-last_words = { text = "\"Kutsukaa koirat kotiin\", Hunding sanoo. \"Ne ovat juosseet jo tarpeeksi.\"" }
+first_sight = { text = "\"Hän nukkui kattoni alla ja lähti vaimoni kanssa\", Hunding sanoo. \"Jumala antoi minun voittaa taistelun ja tappoi minut siitä. Sinä et nuku täällä.\"", of = "fecdaf" }
+last_words = { text = "\"Kutsukaa koirat kotiin\", Hunding sanoo. \"Ne ovat juosseet jo tarpeeksi.\"", of = "0477c1" }
 
 
 [hunding.attack.0]
-verb = { text = "lyö" }
-you = { text = "lyöt" }
+verb = { text = "lyö", of = "6fdbe3" }
+you = { text = "lyöt", of = "b4af6a" }
 
 
 [hunding.on_eat]
-message = { text = "Oman tulisijansa läpikotaisin savustama. Jossakin vinkuu koira." }
+message = { text = "Oman tulisijansa läpikotaisin savustama. Jossakin vinkuu koira.", of = "7b4cf5" }
 
 
 [hunding.summon]
-verb = { text = "viheltää luokseen" }
+verb = { text = "viheltää luokseen", of = "afaf84" }
 
 
 [hundings_hound.attack.0]
-verb = { text = "puree" }
-you = { text = "puret" }
+verb = { text = "puree", of = "bd3846" }
+you = { text = "puret", of = "624b7b" }
 
 
 [hundings_hound.on_eat]
-message = { text = "Koiraa, ja hyvää sellaista." }
+message = { text = "Koiraa, ja hyvää sellaista.", of = "6c45f5" }
 
 [hydra]
 first_sight = { text = "Hydra. Jokainen pää puree, eikä niistä pääse eroon sitä tappamalla.", of = "d9ddf4" }

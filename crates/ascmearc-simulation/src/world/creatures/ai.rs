@@ -339,6 +339,10 @@ impl World {
         if self.snatches_at(id, target) {
             return Plan::Strike(target);
         }
+        // A healer (`tends`) goes to a hurt friend before it casts at anyone.
+        if let Some(dir) = self.tends_to(id) {
+            return Plan::Step(dir);
+        }
         // A caster (`creature_cast.rs`) casts what suits the moment, whenever something does.
         if let Some((spell, on)) = self.creature_spell(id, target, at) {
             let at = ReadTarget::Cell(self.state.actors[&on].pos);

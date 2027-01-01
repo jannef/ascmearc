@@ -13,7 +13,8 @@
 //! ([`LevelTemplate::free_for`]), outside a sanctuary or a teeming den (its sleepers come on top,
 //! `den.rs`), and at least [`AWAY`] steps on foot from every staircase (the player arrives
 //! on one; [`ascmearc_floors::search::walks`]: eight ways round walls, through doors and secret doors, so
-//! a creature behind a wall near a stair is not near it); the route is a short out-and-back walk
+//! a creature behind a wall near a stair is not near it), and never in a floor keeper's lair
+//! ([`lair`]): what stands there is what its map puts there; the route is a short out-and-back walk
 //! over cells as free (no door, no trap), else
 //! the creature keeps a post. A unique type comes once a run: not
 //! if the run has met it, and once on the floor. The creatures roll their gear afterwards with
@@ -89,10 +90,11 @@ pub(super) fn populate(
     };
     let near = near_stairs(template, content);
     let near_stairs = |p: Pos| near[p];
+    let lair = lair(template, content, stamped);
     let vaults: BTreeSet<Pos> = monsters.iter().flat_map(|m| m.cells.clone()).collect();
     let mut cells: Vec<Pos> = (template.terrain.iter())
         .filter(|&(p, _)| template.free_for(Thing::Creature, p) && !shunned(p))
-        .filter(|&(p, _)| !near_stairs(p) && !vaults.contains(&p))
+        .filter(|&(p, _)| !near_stairs(p) && !vaults.contains(&p) && !lair[p])
         .map(|(p, _)| p)
         .collect();
     let walks = |p: Pos| {
@@ -186,6 +188,23 @@ fn near_stairs(template: &LevelTemplate, content: &Content) -> Grid<bool> {
         near[p] = true;
     }
     near
+}
+
+/// The cells of the lair of `template`'s keeper: of the `stamped`, those joined to the way down
+/// that opens when it dies (`world/levels/layer_boss.rs`).
+fn lair(template: &LevelTemplate, content: &Content, stamped: &Grid<bool>) -> Grid<bool> {
+    let (w, h) = (template.terrain.width(), template.terrain.height());
+    let mut lair = Grid::new(w, h, false);
+    for (&way, hidden) in &template.hidden {
+        let keeper = |s: &CreatureSpawn| content.creature(s.creature).id == hidden.id;
+        if template.creatures.iter().any(keeper) {
+            let joined = walks(w, h, [way], |p| stamped.get(p) == Some(&true));
+            for p in band(&joined, 0, u32::MAX) {
+                lair[p] = true;
+            }
+        }
+    }
+    lair
 }
 
 /// The cells from where one before an entrance's mouth would be kept from turning back to the map
