@@ -1,8 +1,8 @@
 # Campaign-owned: the Ascmearc's own type, which only its files
 # may name.
 #
-# Gunther's sister (gunther.toml), of the fallen of the Ring (#4660): Gutrune, whose cup made
-# Siegfried forget the wife he had, so that he would take her. Once a run (`unique`), in no
+# Gunther's sister (gunther.toml), of the fallen of the Ring (#4660): Gutrune, who poured
+# the last duke (last_duke.toml) a drink that should have made him forget the ring, and died of it. Once a run (`unique`), in no
 # population: only their hall on Dēaþwīc's fifteenth floor places her, and she keeps no stair: the
 # way down is her brother's. Her fight is his: she catches a foe's eye, slows their hands, and goes to
 # her brother when he is hurt. Alone she is no match for anybody who came this far.
@@ -15,7 +15,7 @@ rarity = "very_rare"
 loot = 50
 unique = true
 name = "Gutrune"
-first_sight = "\"I poured him a drink, and he forgot he had a wife,\" Gutrune says. \"You look tired too. Shall I pour?\""
+first_sight = "\"I poured the duke a drink to make him forget his ring,\" Gutrune says. \"He drank it all, and forgot nothing. You look tired too. Shall I pour?\""
 last_words = "\"Now I may forget it as well,\" Gutrune says."
 glyph = "@"
 fg = "#e890b0"

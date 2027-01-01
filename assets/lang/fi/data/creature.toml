@@ -1403,7 +1403,7 @@ you = { text = "puret", of = "624b7b" }
 message = { text = "Eltaantunutta kuin lammen pohja.", of = "7b347c" }
 
 [gunther]
-first_sight = { text = "\"Siegfried voitti minulle morsiamen ja vannoi olevansa veljeni\", Gunther sanoo. \"Annoin iskeä häntä siitä hyvästä keihäällä selkään, ja sitten himoitsin hänen sormustaan.\"", of = "fa025f" }
+first_sight = { text = "\"Herttua oli valaveljeni, ja elin hyvin hänen teoillaan\", Gunther sanoo. \"Sitten halusin hänen sormuksensakin. Se on hänellä yhä.\"" }
 last_words = { text = "\"Minusta lauletaan yhä\", Gunther sanoo. \"Joka sana siitä on hänen tekojaan.\"", of = "718f8a" }
 
 
@@ -1412,11 +1412,11 @@ verb = { text = "lyö", of = "6fdbe3" }
 you = { text = "lyöt", of = "b4af6a" }
 
 [gunther.on_eat]
-message = { text = "Yhdenkään kuninkaan pöydässä ei ole tarjottu huonompaa.", of = "48b0e9" }
+message = { text = "Herttuan pöydässä ei ole koskaan tarjottu huonompaa." }
 
 
 [gutrune]
-first_sight = { text = "\"Kaadoin hänelle juoman, ja hän unohti, että hänellä oli vaimo\", Gutrune sanoo. \"Sinäkin näytät väsyneeltä. Kaadanko?\"", of = "8b9ead" }
+first_sight = { text = "\"Kaadoin herttualle juoman, jonka piti saada hänet unohtamaan sormuksensa\", Gutrune sanoo. \"Hän joi kaiken eikä unohtanut mitään. Sinäkin näytät väsyneeltä. Kaadanko?\"" }
 last_words = { text = "\"Nyt minäkin saan unohtaa sen\", Gutrune sanoo.", of = "ddba23" }
 
 
