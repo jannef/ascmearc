@@ -3,7 +3,7 @@
 //! (all of it counting, 100 immune); one Fire breath, the larger; the abilities' source.
 
 use crate::ability::Ability;
-use crate::content::{GiftTier, SignActive};
+use crate::content::{GiftTier, OnHit, SignActive};
 use crate::object::Stack;
 use crate::stats::Stat;
 use crate::test_support::times_said;
