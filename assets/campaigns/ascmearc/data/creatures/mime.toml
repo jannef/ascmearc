@@ -22,7 +22,7 @@ glyph = "h"
 shine = 0.5
 facets = 4
 fg = "#d8a040"
-speed = 1100
+speed = 1200
 faction = "layer_keepers"
 traits = ["sapient", "breathing", "opens-doors", "everlasting"]
 alignment = "evil"
@@ -32,10 +32,10 @@ sight = 12
 footsteps = 60
 ears = 3
 weight = 55000
-stats = { strength = 14, dexterity = 18, toughness = 22, intelligence = 20, willpower = 12, presence = 5 }
-base_hp = 90
+stats = { strength = 14, dexterity = 22, toughness = 22, intelligence = 20, willpower = 12, presence = 5 }
+base_hp = 125
 skills = { spot = 50 }
-weapon_skills = { short_blades = 40, heavy_armour = 90 }
+weapon_skills = { short_blades = 60, heavy_armour = 90 }
 immune = ["poison"]
 # A profane corpse: its signature, sure, and one draw.
 on_eat = { message = "He has steeped in his own brews for so long that it is hard to call it meat.", gives = "smiths_spite", profane = { rolls = 1, tiers = { lesser = 80, greater = 20 } } }
@@ -47,13 +47,13 @@ damage_type = "bludgeoning"
 name = "fist"
 verb = "strikes"
 to_hit = 2
-# Three to five flasks of each kind, in turn, one at most every twelve seconds.
+# Three to five flasks of each kind, in turn, one at most every nine seconds.
 [creature.throw]
 object = "flask_of_fire"
 also = ["vial_of_acid"]
 range = 7
 verb = "hurls"
-cooldown = 12
+cooldown = 9
 supply = "1d3+2"
 [[creature.gear]]
 chance = 100

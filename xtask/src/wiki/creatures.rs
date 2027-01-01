@@ -882,7 +882,12 @@ pub(super) fn creature_throws(content: &Content) -> String {
             .supply
             .map_or(String::new(), |d| format!(", {d} carried"));
         // A bomber's flask has no blow of its own: its splash, the flask's spell, is the attack.
-        let flasks = |object| Some((content.object(object), content.object(object).flask.as_ref()?));
+        let flasks = |object| {
+            Some((
+                content.object(object),
+                content.object(object).flask.as_ref()?,
+            ))
+        };
         let flasks: Vec<_> = throw.objects().filter_map(flasks).collect();
         for (object, flask) in &flasks {
             let spell = content.spell(flask.spell);

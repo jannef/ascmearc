@@ -3,7 +3,9 @@
 
 use super::util::{Term, link, percent};
 use ascmearc_simulation::content::danger::{self, Odds, StrayPool, TOO_WEAK};
-use ascmearc_simulation::content::{Content, Count, DangerRule, Generator, LayerBoss, Spawning, Stance, TrapId};
+use ascmearc_simulation::content::{
+    Content, Count, DangerRule, Generator, LayerBoss, Spawning, Stance, TrapId,
+};
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
 

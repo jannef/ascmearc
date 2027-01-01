@@ -28,9 +28,8 @@ sight = 10
 footsteps = 200
 ears = 0
 weight = 600000
-stats = { strength = 24, dexterity = 6, toughness = 24, intelligence = 8, willpower = 12, presence = 10 }
-base_hp = 110
-weapon_skills = { maces = 20 }
+stats = { strength = 19, dexterity = 6, toughness = 24, intelligence = 8, willpower = 12, presence = 10 }
+base_hp = 115
 natural = { defence = 0, protection = 1, name = "hide" }
 # A profane corpse: its signature, sure, and one draw.
 on_eat = { message = "Honest meat, and far too much of it.", gives = "giants_wage", profane = { rolls = 1, tiers = { lesser = 100 } } }

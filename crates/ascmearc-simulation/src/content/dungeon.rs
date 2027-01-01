@@ -1176,9 +1176,7 @@ fn resolve_bosses(
             ));
         }
         if bosses.iter().any(|b| b.depth == depth) {
-            return Err(format!(
-                "dungeon `{id}`: two layer bosses at depth {depth}"
-            ));
+            return Err(format!("dungeon `{id}`: two layer bosses at depth {depth}"));
         }
         bosses.push(boss(depth));
     }

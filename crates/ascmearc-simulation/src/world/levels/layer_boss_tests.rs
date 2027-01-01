@@ -81,11 +81,7 @@ fn has_way_down(w: &World) -> bool {
 fn a_keepers_floor_holds_its_boss_in_its_lair_and_hides_the_way_down() {
     let mut w = start(1);
     jump(&mut w, 5);
-    assert_eq!(
-        bosses(&w, "fasolt").len(),
-        1,
-        "Fasolt keeps the floor"
-    );
+    assert_eq!(bosses(&w, "fasolt").len(), 1, "Fasolt keeps the floor");
     assert!(!has_way_down(&w), "no stairs down to see");
     let level = w.state.current();
     let (at, hidden) = level

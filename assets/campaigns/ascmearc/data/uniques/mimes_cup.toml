@@ -7,5 +7,5 @@ name = "the Parting Cup"
 object = "short_sword"
 affixes = ["venomous=1d4", "of_celerity=10"]
 level = 20
-power = { inflict = "poisoned", chance = 40, severity = 3, phrase = "Its cuts poison." }
+power = { inflict = "poisoned", chance = 50, severity = 3, phrase = "Its cuts poison." }
 lore = "He mixed a drink for his foster son. What the boy did not swallow went on the blade."

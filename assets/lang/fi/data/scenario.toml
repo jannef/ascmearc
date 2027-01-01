@@ -8,7 +8,7 @@ description = { text = "Laskeudu Beorggeatin kautta Ascmearciin; Cēaptūnin mar
 description = { text = "Ascmearcin markkinakaupunki: sen kaupat, Mynsteri ja sisar Hild, Gæsthūs ja kaupungin väki.", of = "aaff63" }
 
 [fasolt]
-description = { text = "Dēaþwīcin viides kerros, jota Rakentaja Fasolt pitää maksamattomassa salissaan: alas ei pääse ennen kuin hän kuolee." }
+description = { text = "Dēaþwīcin viides kerros, jota Rakentaja Fasolt pitää maksamattomassa salissaan: alas ei pääse ennen kuin hän kuolee.", of = "ae1b96" }
 
 [lytelscraef]
 description = { text = "Suoraan Lytelscræfiin, pieneen luolaan: kolme lyhyttä kerrosta syöpäläisiä ja kärmäläisiä.", of = "11d9d9" }

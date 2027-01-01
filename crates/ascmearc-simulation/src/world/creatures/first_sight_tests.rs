@@ -70,7 +70,9 @@ fn last_words_are_said_where_the_player_sees_the_death() {
         let mut w = world();
         run(&mut w, "wait");
         let at = |a: &Actor| w.perception.is_visible(a.pos) == seen && a.id != w.state.player;
-        let id = (w.state.actors.values().find(|a| at(a))).expect("a kobold").id;
+        let id = (w.state.actors.values().find(|a| at(a)))
+            .expect("a kobold")
+            .id;
         // It bleeds to death on its own turn.
         let bleeding = w.content.status_id("bleeding").expect("a status");
         w.state.actors.get_mut(&id).expect("the kobold").hp = 1;
