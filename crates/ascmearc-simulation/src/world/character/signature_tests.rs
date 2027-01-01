@@ -6,7 +6,7 @@ use crate::ability::Ability;
 use crate::content::{GiftTier, SignActive};
 use crate::object::Stack;
 use crate::stats::Stat;
-use crate::test_support::times_said;
+use crate::test_support::{first_of, scene, times_said};
 use crate::world::character::craving_tests::eat;
 use crate::world::test_actors::{bare_warrior, object, wear};
 use crate::world::*;
@@ -213,8 +213,7 @@ fn siegmunds_meal_teaches_the_sword_and_his_gift_rides_every_sword() {
     }
 }
 
-/// Hagen's gift: what puts others out of a fight never lays hold of the eater, and one unnoticed
-/// does not catch them off their guard.
+/// Hagen's gift: what puts others out of a fight never lays hold of the eater.
 #[test]
 fn hagens_gift_keeps_the_eater_awake() {
     let mut w = eater();
@@ -227,6 +226,13 @@ fn hagens_gift_keeps_the_eater_awake() {
         w.afflict(player, id, 3, None, &mut Vec::new());
         assert!(!w.state.player().effects.has(id), "{status}");
     }
-    let mods = w.state.player().talent_mods(&w.content);
-    assert!(mods.defence.never_unaware);
+}
+
+/// The Watcher's Spear in Hagen's hand ignores any armour worn (a unique's `penetration`).
+#[test]
+fn hagens_spear_goes_through_armour() {
+    let map = "####\n#@k#\n####";
+    let w = scene(map).legend('k', "creature = \"hagen\"").world();
+    let hagen = &w.state.actors[&first_of(&w, "hagen")];
+    assert!(hagen.melee(&w.content).penetration >= 100);
 }

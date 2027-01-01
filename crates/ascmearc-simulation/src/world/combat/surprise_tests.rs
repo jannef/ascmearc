@@ -87,6 +87,17 @@ fn the_player_is_unaware_of_what_they_have_not_noticed() {
     assert!(w.unaware(player, far), "forgotten");
 }
 
+/// The unsleeping (`never_unaware`): nothing unnoticed finds the player off their guard.
+#[test]
+fn the_unsleeping_are_never_unaware() {
+    let mut w = world(120);
+    let (player, far) = (w.state.player, goblin(&w, 8));
+    assert!(w.unaware(player, far), "behind the wall, never seen");
+    let gift = w.content.talents().id("the_unsleeping").expect("the gift");
+    w.bestow_gift(gift);
+    assert!(!w.unaware(player, far));
+}
+
 #[test]
 fn a_creature_is_unaware_of_what_its_eyes_miss() {
     let mut w = world(120);
