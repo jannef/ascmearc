@@ -1,0 +1,54 @@
+# Campaign-owned: the Ascmearc's own type, which only its files
+# may name.
+#
+# The sixth of the fallen of the Ring who keep Dēaþwīc (#4660), on its thirtieth floor, alone as he
+# always was: Hagen, half-brother to Gunther (gunther.toml), whose father made the ring and raised a
+# son to fetch it back. He put a spear in Siegfried's back for it, killed his brother for it, and
+# drowned reaching for it. Once a run (`unique`), in no population: only his watch place puts him
+# there. His fight is the spear, which no armour stops and which finds the vital place again and
+# again; nothing stuns him, charms him, frightens him, or puts him to sleep.
+[[creature]]
+id = "hagen"
+level = 61
+xp = 315
+xp_percent = 200
+rarity = "very_rare"
+loot = 100
+unique = true
+name = "Hagen the Watcher"
+first_sight = "\"My father raised me to fetch him one ring,\" Hagen says. \"I killed the best man alive for it, and then my own brother. The river has it.\""
+last_words = "\"Father,\" Hagen says, \"is that enough?\""
+glyph = "@"
+fg = "#8a98a8"
+speed = 1100
+faction = "layer_keepers"
+traits = ["sapient", "breathing", "opens-doors", "everlasting"]
+alignment = "evil"
+race = "human"
+vision = "darkvision"
+sight = 16
+footsteps = 50
+ears = 6
+weight = 90000
+stats = { strength = 36, dexterity = 26, toughness = 36, intelligence = 24, willpower = 38, presence = 12 }
+base_hp = 260
+skills = { spot = 100 }
+weapon_skills = { spears = 100, heavy_armour = 60 }
+immune = ["stunned", "asleep", "drowsy", "transfixed", "frightened"]
+# A profane corpse: its signature, sure, and two draws.
+on_eat = { message = "Cold and grey, with river water in it.", gives = "the_unsleeping", profane = { rolls = 2, tiers = { lesser = 20, greater = 55, dire = 25 } } }
+blood = "#4a1a20"
+[creature.attack]
+damage = "4d8"
+damage_type = "bludgeoning"
+name = "fist"
+verb = "strikes"
+to_hit = 12
+[[creature.gear]]
+chance = 100
+one_of = ["unique:the_watchers_spear"]
+keep = "wield"
+[[creature.gear]]
+chance = 100
+one_of = ["chain_mail"]
+keep = "wear"

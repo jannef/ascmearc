@@ -389,6 +389,11 @@ pub(super) fn corpse_effects(content: &Content) -> String {
                 gift.up_to
             ));
         }
+        for (skill, by) in &eat.weapon_skills {
+            let table = content.weapon_skills();
+            let name = (table.id(skill)).map_or(skill.as_str(), |id| table.skill(id).name.as_str());
+            does.push(format!("{name} {}", signed(i32::from(*by))));
+        }
         if let Some(heal) = eat.heal {
             does.push(format!("heals {heal} hit points"));
         }

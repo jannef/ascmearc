@@ -49,6 +49,11 @@ pub(super) fn text(content: &Content, effect: &DefenceEffect) -> String {
              and drowning, but not hit points you pay for a spell",
             percent(value)
         ),
+        DefenceEffect::NeverUnaware => {
+            "no attack on you is a [sneak attack](sneak-attacks.md) for your not having \
+             noticed the attacker"
+                .to_string()
+        }
         DefenceEffect::Pain { value } => {
             format!(
                 "every hit on you {} damage after the soak, never below 1",

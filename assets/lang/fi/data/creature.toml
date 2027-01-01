@@ -1428,6 +1428,19 @@ you = { text = "raavit" }
 message = { text = "Makeaa, kuin viiniin olisi sekoitettu jotakin. Unohdat, mitä olit ajattelemassa." }
 
 
+[hagen]
+first_sight = { text = "\"Isäni kasvatti minut noutamaan hänelle yhden sormuksen\", Hagen sanoo. \"Tapoin sen tähden parhaan miehen, joka on elänyt, ja sitten oman veljeni. Joki sen vei.\"" }
+last_words = { text = "\"Isä\", Hagen sanoo, \"riittääkö tämä?\"" }
+
+
+[hagen.attack.0]
+verb = { text = "lyö" }
+you = { text = "lyöt" }
+
+
+[hagen.on_eat]
+message = { text = "Kylmää ja harmaata, täynnä jokivettä." }
+
 [hand_of_glory.attack.0]
 verb = { text = "koskettaa", of = "883c7f" }
 you = { text = "kosketat", of = "8989b1" }
@@ -2319,6 +2332,20 @@ message = { text = "Lampaanlihaa, raakana. Se täyttää vatsan.", of = "fbfb28"
 
 [shopkeeper.throw]
 verb = { text = "viskaa", of = "29f535" }
+
+[siegmund]
+first_sight = { text = "\"Isäni jätti minulle miekan, joka ei voinut pettää\", Siegmund sanoo. \"Sitten hän tuli itse ja rikkoi sen, koska oli luvannut.\"" }
+last_words = { text = "\"Onko morsiameni siellä, minne menen?\" Siegmund kysyy. \"Ei? Anna minun sitten maata tässä.\"" }
+
+
+[siegmund.attack.0]
+verb = { text = "lyö" }
+you = { text = "lyöt" }
+
+
+[siegmund.on_eat]
+message = { text = "Laihaa kuin talvinen susi. Kätesi puristuvat kahvaan, jota ei ole." }
+
 
 [skeleton.attack.0]
 verb = { text = "kynsii", of = "46f960" }

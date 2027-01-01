@@ -1,0 +1,12 @@
+# Nothung: Siegmund's great sword, his weapon on the twenty-fifth floor of Dēaþwīc
+# (data/creatures/siegmund.toml), which alone places it. Item level 50: what a god drove into a tree
+# for his son to find, sure to the hand, heavy, and keen.
+[[unique]]
+id = "nothung"
+name = "Nothung"
+object = "great_sword"
+affixes = ["accurate=6", "sharp=6", "heavy=3d8", "keen=2"]
+level = 50
+quality = "masterwork"
+parts = [{ of = "steel" }]
+lore = "It stood in an ash tree until one man could draw it. It has been broken once, and not by him."

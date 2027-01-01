@@ -1205,6 +1205,9 @@ description = { text = "Pidät salia kuninkaasi nimissä.", of = "23335f" }
 [the_follower]
 description = { text = "Kulkija, jota ei voi tappaa, kävelee perässäsi niin kauan kuin elät, hiukan sinua hitaammin. Se tappaa jokaisen, joka osuu sen tielle, ystävän ja vihollisen, ja opit jokaisesta kuolemasta kuin omasta taposta. Jos se saa sinut kiinni, se tappaa sinutkin.", of = "47f7e0" }
 
+[the_unsleeping]
+description = { text = "Jokin osa sinusta on aina vartiossa: mikään ei nukuta, tainnuta tai pelota sinua eikä yllätä sinua valmistautumatta. Ihmiset tuntevat sen katseen." }
+
 [thick_blooded]
 description = { text = "Veresi virtaa hitaana ja tummana: haavat vuotavat vähemmän, ja sairaus tarttuu sinuun harvemmin.", of = "6de4c1" }
 
@@ -1372,6 +1375,10 @@ description = { text = "Onni kulkee kanssasi: pahasti harhaan menevän iskun voi
 
 [withered]
 description = { text = "Lihasi on riutunut: olet hauraampi kuin ennen.", of = "aa5376" }
+
+[wolf_childs_arm]
+description = { text = "Jokainen miekka tuntee kätesi: osut millä tahansa niistä varmemmin ja lyöt kovempaa, ja olet vahvempi. Omat haavasi umpeutuvat hitaammin." }
+
 
 [wyrm_blooded]
 description = { text = "Lohikäärmeen veri: tuli, kylmä, salama ja myrkky vaivaavat sinua kaikki vähemmän.", of = "d9166d" }

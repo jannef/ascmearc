@@ -158,6 +158,10 @@ phrase = { text = "Happo valuu sen ja sen kantajan pinnalta.", of = "0cf022" }
 [mimes_harness.power]
 message = { text = "Happo valuu yltäsi.", of = "c26c88" }
 
+[nothung]
+lore = { text = "Se seisoi saarnessa, kunnes yksi mies jaksoi vetää sen irti. Se on rikottu kerran, eikä hän ollut se, joka sen rikkoi." }
+
+
 [oath]
 lore = { text = "Kerran vannottu. Siitä asti pidetty, maksoi mitä maksoi.", of = "038086" }
 phrase = { text = "Sen kantaja voi maksaa verellään puuttuvan puhtinsa, ja sen iskut antavat puhtia takaisin.", of = "a60326" }
@@ -228,6 +232,10 @@ phrase = { text = "Sen kantaja näkee hämärässä.", of = "95fdf0" }
 [swige]
 lore = { text = "Sen kantajat eivät koskaan kertoneet, mitä varten se oli. He eivät kertoneet mitään.", of = "33821f" }
 phrase = { text = "Sen kantajan lähellä ei loitsita eikä kääröjä lueta, ja hänen rukouksensa käyvät keveämmin.", of = "5aeb36" }
+
+[the_watchers_spear]
+lore = { text = "Sen kärjen päällä vannottiin vala. Juuri se kärki löysi ainoan kohdan, johon häntä saattoi satuttaa." }
+phrase = { text = "Se menee haarniskasta läpi kuin sellaista ei olisikaan." }
 
 [tiptoe]
 lore = { text = "Kyl laattia o iha hyvä. Katto vaa mihe sää seisot.", of = "5a94ee" }

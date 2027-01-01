@@ -261,6 +261,7 @@ grundwyrgen = { word = "Lammenvaimo Grundwyrgen", proper = true }
 guildmaster = "oltermanni/5"
 gunther = { word = "Kuningas Gunther", proper = true }
 gutrune = { word = "Gutrune", proper = true }
+hagen = { word = "Vartija Hagen", proper = true }
 hand_of_glory = "hirtetyn käsi/27"
 hare = "jänis/39"
 headless_knight = "päätön/34*C ritari/6"
@@ -425,6 +426,7 @@ sexton = "suntio/3"
 shadow = "varjo/1"
 sheep = "lammas/41*H"
 shopkeeper = "kauppias/41"
+siegmund = { word = "Suden poika Siegmund", proper = true }
 sigeric = { word = "mestari Sigeric", proper = true }
 sister = "sisar/32"
 skeleton = "luuranko/1*G"

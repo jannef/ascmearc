@@ -1,0 +1,53 @@
+# Campaign-owned: the Ascmearc's own type, which only its files
+# may name.
+#
+# The fifth of the fallen of the Ring who keep Dēaþwīc (#4660), on its twenty-fifth floor: Siegmund,
+# a god's own son, bred to win back the ring that god had sworn not to touch, and given up in his
+# first great fight to keep the oath whole. Once a run (`unique`), in no population: only his high
+# pass places him. His fight is the sword: he lands nearly every blow of it, each a terrible one,
+# and little lands on him, in leather and always moving.
+[[creature]]
+id = "siegmund"
+level = 51
+xp = 265
+xp_percent = 200
+rarity = "very_rare"
+loot = 100
+unique = true
+name = "Siegmund the Wolf's Son"
+first_sight = "\"My father left me a sword that could not fail,\" Siegmund says. \"Then he came himself and broke it, because he had promised to.\""
+last_words = "\"Is my bride where I am going?\" Siegmund asks. \"No? Then let me lie here.\""
+glyph = "@"
+shine = 0.5
+facets = 3
+fg = "#d8e0f0"
+speed = 1150
+faction = "layer_keepers"
+traits = ["sapient", "breathing", "opens-doors", "everlasting"]
+alignment = "good"
+race = "human"
+vision = "darkvision"
+sight = 14
+footsteps = 50
+ears = 1
+weight = 84000
+stats = { strength = 34, dexterity = 32, toughness = 32, intelligence = 14, willpower = 28, presence = 26 }
+base_hp = 210
+weapon_skills = { great_blades = 100, great_weapon = 80, light_armour = 80 }
+# A profane corpse: its signature, sure, and two draws. The sword goes into the eater's hands too.
+on_eat = { message = "Lean as a winter wolf. Your hands close on a hilt that is not there.", weapon_skills = { great_blades = 20, great_weapon = 20 }, gives = "wolf_childs_arm", profane = { rolls = 2, tiers = { lesser = 30, greater = 55, dire = 15 } } }
+blood = "#7a1a1a"
+[creature.attack]
+damage = "4d8"
+damage_type = "bludgeoning"
+name = "fist"
+verb = "strikes"
+to_hit = 12
+[[creature.gear]]
+chance = 100
+one_of = ["unique:nothung"]
+keep = "wield"
+[[creature.gear]]
+chance = 100
+one_of = ["studded_leather"]
+keep = "wear"

@@ -8,7 +8,7 @@
 use crate::action::AttackKind;
 use crate::content::{
     Affliction, Benefit, Content, DamageTypeDef, DamageTypeId, FreeBlowTrigger, ObjectId, OnHit,
-    Ref, Role, StatusDef, StatusId, WeaponAbility, WeaponSkillId,
+    Ref, Role, StatusDef, StatusId, WeaponAbility, WeaponSkillDef, WeaponSkillId,
 };
 use crate::damage::{Kinds, Rider};
 use crate::world::FreeBlows;
@@ -23,6 +23,12 @@ pub enum OffenceEffect {
     /// Its melee blows, with a weapon or without, do these dice besides, as a status's `blows` (a
     /// wight's cold).
     Blows(Rider),
+    /// Its melee blows with a weapon of any of `skills` (weapon skill ids) do these dice besides
+    /// (Wolf-child's arm: every sword).
+    SkillBlows {
+        skills: Vec<Ref<WeaponSkillDef>>,
+        blows: Rider,
+    },
     /// All the harm it deals, this percent more: its blows, shots, spells, and what the statuses
     /// it causes do (Glass saint).
     HarmDealtPercent { value: i32 },
@@ -219,6 +225,8 @@ pub struct OffenceMods {
     pub melee_damage: i32,
     /// What every melee blow does besides, by kind.
     pub blows: Vec<Rider>,
+    /// Dice its melee blows do besides, with a weapon of the skill.
+    pub skill_blows: Vec<(WeaponSkillId, Rider)>,
     /// Percent more harm it deals.
     pub harm_dealt_percent: i32,
     /// The kills its wed weapon's first growth takes, if it is wed to one.
@@ -300,6 +308,9 @@ impl OffenceMods {
         match effect {
             OffenceEffect::MeleeDamage { value } => self.melee_damage += value,
             OffenceEffect::Blows(rider) => self.blows.push(rider),
+            OffenceEffect::SkillBlows { skills, blows } => {
+                (self.skill_blows).extend(skills.iter().map(|s| (s.id(), blows)));
+            }
             OffenceEffect::HarmDealtPercent { value } => self.harm_dealt_percent += value,
             OffenceEffect::WedWeapon { kills } => self.wed_kills = Some(kills),
             OffenceEffect::Ferocity { value } => self.ferocity += value,
@@ -478,6 +489,13 @@ impl OffenceMods {
             sum = (sum.0 + to_hit, sum.1 + damage);
         }
         sum
+    }
+
+    /// The dice its talents add to the melee blows of a weapon of `skill` ([`Self::skill_blows`]).
+    pub fn blows_of(&self, skill: Option<WeaponSkillId>) -> impl Iterator<Item = Rider> {
+        (self.skill_blows.iter())
+            .filter(move |(s, _)| Some(*s) == skill)
+            .map(|&(_, blows)| blows)
     }
 
     /// The penetration its talents add to a blow that can do damage of `kinds`.

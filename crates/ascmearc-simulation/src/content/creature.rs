@@ -437,6 +437,10 @@ pub struct OnEat {
     /// What it teaches, per skill id in `data/skills/` (a caster's corpse, Decipher script).
     #[serde(default, deserialize_with = "Ref::<super::SkillDef>::keys")]
     pub skills: BTreeMap<String, SkillGift>,
+    /// Points it adds to the eater's weapon skills and fighting styles, per id in
+    /// `data/weapon_skills.toml`, up to the cap; one not held is taken up at them.
+    #[serde(default, deserialize_with = "Ref::<super::WeaponSkillDef>::keys")]
+    pub weapon_skills: BTreeMap<String, u16>,
     /// A profane corpse's signature gift, sure: a gift id in `data/profane/` whose `only` is
     /// this creature (`docs/dev/character.md`).
     pub gives: Option<String>,
