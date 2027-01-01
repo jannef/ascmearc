@@ -234,7 +234,7 @@ lore = { text = "Sen kantajat eivät koskaan kertoneet, mitä varten se oli. He 
 phrase = { text = "Sen kantajan lähellä ei loitsita eikä kääröjä lueta, ja hänen rukouksensa käyvät keveämmin.", of = "5aeb36" }
 
 [the_watchers_spear]
-lore = { text = "Sen kärjen päällä vannottiin vala. Juuri se kärki löysi ainoan kohdan, johon häntä saattoi satuttaa.", of = "7fb198" }
+lore = { text = "Sen kärjen päällä herttuan miehet vannoivat hänelle uskollisuutta. Sen kantaja oli se, joka aikoi rikkoa valan." }
 phrase = { text = "Se menee haarniskasta läpi kuin sellaista ei olisikaan.", of = "e7b79b" }
 
 [tiptoe]

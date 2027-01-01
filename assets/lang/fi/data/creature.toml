@@ -1429,7 +1429,7 @@ message = { text = "Makeaa, kuin viiniin olisi sekoitettu jotakin. Unohdat, mit�
 
 
 [hagen]
-first_sight = { text = "\"Isäni kasvatti minut noutamaan hänelle yhden sormuksen\", Hagen sanoo. \"Tapoin sen tähden parhaan miehen, joka on elänyt, ja sitten oman veljeni. Joki sen vei.\"", of = "849110" }
+first_sight = { text = "\"Isäni kasvatti minut noutamaan hänelle yhden sormuksen, ja vartioin herttuaa vuosia päästäkseni sen lähelle\", Hagen sanoo. \"Kerran kurotin sitä kohti. Se on hänen kädessään yhä.\"" }
 last_words = { text = "\"Isä\", Hagen sanoo, \"riittääkö tämä?\"", of = "6c47f8" }
 
 
@@ -1439,7 +1439,7 @@ you = { text = "lyöt", of = "b4af6a" }
 
 
 [hagen.on_eat]
-message = { text = "Kylmää ja harmaata, täynnä jokivettä.", of = "106435" }
+message = { text = "Kylmää ja harmaata, täynnä mustaa vettä." }
 
 [hand_of_glory.attack.0]
 verb = { text = "koskettaa", of = "883c7f" }
