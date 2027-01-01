@@ -256,7 +256,7 @@ impl World {
 
     /// What a potion worth `points` (of anything it gives) is worth to actor `id`: a talent's
     /// percent more (`MagicMods::potions_percent`; Forgetful draught).
-    fn potion_gives<N>(&self, id: ActorId, points: N) -> N
+    pub(super) fn potion_gives<N>(&self, id: ActorId, points: N) -> N
     where
         N: Copy + TryInto<u64> + TryFrom<u64>,
     {
