@@ -262,6 +262,38 @@ fn two_placed_levels_side_by_side_share_their_road_port() {
     assert_eq!(port(to, Dir::N), port(yard, Dir::S));
 }
 
+/// On the world no way leads into a mountain's square, solid rock in every cell, and every square
+/// beside one that can be left by another side still has a way out.
+#[test]
+fn no_way_leads_into_a_mountain() {
+    let campaign = "ascmearc";
+    let map = CONTENT.overworld_of(campaign).expect("a map");
+    let rock = |pos: Pos| CONTENT.fill_at(map, pos) == Some(crate::content::Fill::Rock);
+    let mut beside = 0;
+    for seed in 0..2 {
+        let fall = fall::Fall::of(&CONTENT, map, seed);
+        for (pos, _) in map.terrain.iter() {
+            let Some(area) = world_area(&CONTENT, campaign, pos) else {
+                continue;
+            };
+            let sides = [Dir::N, Dir::E, Dir::S, Dir::W];
+            if !sides.into_iter().any(|d| rock(pos.step(d))) {
+                continue;
+            }
+            beside += 1;
+            let setting = Setting::read(&CONTENT, &area, seed, SQUARE);
+            let ports = ports::route_in(&CONTENT, &area, &setting, &fall.at(pos), Some(campaign));
+            let ways = || ports.iter().filter(|p| p.kind == PortKind::Way);
+            let into = ways().find(|p| rock(pos.step(p.side)));
+            assert_eq!(into, None, "{pos} seed {seed}");
+            let land = |d: Dir| world_area(&CONTENT, campaign, pos.step(d)).is_some();
+            let shut = !sides.into_iter().any(land);
+            assert!(shut || ways().next().is_some(), "{pos} seed {seed}: no way");
+        }
+    }
+    assert!(beside > 100);
+}
+
 /// No way across the land is cut through the rock round a dungeon's entrance, and every port of
 /// its square is kept: with a mountain beside it, the rock lies over the rim and off the ports.
 #[test]

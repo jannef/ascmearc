@@ -23,6 +23,7 @@ reveals = [{ location = "wedertorr" }, { location = "steorratorr" }]
 feud = "feuding_wizards"
 offer = "There are three of us in this country who may call ourselves wizards, and that is two too many. Mistress Ælfswīð and Master Sigeric want my books, my tower, and very likely my head. Two of us must fall. I should prefer it were not me."
 accept = "Wedertorr stands on the downs past the old barrow; Steorratorr by the grey sea, and higher. I have marked them both for you. Their towers are taller than mine and their stairs no kinder. They will offer you terms; they always do. Drink their tea if you must, but sign nothing."
+known = "You have found both their towers already, so I have nothing to mark for you. They will offer you terms; they always do. Drink their tea if you must, but sign nothing."
 reminder = "Two wizards. I am told you are good on stairs, and I am still here, which is the half of it I like."
 where = "Mistress Ælfswīð keeps a tower on the downs, Master Sigeric another by the grey sea; each keeps the top floor."
 

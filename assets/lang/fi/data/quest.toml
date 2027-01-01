@@ -175,6 +175,7 @@ where = { text = "Ælfhām on paatsamametsässä, Holtwīcista etelään kahlaam
 name = { text = "Pihlajanoksa", of = "48c5c9" }
 offer = { text = "Metsässä pitää tornia oppinut mies, kultaseni, mestari Ordgar, kummusta lounaaseen. Kirjoja ja messinkiä ja tähtiä. Vie hänelle tää multa: pihlajaa, ja punasta lankaa. Hän tietää kenen se on.", of = "67498b" }
 accept = { text = "Tässä, mä merkkaan tornin sulle. Varo portaita: hän pitää ne kovina kävijöille, eikä hän vieraista välitä.", of = "90f6f5" }
+known = { text = "Sä tiedätkin jo tornin, kultaseni, eikä mulla oo mitään merkattavaa. Varo portaita.", of = "f9570d" }
 reminder = { text = "Mun pihlaja on mestari Ordgarille, kultaseni, hänen tornin huipulle metsässä.", of = "d9db3d" }
 # Said by Ordgar, who is handed the rowan: kirjakieli.
 done = { text = "Pihlajaa ja punaista lankaa. Wynflædin, ja lähetetty tarkoituksella; hän ei tee mitään turhaan. Sitten olet sitä, mitä hän sinusta ajattelee, ja minulla on sinulle käyttöä. Istu toki. Minulla on riita, jonka luo en voi kävellä, ja olet portaillani ansainnut kuulla siitä. Kysy minulta siitä.", of = "34078e" }
@@ -185,6 +186,7 @@ where = { text = "Drȳtorr seisoo Holegnwudussa, haltiakummusta lounaaseen; velh
 name = { text = "Velhojen riita", of = "d45f8f" }
 offer = { text = "Tässä maassa on kolme meistä, jotka voivat kutsua itseään velhoiksi, ja se on kaksi liikaa. Rouva Ælfswīð ja mestari Sigeric haluavat kirjani, tornini ja hyvin todennäköisesti pääni. Kahden meistä on kaaduttava. Toivoisin, ettei se olisi minä.", of = "454925" }
 accept = { text = "Wedertorr seisoo nummilla vanhan hautakummun takana, Steorratorr harmaan meren rannalla, ja korkeampana. Olen merkinnyt molemmat sinulle. Heidän torninsa ovat minun torniani korkeampia, eivätkä heidän portaansa ole ystävällisempiä. He tarjoavat sinulle ehtoja; niin he aina tekevät. Juo heidän teetään, jos on pakko, mutta älä allekirjoita mitään.", of = "b73130" }
+known = { text = "Olet jo löytänyt heidän molempien tornit, joten minulla ei ole mitään merkittävää. He tarjoavat sinulle ehtoja; niin he aina tekevät. Juo heidän teetään, jos on pakko, mutta älä allekirjoita mitään.", of = "27728c" }
 reminder = { text = "Kaksi velhoa. Minulle kerrotaan, että olet taitava portaissa, ja minä olen yhä täällä, mikä on se puoli asiasta, josta pidän.", of = "1eb606" }
 where = { text = "Rouva Ælfswīð pitää tornia nummilla, mestari Sigeric toista harmaan meren rannalla; kumpikin asuu ylimmässä kerroksessa.", of = "47744d" }
 
