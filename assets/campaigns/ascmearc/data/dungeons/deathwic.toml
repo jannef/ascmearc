@@ -6,7 +6,7 @@
 [[dungeon]]
 id = "deathwic"
 name = "Dēaþwīc"
-arrival = "Words are cut over the door: no stair goes twice to one place."
+arrival = "Words are cut in the rock: no stair goes twice to one place."
 
 [dungeon.level]
 # Rooms of every shape and size, as if from many places.
