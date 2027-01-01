@@ -45,7 +45,8 @@
 # Līctūn and through Cēaptūn as the town's mill race (its watercourse), and into Rīn by the gorge.
 #
 # Two dungeons are hidden until a quest reveals them: Fennmynster (2) at the northern edge of
-# Micelfenn and Fyrdelf (3) in the hills of Ascdūn; no road leads to either. So are the four lairs
+# Micelfenn, whose ruin (levels/fennmynster_ruin.toml) stands in its square for whoever comes there
+# first, and Fyrdelf (3) in the hills of Ascdūn; no road leads to either. So are the four lairs
 # of the wanted (the adventurers' guild's link 4): Wyrtholm (4), an islet out in Micelfenn;
 # Wulfeshol (5), a cave in Deorcholt; Bānfeld (6), a barrow field on Hlāwdūn; and Brocenburg (7),
 # the ruined fort in Holegnwudu. Ūtgang (0), a cave in the hills east of Fyrdelf's, is the way up
@@ -254,7 +255,7 @@ MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM
 # Open to anyone, in the foot of Grægweall beyond Deorcholt: the deep gnomes' way down, eleven
 # floors to their town, Gimmwīc, at its bottom. No road and no quest leads to it.
 "D" = { terrain = "dungeon_entrance", name = "Dēopgang", to = "deopgang:0", note = "A doorway cut small and neat into the mountain's foot. A gem is set in the lintel, too high to reach." }
-"2" = { terrain = "swamp", hidden = { id = "fennmynster", terrain = "dungeon_entrance", to = "fennmynster:1", name = "Fennmynster" } }
+"2" = { terrain = "swamp", hidden = { id = "fennmynster", terrain = "dungeon_entrance", to = "fennmynster:0", name = "Fennmynster" } }
 "3" = { terrain = "hills", hidden = { id = "fyrdelf", terrain = "mine", to = "fyrdelf:0", name = "Fyrdelf" } }
 # The fairy mound in the holly wood over Ælfhām, the Unseelie court's hall: hidden until Holtwīc's
 # wise-woman tells of it (her quest).

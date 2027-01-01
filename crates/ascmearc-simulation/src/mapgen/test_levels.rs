@@ -13,14 +13,14 @@ pub(crate) fn walked(level: &LevelTemplate, from: Pos, way: impl Fn(Pos) -> bool
     search::reach(w, h, [from], way)
 }
 
-/// Every floor of every branch of `content`, each with the campaign whose run reaches it: of an
-/// endless branch its first two, those with a row of their own, and the thirtieth; of a portal
-/// branch the first Pit's, which stand for them all.
+/// Every floor a generator makes of every branch of `content`, each with the campaign whose run
+/// reaches it: of an endless branch its first two, those with a row of their own, and the
+/// thirtieth; of a portal branch the first Pit's, which stand for them all.
 pub(crate) fn floors(content: &Content) -> Vec<(&str, String)> {
     let depths = |def: &DungeonDef| -> Vec<u32> {
         match def.endless {
             Some(_) => (def.depths().chain([2, 30]).chain(def.pinned_floors())).collect(),
-            None => def.depths().collect(),
+            None => (def.first_generated()..=def.depth).collect(),
         }
     };
     (content.dungeons())

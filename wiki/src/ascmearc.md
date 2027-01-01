@@ -319,8 +319,8 @@ Three dungeons lie nearest the town, each deeper and more dangerous than the las
 
 - **[Cealdhlāw](dungeons.md#the-dungeons)**, the cold barrow in the downs, which you can see from
   the road;
-- **[Fennmynster](dungeon-guide.md#fennmynster)**, the cellars of a minster drowned in the great
-  fen;
+- **[Fennmynster](dungeon-guide.md#fennmynster)**, the ruin of a minster drowned in the great fen,
+  and the cellars under it;
 - **[Fyrdelf](dungeon-guide.md#fyrdelf)**, the fire diggings under the hills below the volcano.
 
 The last two are **[hidden](overworld.md#hidden-locations)**. Until a [quest](quests.md) tells you

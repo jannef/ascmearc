@@ -22,7 +22,7 @@
 //!   keeps to the margin of land the level leaves ([`MARGIN`]).
 //!
 //! - **a branch's entrance** (`mapgen/mouth.rs`), a floor whose rock the land carries on round it
-//!   ([`crag`]), its roads ending before the mouth.
+//!   ([`crag`]), its roads ending before the mouth; one drawn by hand as a hand-made level.
 //!
 //! A level is stamped only in a square it fits with [`MARGIN`] cells of land on every side.
 
@@ -32,9 +32,7 @@ use super::noise::MAX;
 use super::ports::{Port, PortKind};
 use super::road::{pave, stubs};
 use crate::chunk::Chunk;
-use crate::content::{
-    Content, Fill, LevelTemplate, MARGIN, Placed, TerrainId, centred, parse_branch_level,
-};
+use crate::content::{Content, Fill, LevelTemplate, MARGIN, Placed, TerrainId, centred};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use crate::mapgen::CARDINALS;
@@ -154,9 +152,10 @@ pub(super) fn aligned(
 ) -> Option<i32> {
     let road = content.terrain_id("dirt_road")?;
     let end_on = |cell: Pos, side: Dir| {
-        let Some(Placed::Level(_, map)) = content.placed_at(campaign, Chunk::new(cell.x, cell.y))
-        else {
-            return None;
+        let map = match content.placed_at(campaign, Chunk::new(cell.x, cell.y))? {
+            Placed::Level(_, map) => map,
+            Placed::Floor(id) => content.drawn(id)?,
+            _ => return None,
         };
         if !fits(map, size) {
             return None;
@@ -233,10 +232,10 @@ pub(super) fn stands(land: &Land, (map, at): (&LevelTemplate, Pos)) -> (Pos, (i3
     (min, (max.x - min.x, max.y - min.y))
 }
 
-/// The end of the road at the mouth of `map`, if it is a branch's entrance (`mapgen/mouth.rs`).
+/// The end of the road at the mouth of `map`, if it is a branch's entrance in the rock
+/// (`mapgen/mouth.rs`).
 fn mouth(land: &Land, map: &LevelTemplate) -> Option<End> {
-    let (_, depth) = parse_branch_level(&map.id)?;
-    (depth == 0).then(|| ends(map, land.kit.road).into_iter().next())?
+    (land.content.is_mouth(&map.id)).then(|| ends(map, land.kit.road).into_iter().next())?
 }
 
 /// How far `p` lies in from the edges of the rock, which fills `boxed` of a `size` square

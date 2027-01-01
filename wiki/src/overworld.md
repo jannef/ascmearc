@@ -58,19 +58,22 @@ Some cells are **locations**: ways into other levels, such as a hall, a cave, or
 the [stairs](terrain.md#stairs) that lead back, and `<` there takes you out to the overworld at the
 location. On the land, a dungeon's way in stands right above the stairs it leads down to, anywhere
 in its square, with the square's clearing round it. [Lytelscræf](dungeons.md#the-dungeons),
-[Dēopgang](dungeon-guide.md#dēopgang), [Dēaþwīc](dungeon-guide.md#dēaþwīc), and three [hidden](#hidden-locations) dungeons, have no way
-in to go down: their first cave or hall is on the land, and `>` puts you before its mouth. What the
-place is like, and the [experience](experience.md#earning-experience) for finding it, come with your
-first step in under the rock, whether you came by `>` or on foot. A town, a village, a churchyard,
-or a wizard's clearing is a square of the land itself ([Local areas](#local-areas)): `>` on its cell
-takes you down onto the land there. In a town, a village, or a [steading](#steadings) you always
-arrive in the middle, whichever side you came from: on the square, by the well, or in the yard. You
-walk out of it into the land around, or go back up as from anywhere on the land ([Leaving an
-area](#leaving-an-area)).
+[Dēopgang](dungeon-guide.md#dēopgang), [Dēaþwīc](dungeon-guide.md#dēaþwīc), and three
+[hidden](#hidden-locations) dungeons, have no way in to go down: their first cave or hall is on the
+land, and `>` puts you before its mouth. Another kind stands on the land with the stairs down inside
+it, and `>` puts you in sight of it: the ruin of [Fennmynster](dungeon-guide.md#fennmynster). What
+the place is like, and the [experience](experience.md#earning-experience) for finding it, come with
+your first step into the cave or the ruin, whether you came by `>` or on foot.
+
+A town, a village, a churchyard, or a wizard's clearing is a square of the land itself ([Local
+areas](#local-areas)): `>` on its cell takes you down onto the land there. In a town, a village, or
+a [steading](#steadings) you always arrive in the middle, whichever side you came from: on the
+square, by the well, or in the yard. You walk out of it into the land around, or go back up as from
+anywhere on the land ([Leaving an area](#leaving-an-area)).
 
 ### Hidden locations
 
-Some locations are **hidden**. Until someone tells you where one is, its cell is in every way just
+Some locations are **hidden**. Until someone tells you where one is, its cell on the map is just
 the land it looks like, a stretch of swamp or forest. Walking onto it is a journey through that
 land, and `>` explores it like any other cell. [Searching](searching.md#how-to-search) does not find
 one.
@@ -81,11 +84,12 @@ map. Coming into a hidden dungeon marks its mouth on your map too, however you g
 tunnel from the dungeon beside it, or by [digging](digging.md#digging) ("You mark … on your map.").
 
 A dungeon you walk into from the land is hidden on the overworld only:
-[Fyrdelf](dungeon-guide.md#fyrdelf), [Ūtgang](dungeon-guide.md#ūtgang), and
-[Bānfeld](dungeon-guide.md#the-lairs-of-the-wanted). Its mouth stands open on the land from the
-start. If you walk there and see the mouth, you mark the dungeon on your map, and you may go in
-before anyone has told you of it. Until you have found it, `>` on its cell sets you down as on any
-other cell; from then on, before the mouth.
+[Fyrdelf](dungeon-guide.md#fyrdelf), [Ūtgang](dungeon-guide.md#ūtgang),
+[Fennmynster](dungeon-guide.md#fennmynster), and
+[Bānfeld](dungeon-guide.md#the-lairs-of-the-wanted). Its mouth or its ruin stands open on the land
+from the start. If you walk there and see the mouth, or the floor inside the ruin, you mark the
+dungeon on your map, and you may go in before anyone has told you of it. Until you have found it,
+`>` on its cell sets you down as on any other cell; from then on, before the way in.
 
 A [quest](quests.md) that reveals one has its giver mark the place on your map, either as the quest
 is given to you or as you hand it in ("… marks the old barrow on your map."). From then on the
@@ -388,7 +392,7 @@ still burns, a creature stands where it stood, and your
 another map cell, the land is left behind. What was there still waits for you when you return,
 but your footprints are gone, and you come down at the edge you walked in from. In a
 [town, village, or steading](#locations) you come down in the middle both times, and at a dungeon
-you walk into, such as [Lytelscræf](dungeons.md#the-dungeons), before its mouth.
+you walk into, such as [Lytelscræf](dungeons.md#the-dungeons), before the way in.
 
 Underground and on the overworld itself, `<` still needs [stairs](terrain.md#stairs). Climbing up
 out of a town's cellars or a tower brings you back onto the land, on the stairs you went down.

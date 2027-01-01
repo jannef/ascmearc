@@ -36,7 +36,7 @@
 use crate::action::Event;
 use crate::chunk::Chunk;
 use crate::content::{
-    ActionKind, Content, ForageGround, Landscape, LevelKind, ObjectId, parse_local_area,
+    ActionKind, Content, ForageGround, Landscape, LevelKind, ObjectId, SURFACE, parse_local_area,
 };
 use crate::geom::Pos;
 use crate::lang::{MessageId, Msg};
@@ -82,7 +82,7 @@ pub(crate) fn landscape_at(
     // On the walk `at` is the world's cell; in a local area of its own, the square's.
     let id = level.record_at(at).id;
     let round_a_cave = || {
-        (content.is_entrance(&id) && !level.roofed_at(content, at)).then(|| {
+        (content.is_entrance(&id) && !level.comes_to(content, (SURFACE, &id), at)).then(|| {
             let c = Chunk::of(at);
             Pos::new(c.x, c.y)
         })

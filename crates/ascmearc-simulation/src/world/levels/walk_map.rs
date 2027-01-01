@@ -150,25 +150,32 @@ impl World {
     }
 
     /// The square of the map's cell `at`'s own place to come down by `>`: a settlement's centre, a
-    /// hand-made level's player start, else its generated square's (a steading's yard); before the
-    /// mouth of a branch's entrance, as its square, made by now, keeps it. `None` on any other
-    /// cell.
+    /// hand-made level's player start, else its generated square's (a steading's yard); a
+    /// hand-drawn entrance's player start; before the mouth of any other, as its square, made by
+    /// now, keeps it. `None` on any other cell.
     pub(super) fn own_landing(&self, at: Pos) -> Option<Pos> {
         let (content, campaign) = (&self.content, self.state.campaign.as_str());
         let map = content.overworld_of(campaign)?;
         let c = Chunk::new(at.x, at.y);
         let holds = content.placed_at(campaign, c);
-        if matches!(holds, Some(Placed::Floor(id)) if content.is_entrance(id)) {
+        let drawn = match holds {
+            Some(Placed::Level(id, level)) if content.terrain(*map.terrain.get(at)?).settlement => {
+                Some((id, level))
+            }
+            Some(Placed::Floor(id)) => content.drawn(id).map(|level| (id, level)),
+            _ => None,
+        };
+        if let Some((id, level)) = drawn {
+            let lies = content.world_of(campaign)?.place(id)?;
+            return Some(lies.cell(level.player_start?));
+        }
+        if matches!(holds, Some(Placed::Floor(id)) if content.is_mouth(id)) {
             let caves = &self.state.levels.get(SURFACE)?.caves;
             let landings = caves.iter().map(|cave| cave.landing);
             return landings.into_iter().find(|p| Chunk::of(*p) == c);
         }
         if !content.terrain(*map.terrain.get(at)?).settlement {
             return None;
-        }
-        if let Some(Placed::Level(id, level)) = holds {
-            let lies = content.world_of(campaign)?.place(id)?;
-            return Some(lies.cell(level.player_start?));
         }
         let of = (campaign, self.state.seed);
         let square = (self.lay.as_ref()?.terrain(content, of, &local_area_id(at))).ok()?;

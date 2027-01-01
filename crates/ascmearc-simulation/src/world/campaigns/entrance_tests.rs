@@ -20,6 +20,13 @@ fn entrances() -> Vec<(&'static DungeonDef, Pos)> {
     all
 }
 
+/// Those that are a cave in the rock (the ones drawn by hand: `drawn_entrance_tests.rs`).
+fn caves() -> Vec<(&'static DungeonDef, Pos)> {
+    let mut all = entrances();
+    all.retain(|(def, _)| CONTENT.is_mouth(&def.first_id()));
+    all
+}
+
 /// The hidden location that leads into `def`, if it is one.
 fn hidden(def: &DungeonDef) -> Option<&'static str> {
     (CONTENT.hidden_locations("ascmearc"))
@@ -61,7 +68,7 @@ fn inside(w: &World, mouth: Pos) -> Pos {
 
 #[test]
 fn down_on_an_entrance_lands_before_the_mouth_whatever_the_side_and_the_cell_left() {
-    for at in entrances() {
+    for at in caves() {
         let mut w = quiet("ascmearc");
         let mut landed = Vec::new();
         for came in [Dir::N, Dir::E, Dir::S, Dir::W] {
@@ -91,7 +98,7 @@ fn down_on_an_entrance_lands_before_the_mouth_whatever_the_side_and_the_cell_lef
 
 #[test]
 fn the_stair_in_the_cave_leads_to_the_first_level_and_back() {
-    for at in entrances() {
+    for at in caves() {
         let mut w = quiet("ascmearc");
         come_down(&mut w, at);
         alone(&mut w);
@@ -109,7 +116,7 @@ fn the_stair_in_the_cave_leads_to_the_first_level_and_back() {
 
 #[test]
 fn an_entrance_is_as_dangerous_as_the_first_level_and_its_folk_are_in_the_cave() {
-    for at in entrances() {
+    for at in caves() {
         let mut w = quiet("ascmearc");
         come_down(&mut w, at);
         let (floor, first) = (at.0.first_id(), at.0.level_id(1));
@@ -165,7 +172,7 @@ fn a_run_may_be_left_from_the_landing_again() {
 /// what it says of itself is said then, once, and the experience for it is paid.
 #[test]
 fn the_first_step_into_the_cave_is_the_arrival_not_the_square() {
-    for (def, cell) in entrances() {
+    for (def, cell) in caves() {
         let mut w = quiet("ascmearc");
         come_down(&mut w, (def, cell));
         let mouth = w.player_pos();
@@ -247,7 +254,7 @@ fn the_land_before_the_mouth_is_land_and_the_cave_is_not() {
 #[test]
 fn the_cave_keeps_its_own_air_and_its_water_open_in_a_frost() {
     let mut open = 0;
-    for (def, cell) in entrances() {
+    for (def, cell) in caves() {
         let own = (def.plan(0).and_then(|plan| plan.temperature)).expect("its own");
         for seed in 0..6 {
             let at = format!("{} seed {seed}", def.id);
@@ -279,7 +286,7 @@ fn the_cave_keeps_its_own_air_and_its_water_open_in_a_frost() {
 #[test]
 fn every_runs_mouth_is_walked_to_and_its_stair_reached() {
     let map = CONTENT.overworld_of("ascmearc").expect("a map");
-    for (def, cell) in entrances() {
+    for (def, cell) in caves() {
         for seed in 0..60 {
             let at = format!("{} seed {seed}", def.id);
             let lay =
@@ -328,7 +335,7 @@ fn every_runs_mouth_is_walked_to_and_its_stair_reached() {
 #[test]
 fn a_hidden_entrance_is_found_by_the_sight_of_its_mouth() {
     let map = CONTENT.overworld_of("ascmearc").expect("a map");
-    let all = entrances().into_iter();
+    let all = caves().into_iter();
     let all: Vec<_> = (all.filter_map(|(def, at)| Some((def, at, hidden(def)?)))).collect();
     assert!(!all.is_empty());
     for (def, cell, id) in all {

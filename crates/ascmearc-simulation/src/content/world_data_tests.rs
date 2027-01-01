@@ -113,6 +113,30 @@ fn a_hidden_location_s_square_holds_its_entrance() {
 }
 
 #[test]
+fn an_entrances_map_that_is_none_is_refused() {
+    let files = ContentFiles::builtin();
+    let path = "campaigns/ascmearc/levels/fennmynster_ruin.toml";
+    let own = files.get(path).expect(path);
+    for (from, to, why) in [
+        (r#"kind = "outdoor""#, "", "is not `outdoor`"),
+        (r#"ground = "flagstones""#, "", "names no `ground`"),
+        (r#", spawn = "player""#, "", "has no player start"),
+        ("offff>", "offfff", "has not one `>`"),
+        (
+            "[legend]",
+            "[legend]\n\">\" = { terrain = \"stairs_down\", to = \"holtwic\" }",
+            "without `to`",
+        ),
+        ("map = ", "arrival = \"Here.\"\nmap = ", "are the branch's"),
+    ] {
+        let text = own.replacen(from, to, 1);
+        assert_ne!(text, own, "{from}");
+        let err = edited(str::to_owned, &[(path, &text)]).expect_err(why);
+        assert!(err.contains(why), "{why}: {err}");
+    }
+}
+
+#[test]
 fn a_world_level_121_columns_wide_is_refused() {
     let map = ".".repeat(121);
     let wide = format!("name = \"Wide\"\nkind = \"outdoor\"\nmap = '''\n{map}\n'''\n");

@@ -107,7 +107,7 @@ pub(crate) use population::route_from;
 /// build with another (`save::SaveError::GeneratorMismatch`), since a stored chunk is kept as its
 /// differences from regenerated terrain (docs/design/continuous-world.md §3.3); the golden chunk
 /// hashes (`golden_tests.rs`) fail until it is bumped.
-pub const MAPGEN_VERSION: u32 = 70;
+pub const MAPGEN_VERSION: u32 = 71;
 
 /// A level's attempts with its own generator (each with its own derived stream), before the
 /// last, which cannot fail.
@@ -677,8 +677,11 @@ fn terrain_counting(
     }
     let (def, depth, plan) = floor_plan(content, seed, id)
         .ok_or_else(|| GenError::NotAGeneratedLevel(id.to_string()))?;
-    effort.kind = Some(plan.generator.kind());
     effort.size = (plan.width, plan.height);
+    if let Some(map) = content.drawn(id) {
+        return Ok(mouth::drawn(content, seed, (def, plan), map));
+    }
+    effort.kind = Some(plan.generator.kind());
     let pal = Palette::resolve(content)?;
     // A tower is built of its own terrain (`tower.rs`), and what stands under a climbing
     // castle's roof has a roofed floor.

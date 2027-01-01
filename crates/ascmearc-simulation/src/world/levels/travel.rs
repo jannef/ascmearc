@@ -466,7 +466,7 @@ impl World {
         if !before {
             self.arrival_lines(&place, true);
         }
-        // An entrance is found by the sight of its mouth ([`World::find_mouths`]).
+        // An entrance is found by the sight of it ([`World::find_mouths`]).
         if world_depth(to).is_some() && !self.content.is_entrance(&place) {
             self.mark_way_into(&place);
         }

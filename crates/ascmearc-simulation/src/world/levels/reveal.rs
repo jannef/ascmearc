@@ -7,8 +7,8 @@
 //! through one reveals it too ([`World::reveal_way_out`], called by
 //! `world/levels/travel.rs::take_stairs`), and so does coming to the place it leads to in the
 //! world ([`World::reveal_way_into`], from `place.rs`). A dungeon's entrance (`mapgen/mouth.rs`) is
-//! hidden on the map alone: on the land it stands as it is, its location kept at its mouth, and
-//! the sight of that reveals it ([`World::find_mouths`]). `world/people/quest.rs` reveals at a
+//! hidden on the map alone: on the land it stands as it is, its location kept where `>` comes down,
+//! and the sight of it reveals it ([`World::find_mouths`]). `world/people/quest.rs` reveals at a
 //! quest's stage ([`crate::content::RevealWhen`]); the dev action `reveal:ID`
 //! ([`crate::action::Action::Reveal`]) at once. `world/mod.rs` has only the dispatch line.
 

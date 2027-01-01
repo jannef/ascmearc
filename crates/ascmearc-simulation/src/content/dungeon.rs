@@ -26,7 +26,8 @@
 //!
 //! A branch with an `entrance` (`[dungeon.entrance]`, a level's fields over the template) begins
 //! with level 0 on the land ([`crate::mapgen`]'s `mouth.rs`), walked into with no stair; its `>`
-//! leads to `id:1`, and every way into the branch to `id:0`.
+//! leads to `id:1`, and every way into the branch to `id:0`. A generator makes it, a cave in the
+//! rock, or its `map` names the hand-made level it is ([`Content::drawn`]).
 //!
 //! A branch with `above` (a level of another bounded branch, `above = "lytelscraef:2"`) is joined to
 //! that level by a portal, one end where its first level's `<` would stand and the other on a cell
@@ -255,6 +256,8 @@ struct DungeonSpec {
 #[serde(deny_unknown_fields)]
 struct LevelSpec {
     generator: Option<GeneratorSpec>,
+    /// An entrance's alone: the hand-made level (by id) it is, in place of a generator's.
+    map: Option<String>,
     /// Left out of a tower: its clearing's.
     size: Option<[i32; 2]>,
     chunk: Option<[i32; 2]>,
@@ -333,6 +336,7 @@ impl LevelSpec {
                 (Some(a), Some(b)) => Some(a.over(b)),
                 (a, b) => a.clone().or_else(|| b.clone()),
             },
+            map: self.map.clone().or_else(|| under.map.clone()),
             size: self.size.or(under.size),
             chunk: self.chunk.or(under.chunk),
             z: self.z.or(under.z),
@@ -685,6 +689,8 @@ pub struct Portal;
 pub struct LevelPlan {
     /// Which generator builds it, with its parameters.
     pub generator: Generator,
+    /// The hand-made level an entrance is, which no generator makes ([`Content::drawn`]).
+    pub map: Option<String>,
     pub width: i32,
     pub height: i32,
     /// Its top-left chunk, counted from the entrance's (`super::plan`).
@@ -787,7 +793,7 @@ pub struct DungeonDef {
     /// floor is the roof, under the open sky (`mapgen/castle/roof.rs`).
     pub climbs: bool,
     /// Whether it has a level 0, `id:0`, before its first (`[dungeon.entrance]`): a floor of it on
-    /// the land, walked into by the mouth of a cave (`mapgen/mouth.rs`).
+    /// the land, walked into by the mouth of a cave or drawn by hand (`mapgen/mouth.rs`).
     pub entrance: bool,
     /// The weather always on its roof (`roof_weather`), whatever the day's; `None`: the day's.
     pub roof_weather: Option<Weather>,
@@ -898,7 +904,13 @@ impl DungeonDef {
         self.first()..=self.depth
     }
 
-    /// Those that lie in the world: of an endless branch its entrance alone, of a portal's none.
+    /// The first of its levels that a generator makes: past an entrance drawn by hand.
+    pub fn first_generated(&self) -> u32 {
+        let drawn = self.plan(self.first()).is_some_and(|p| p.map.is_some());
+        self.first() + u32::from(drawn)
+    }
+
+    /// Those of its levels that lie in the world: of an endless branch its entrance alone, of a portal's none.
     pub fn depths_in_world(&self) -> impl Iterator<Item = u32> {
         let outside = self.endless.is_some() || self.portal.is_some();
         self.depths().filter(move |depth| !outside || *depth == 0)
@@ -1227,6 +1239,33 @@ impl LevelSpec {
         .find_map(|(field, given)| given.then_some(field))
     }
 
+    /// The level fields a hand-drawn entrance has not: its map says them, or nothing generated is
+    /// there to have them.
+    fn map_refuses(&self) -> Option<&'static str> {
+        [
+            ("generator", self.generator.is_some()),
+            ("size", self.size.is_some()),
+            ("temperature", self.temperature.is_some()),
+            ("walls", self.walls.is_some()),
+            ("seals", self.seals.is_some()),
+            ("vaults", self.vaults.is_some()),
+            ("hidden", self.hidden.is_some()),
+            ("creatures", self.creatures.is_some()),
+            ("key", self.key.is_some()),
+            ("secret_doors", self.secret_doors.is_some()),
+            ("chests", self.chests.is_some()),
+            ("room_effects", self.room_effects.is_some()),
+            ("shops", self.shops.is_some()),
+            ("altars", self.altars.is_some()),
+            ("altar_faith", self.altar_faith.is_some()),
+            ("ambient", self.ambient.is_some()),
+            ("ground_noise", self.ground_noise.is_some()),
+            ("no_teleport", self.no_teleport.is_some()),
+        ]
+        .into_iter()
+        .find_map(|(field, given)| given.then_some(field))
+    }
+
     /// The plan of one depth from these (layered) fields.
     fn resolve(
         &self,
@@ -1248,12 +1287,18 @@ impl LevelSpec {
             return Err(format!("a tower has no `{field}`"));
         }
         // A tower's size is its clearing's, fitted once the levels are known.
-        let size = match (self.size, at.tower) {
-            (Some(size), _) => size,
-            (None, true) => [1, 1],
-            (None, false) => return Err("needs a `size`".into()),
+        let size = match (&self.map, self.size, at.tower) {
+            (Some(map), ..) => {
+                let map = content.level(map).ok_or("`map` names no hand-made level")?;
+                [map.terrain.width(), map.terrain.height()]
+            }
+            (None, Some(size), _) => size,
+            (None, None, true) => [1, 1],
+            (None, None, false) => return Err("needs a `size`".into()),
         };
-        generator.kind().check_size(size)?;
+        if self.map.is_none() {
+            generator.kind().check_size(size)?;
+        }
         if let Some(z) = self.z.filter(|z| *z == 0 || z % 2 != 0) {
             return Err(format!(
                 "`z = {z}`: floors lie at even depths, 0 the surface"
@@ -1351,6 +1396,7 @@ impl LevelSpec {
         generator.check()?;
         Ok(LevelPlan {
             generator,
+            map: self.map.clone(),
             width: size[0],
             height: size[1],
             chunk: Chunk::new(x, y),
@@ -1575,8 +1621,14 @@ impl DungeonFile {
                     floors(i)
                 )));
             }
+            if plans.iter().any(|p| p.map.is_some()) {
+                return Err(at("only `[dungeon.entrance]` has a `map`".into()));
+            }
             // The land's floor, on no ramp.
             if let Some(entrance) = &spec.entrance {
+                if let Some(field) = entrance.map.as_ref().and(entrance.map_refuses()) {
+                    return Err(at(format!("entrance: one with a `map` has no `{field}`")));
+                }
                 let plan = (entrance.over(&template))
                     .resolve(
                         Place {
@@ -1926,7 +1978,45 @@ mod tests {
                 ("z = 2\n", "entrance: lies on the land"),
                 ("chunk = [1, 0]\n", "entrance: lies on the land"),
                 ("size = [5, 5]\n", "entrance: "),
+                ("map = \"nowhere\"\n", "`map` names no hand-made level"),
             ],
+        );
+        // What its map says, or only a generator makes.
+        for row in [
+            "generator = { kind = \"caves\" }",
+            "size = [60, 30]",
+            "temperature = 5",
+            "walls = \"adamant\"",
+            "seals = [1, 1]",
+            "vaults = []",
+            "hidden = { id = \"h\", name = \"H\", terrain = \"stairs_down\" }",
+            "creatures = []",
+            "key = \"iron_key\"",
+            "secret_doors = [1, 1]",
+            "chests = {}",
+            "room_effects = {}",
+            "shops = {}",
+            "altars = { good = 1 }",
+            "altar_faith = \"mynster\"",
+            "ambient = [1, 2, 3, 4]",
+            "ground_noise = 2",
+            "no_teleport = true",
+        ] {
+            let (field, _) = row.split_once(' ').expect("a field");
+            refused_by(
+                |fields| resolve(&branch("a", 2, &format!("[dungeon.entrance]\n{fields}"))),
+                &[(
+                    &format!("map = \"holtwic\"\n{row}\n"),
+                    &format!("one with a `map` has no `{field}`"),
+                )],
+            );
+        }
+        refused_by(
+            |fields| resolve(&branch("a", 2, fields)),
+            &[(
+                "map = \"holtwic\"\n",
+                "only `[dungeon.entrance]` has a `map`",
+            )],
         );
     }
 

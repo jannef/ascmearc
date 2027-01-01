@@ -97,11 +97,14 @@ impl<'a> PerceptionView<'a> {
     }
 
     /// The music the place the player is in names (`content/music.rs`): the level's own, else its
-    /// region's, as before the mouth of a dungeon's entrance. The client's cue; no rule reads it.
+    /// region's, as before a dungeon's entrance. The client's cue; no rule reads it.
     pub fn music(&self) -> Option<&'a Music> {
         let viewer = self.snapshot.viewer;
         let place = &self.level.record_at(viewer).id;
-        let within = !self.content.is_entrance(place) || self.level.in_cave(viewer);
+        let within = !self.content.is_entrance(place) || {
+            let at = (self.level.id().as_str(), place.as_str());
+            self.level.comes_to(self.content, at, viewer)
+        };
         (self.content.music(place).filter(|_| within)).or_else(|| self.around()?.music.as_ref())
     }
 

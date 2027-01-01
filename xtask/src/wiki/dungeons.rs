@@ -269,7 +269,10 @@ pub(super) fn dungeon_floors(content: &Content) -> String {
             any = true;
             // An entrance's is read as its first floor's.
             let danger = rule.at(depth.max(1), 1);
-            let generator = plan.generator.kind().name();
+            let generator = match plan.map {
+                Some(_) => "drawn by hand",
+                None => plan.generator.kind().name(),
+            };
             // A climbing castle's top floor is its open roof.
             let roof = match depth {
                 0 => " (the entrance)",

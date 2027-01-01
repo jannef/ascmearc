@@ -76,8 +76,8 @@ pub enum Placed<'a> {
     /// A hand-made level, stamped centred: its id and its map.
     Level(&'a str, &'a LevelTemplate),
     /// A branch's first floor, stamped centred: its id. The location's way in is a gate in its wall
-    /// (a castle that climbs), or a cave's mouth (a branch's entrance), there before a hidden
-    /// location is revealed too.
+    /// (a castle that climbs), or a cave's mouth or a hand-drawn place (a branch's entrance), there
+    /// before a hidden location is revealed too.
     Floor(&'a str),
     /// A location's entrance: the map's stairs there.
     Entrance(&'a StairsLink),
@@ -384,12 +384,15 @@ impl Content {
         // Nor is there a way into a castle that climbs but over the land, by its gate, or into an
         // entrance but by its mouth.
         for def in self.dungeons.iter().filter(|d| d.climbs || d.entrance) {
+            let first = def.first_id();
+            let drawn = self.drawn(&first);
             let (field, rock) = match def.entrance {
+                true if drawn.is_some() => ("[dungeon.entrance]", 0),
                 true => ("[dungeon.entrance]", crate::mapgen::local::CRAG),
                 false => ("climbs", 0),
             };
             let world = self.world_of(def.campaign.as_deref().unwrap_or_default());
-            let place = world.and_then(|w| w.place(&def.first_id()));
+            let place = world.and_then(|w| w.place(&first));
             let Some(place) = place.filter(|p| p.z == 0) else {
                 let m = format!(
                     "`{field}` needs a place on the land of its campaign's `data/world.toml`"
@@ -400,6 +403,14 @@ impl Content {
             if place.cells.w > most || place.cells.h > most {
                 let m = format!("`{field}`: a floor on the land is at most {most} × {most}");
                 return Err(self.dungeons.err(&def.id, m));
+            }
+            // The land grows round a hand-drawn one as round any hand-made level.
+            let map = def.campaign.as_deref().and_then(|c| self.overworld_of(c));
+            if let Some((drawn, map)) = drawn.zip(map) {
+                let c = place.chunk();
+                self.check_road_ends(map, &drawn.id, drawn, Pos::new(c.x, c.y))
+                    .and_then(|()| self.watercourse(&drawn.id, drawn))
+                    .map_err(|m| self.dungeons.err(&def.id, m))?;
             }
         }
         Ok(())

@@ -392,8 +392,8 @@ impl World {
             Some(Placed::Floor(floor)) => Some(floor),
             _ => None,
         };
-        // A hidden entrance keeps its location at its mouth until it is found (`reveal.rs`): it
-        // looks as it is, and its square goes by the land's name.
+        // A hidden entrance keeps its location where `>` comes down until it is found
+        // (`reveal.rs`): it looks as it is, and its square goes by the land's name.
         let map = content.overworld_of(at.0);
         let hidden = map.and_then(|map| map.hidden.get(&Pos::new(c.x, c.y)));
         if let Some(hidden) = hidden.filter(|_| floor.is_some())

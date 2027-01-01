@@ -38,6 +38,7 @@ fn two_floors_share_the_stair_between_them() {
                 );
             }
             let drawn = def.plans().all(|p| p.generator.is_given_stairs());
+            let floors = &floors[(def.first_generated() - def.first()) as usize..];
             for f in floors.iter().filter(|f| drawn && !f.down.is_empty()) {
                 let apart = f.up[0].chebyshev(f.down[0]);
                 assert!(apart >= CONTENT.stairs_params().apart, "{run}");

@@ -9,6 +9,7 @@ cfg_if! {
         mod ceaptun_tests;
         mod crystal_guardian_tests;
         mod deep_gnome_tests;
+        mod drawn_entrance_tests;
         mod drytorr_folk_tests;
         mod drytorr_tests;
         mod ducal_ring_tests;

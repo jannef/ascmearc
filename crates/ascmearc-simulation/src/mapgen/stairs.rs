@@ -12,8 +12,8 @@
 //! the two for every vault the floor names. Then the stairs are drawn from the first boundary down,
 //! each among the cells its boundary keeps that suit the stair before it. So no draw ever leads
 //! into a corner, and a branch with no such cells is refused as it loads ([`check`]). The entrance
-//! stands over boundary 0, and a hand-made level below the last floor has the last boundary's one
-//! cell.
+//! stands over boundary 0; a hand-made level below the last floor has the last boundary's one cell,
+//! and an entrance drawn by hand boundary 1's.
 //!
 //! A floor of an endless branch shares no stair, as every one leads to a floor that has never been:
 //! it is drawn as a branch of its own, one floor deep. A Pit's floors share theirs within the Pit.
@@ -64,7 +64,9 @@ pub(crate) fn of_branch(
     let drawn = draw(seed, branch, &Stack::of(content, def, site.is_some()));
     let floor = |depth: u32| {
         let plan = def.plan(depth)?;
+        let map = plan.map.as_deref().and_then(|map| content.level(map));
         let (up, down) = match &plan.generator {
+            _ if let Some(map) = map => (map.player_start?, Some(map.stairs.first()?.pos)),
             Generator::Castle(_) if let Some(site) = &site => {
                 let (way_in, on) = site.stairs(depth);
                 (way_in, def.leads_down(depth).then_some(on))
@@ -192,10 +194,12 @@ struct Stack<'a> {
     mouth: Option<Rect>,
     /// The way down's cell, where the `<` of a hand-made level below has it.
     foot: Option<Pos>,
+    /// The cell of the entrance's `>`, where it is drawn by hand.
+    head: Option<Pos>,
 }
 
-/// The floor of `def` at a depth with its plan, if its stairs are drawn: not a tower's, nor a
-/// castle's that is `sited`. A boss's stands round its lair.
+/// The floor of `def` at a depth with its plan, if its stairs are drawn: not a tower's, a
+/// hand-drawn entrance's, nor a castle's that is `sited`. A boss's stands round its lair.
 fn given<'a>(
     content: &Content,
     def: &DungeonDef,
@@ -203,7 +207,7 @@ fn given<'a>(
     sited: bool,
 ) -> Option<Floor<'a>> {
     let hall = matches!(plan.generator, Generator::Castle(_)) && !sited;
-    if !plan.generator.is_given_stairs() && !hall {
+    if plan.map.is_some() || (!plan.generator.is_given_stairs() && !hall) {
         return None;
     }
     let size = (plan.width, plan.height);
@@ -245,6 +249,7 @@ impl<'a> Stack<'a> {
             on: true,
             mouth: None,
             foot: None,
+            head: None,
         }
     }
 
@@ -264,6 +269,12 @@ impl<'a> Stack<'a> {
             );
             Some(Pos::new(at.x + up.x, at.y + up.y))
         };
+        let head = || {
+            let entrance = def.plan(0)?;
+            let on = content.level(entrance.map.as_deref()?)?.stairs.first()?.pos;
+            let lies = entrance.lies();
+            Some(Pos::new(lies.x + on.x, lies.y + on.y))
+        };
         Self {
             floors: def
                 .depths()
@@ -275,6 +286,7 @@ impl<'a> Stack<'a> {
                 false => over.then(|| entrance.cells().grown(-MARGIN)),
             },
             foot: foot(),
+            head: head(),
         }
     }
 
@@ -305,6 +317,7 @@ impl<'a> Stack<'a> {
             open.push(
                 (common.into_iter().flat_map(Rect::cells))
                     .filter(|p| b < floors.len() || self.foot.is_none_or(|foot| foot == *p))
+                    .filter(|p| b != 1 || self.head.is_none_or(|head| head == *p))
                     .filter(|p| match (below, next) {
                         // A cell the floor takes for no stair is not tried with each cell below.
                         (Some(floor), Some(next)) => {
