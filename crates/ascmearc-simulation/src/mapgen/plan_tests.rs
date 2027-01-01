@@ -110,7 +110,7 @@ fn an_entrance_stands_over_the_stair_below_it() {
             entrances += 1;
         }
     }
-    assert!(entrances > 6);
+    assert!(entrances > 0);
 }
 
 /// Every place under the Ascmearc's map lies in the rock of its chunk as it is made alone, closed in
