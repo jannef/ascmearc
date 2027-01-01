@@ -259,8 +259,7 @@ fn depth(p: Pos, (boxed, size): (Rect, (i32, i32))) -> i32 {
 
 /// Raises the rock round the branch's entrance `map` at `at`, ragged by a world field, within
 /// `(min, size)` ([`stands`]), and keeps the land open before its mouth. Nothing round any other
-/// map. A pure function of the world, as the rim must
-/// be (`land.rs`).
+/// map. A pure function of the world, as the rim must be (`land.rs`).
 pub(super) fn crag(
     land: &mut Land,
     (map, at): (&LevelTemplate, Pos),

@@ -324,7 +324,7 @@ fn no_way_is_cut_through_the_rock_round_an_entrance() {
             );
             let block = (floor.template(), crate::content::centred(SQUARE, size));
             let all = placed::stands(&land, block);
-            placed::crag(&mut land, block, all, &ports);
+            placed::crag(&mut land, block, all);
             let lay = crate::mapgen::plan::Lay::of_run(&CONTENT, campaign, seed).expect("a world");
             let made = lay.terrain(&CONTENT, of, &local_area_id(pos));
             let visit = crate::mapgen::Visit::default();
