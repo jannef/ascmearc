@@ -186,7 +186,7 @@ line = { text = "Hampaitasi särkee, hiuksesi nousevat pystyyn, eikä se lakkaa.
 line = { text = "Jokin uusi pitää sinut tasapainossa.", of = "138d9d" }
 
 [the_unsleeping]
-line = { text = "Silmäsi ovat auki. Ne ovat olleet auki jo jonkin aikaa." }
+line = { text = "Silmäsi ovat auki. Ne ovat olleet auki jo jonkin aikaa.", of = "73ca57" }
 
 [thick_blooded]
 line = { text = "Veresi virtaa hitaana ja tummana.", of = "b018c2" }
@@ -218,7 +218,7 @@ instead = { text = "Kuihtuminen vie tammisydämesi, eikä mitään muuta.", of =
 line = { text = "Liha kuihtuu luidesi ympäriltä.", of = "3d5875" }
 
 [wolf_childs_arm]
-line = { text = "Miekkakättäsi särkee kuin se olisi heilunut koko yön. Koskaan ennen se ei ole tuntunut näin hyvältä." }
+line = { text = "Miekkakättäsi särkee kuin se olisi heilunut koko yön. Koskaan ennen se ei ole tuntunut näin hyvältä.", of = "dfd008" }
 
 
 [wyrm_blooded]

@@ -164,7 +164,7 @@ phrase = { text = "Happo valuu sen ja sen kantajan pinnalta.", of = "0cf022" }
 message = { text = "Happo valuu yltäsi.", of = "c26c88" }
 
 [nothung]
-lore = { text = "Se seisoi saarnessa, kunnes yksi mies jaksoi vetää sen irti. Se on rikottu kerran, eikä hän ollut se, joka sen rikkoi." }
+lore = { text = "Se seisoi saarnessa, kunnes yksi mies jaksoi vetää sen irti. Se on rikottu kerran, eikä hän ollut se, joka sen rikkoi.", of = "dfa5d8" }
 
 
 [oath]
@@ -243,8 +243,8 @@ lore = { text = "Kenet se taistelukentällä osoitti, se kaatui ennen iltaa ja a
 phrase = { text = "Sen tekemät haavat eivät sulkeudu." }
 
 [the_watchers_spear]
-lore = { text = "Sen kärjen päällä vannottiin vala. Juuri se kärki löysi ainoan kohdan, johon häntä saattoi satuttaa." }
-phrase = { text = "Se menee haarniskasta läpi kuin sellaista ei olisikaan." }
+lore = { text = "Sen kärjen päällä vannottiin vala. Juuri se kärki löysi ainoan kohdan, johon häntä saattoi satuttaa.", of = "7fb198" }
+phrase = { text = "Se menee haarniskasta läpi kuin sellaista ei olisikaan.", of = "e7b79b" }
 
 [tiptoe]
 lore = { text = "Kyl laattia o iha hyvä. Katto vaa mihe sää seisot.", of = "5a94ee" }
