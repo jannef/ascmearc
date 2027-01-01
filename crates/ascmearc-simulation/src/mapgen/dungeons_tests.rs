@@ -71,7 +71,9 @@ fn every_way_in_leads_to_its_dungeon_and_back() {
 #[test]
 fn a_trip_through_a_hidden_way_and_back_replays_and_saves() {
     let trip = "travel:wulfeshol:1 ascend reveal:wulfeshol descend ascend ascend";
-    let (w, _) = replays_and_saves(ascmearc(), trip);
+    let calm = scene("").without_hunger().without_encounters();
+    let run = calm.with_a_hidden_stair().world_of("ascmearc");
+    let (w, _) = replays_and_saves(run, trip);
     assert_eq!(w.perception().level_id(), "ascmearc");
 }
 

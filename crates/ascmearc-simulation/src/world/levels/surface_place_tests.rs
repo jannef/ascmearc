@@ -15,9 +15,11 @@ use crate::world::turn::record::Residency;
 use crate::world::{Stage, World, WorldError};
 use std::sync::{Arc, LazyLock};
 
-/// The shipped content with nobody met on the way.
-static CONTENT: LazyLock<Arc<Content>> =
-    LazyLock::new(|| scene("").without_hunger().without_encounters().content());
+/// The shipped content with nobody met on the way, and a stair hidden in Wulfeshol's square.
+static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
+    let scene = scene("").without_hunger().without_encounters();
+    scene.with_a_hidden_stair().content()
+});
 
 const ESCORT: &str = "taken_under_the_hill";
 

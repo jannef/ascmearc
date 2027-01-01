@@ -21,7 +21,7 @@ const CEAPTUN: Chunk = Chunk::new(22, 10);
 /// Cēaptūn's outskirts (`data/world.toml`): the squares north and south of the town's,
 /// along the north and south roads, holding its private houses.
 const OUTSKIRTS: [Chunk; 2] = [Chunk::new(22, 9), Chunk::new(22, 11)];
-/// Wulfeshol's square, a hidden location in Deorcholt.
+/// Wulfeshol's square in Deorcholt.
 const WULFESHOL: Chunk = Chunk::new(10, 79);
 
 /// The walk anchored at chunk `c`, its focus made.
@@ -80,7 +80,9 @@ fn an_entrance_with_no_floor_under_it_stands_in_the_middle_and_leads_on() {
 
 #[test]
 fn a_hidden_locations_square_is_plain_ground_until_revealed() {
-    let mut w = ascmearc_at(world("ascmearc"), WULFESHOL);
+    let content = scene("").with_a_hidden_stair().content();
+    let run_of = || World::new(content.clone(), "ascmearc", None).expect("a run");
+    let mut w = ascmearc_at(run_of(), WULFESHOL);
     let at = hidden_at(&w, "wulfeshol");
     assert_eq!(w.state.current().residency(WULFESHOL), Residency::Loaded);
     assert_ne!(id_at(&w, at), "cave_mouth");
@@ -95,7 +97,7 @@ fn a_hidden_locations_square_is_plain_ground_until_revealed() {
     assert_ne!(land, place, "the land's name until found");
     assert_eq!(called(&w), place);
     // Found before its square was made, too.
-    let mut far = world("ascmearc");
+    let mut far = run_of();
     run(&mut far, "reveal:wulfeshol");
     assert_eq!(called(&ascmearc_at(far, WULFESHOL)), place);
     let link = w.state.current().stairs_at(at).expect("the way down");

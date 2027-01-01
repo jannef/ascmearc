@@ -62,10 +62,11 @@ in its square, with the square's clearing round it. [Lytelscræf](dungeons.md#th
 [hidden](#hidden-locations) dungeons, have no way in to go down: their first cave or hall is on the
 land, and `>` puts you before its mouth. Another kind stands on the land with the stairs down inside
 it, and `>` puts you in sight of it: the ruins of [Fennmynster](dungeon-guide.md#fennmynster) and
-[Brocenburg](dungeon-guide.md#the-lairs-of-the-wanted), and the mounds of
-[Cealdhlāw](dungeons.md#the-dungeons) and [Ælfhām](dungeon-guide.md#ælfhām). What the place is like,
-and the [experience](experience.md#earning-experience) for finding it, come with your first step
-into the cave, the ruin, or the mound, whether you came by `>` or on foot.
+[Brocenburg](dungeon-guide.md#the-lairs-of-the-wanted), the mounds of
+[Cealdhlāw](dungeons.md#the-dungeons) and [Ælfhām](dungeon-guide.md#ælfhām), and the caves of
+[Wyrtholm and Wulfeshol](dungeon-guide.md#the-lairs-of-the-wanted). What the place is like, and the
+[experience](experience.md#earning-experience) for finding it, come with your first step into the
+cave, the ruin, or the mound, whether you came by `>` or on foot.
 
 A town, a village, a churchyard, or a wizard's clearing is a square of the land itself ([Local
 areas](#local-areas)): `>` on its cell takes you down onto the land there. In a town, a village, or
@@ -87,12 +88,12 @@ tunnel from the dungeon beside it, or by [digging](digging.md#digging) ("You mar
 
 A dungeon you walk into from the land is hidden on the overworld only:
 [Fyrdelf](dungeon-guide.md#fyrdelf), [Ūtgang](dungeon-guide.md#ūtgang),
-[Fennmynster](dungeon-guide.md#fennmynster), [Ælfhām](dungeon-guide.md#ælfhām), and [Bānfeld and
-Brocenburg](dungeon-guide.md#the-lairs-of-the-wanted). Its mouth, its ruin, or its mound stands open
-on the land from the start. If you walk there and see the mouth, or the floor inside the ruin or the
-mound, you mark the dungeon on your map, and you may go in before anyone has told you of it. Until
-you have found it, `>` on its cell sets you down as on any other cell; from then on, before the way
-in.
+[Fennmynster](dungeon-guide.md#fennmynster), [Ælfhām](dungeon-guide.md#ælfhām), and [the four
+lairs](dungeon-guide.md#the-lairs-of-the-wanted). Its mouth, its ruin, or its mound stands open on
+the land from the start. If you walk there and see the mouth, or the floor inside the cave, the
+ruin, or the mound, you mark the dungeon on your map, and you may go in before anyone has told you
+of it. Until you have found it, `>` on its cell sets you down as on any other cell; from then on,
+before the way in.
 
 A [quest](quests.md) that reveals one has its giver mark the place on your map, either as the quest
 is given to you or as you hand it in ("… marks the old barrow on your map."). From then on the
