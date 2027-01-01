@@ -139,8 +139,8 @@
 //!
 //! [[dungeon.endless.boss]]      # optional, one per layer: a layer boss and its lair
 //! depth = 5                     # the floor (each depth once); left out: kept, on no floor
-//! creature = "gnaegan"          # a unique type, placed by the lair alone
-//! vault = "gnaegans_midden"     # the lair: a vault placing the boss, with a `>` (hidden)
+//! creature = "fasolt"           # a unique type, placed by the lair alone
+//! vault = "fasolts_hall"        # the lair: a vault placing the boss, with a `>` (hidden)
 //!
 //! [dungeon.level.room_effects]  # optional: the level's own special-room odds
 //! chance = 25                   # percent a room is special; default the shared `chance`

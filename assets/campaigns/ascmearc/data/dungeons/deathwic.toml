@@ -46,6 +46,13 @@ walls = "adamant"
 no_teleport = true
 seals = [2, 3]
 
+# The tenth floor is Mime's: his traps lie all over it, and outlive him.
+[[dungeon.levels]]
+from = 10
+to = 10
+traps = ["arrow", "spear", "pit", "alarm", "fireball"]
+traps_per_level = [8, 12]
+
 # Rooms most of the time, caves rarely; drawn as each floor is made.
 [dungeon.endless]
 caves = 15
@@ -65,14 +72,23 @@ dread = { steps = [[30, 80], [50, 60], [70, 40]], halves = 10, least = 5 }
 # The layer bosses (`world/levels/layer_boss.rs`): every fifth floor is kept by a unique boss of its
 # own in its lair, a vault, and the floor's only way down is in the lair, hidden until the boss
 # dies. Each floor of that depth makes them again until the boss is slain; after that, it is an
-# ordinary floor. Past the last row, every floor is an ordinary floor.
+# ordinary floor. Past the last row, every floor is an ordinary floor. A row without a `depth` is a
+# keeper that stands on no floor now: it and its lair are kept (the owner, 2026-12-31).
 [[dungeon.endless.boss]]
 depth = 5
+creature = "fasolt"
+vault = "fasolts_hall"
+
+[[dungeon.endless.boss]]
+depth = 10
+creature = "mime"
+vault = "mimes_smithy"
+
+[[dungeon.endless.boss]]
 creature = "gnaegan"
 vault = "gnaegans_midden"
 
 [[dungeon.endless.boss]]
-depth = 10
 creature = "attorcoppe"
 vault = "attorcoppes_web"
 

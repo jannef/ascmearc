@@ -461,6 +461,10 @@ description = { text = "Vihollinen, joka astuu viereesi, voi saada sinulta vapaa
 [gem_lore]
 description = { text = "Maahiset tuntevat kivensä: näet, mitä kukin jalokivi on arvoinen, ja löydät jalokiviä kaksi kertaa useammin.", of = "9825f6" }
 
+[giants_wage]
+description = { text = "Sinulla on jättiläisen selkä ja jättiläisen kauppaonni: olet vahvempi ja kannat kaksinkertaisen taakan, mutta jokainen kauppias pyytää sinulta enemmän." }
+
+
 [glass_boned]
 description = { text = "Kevyet, hauraat luut: iskut osuvat kovemmin, raskaat iskut haavoittavat syvemmin, ja ansat satuttavat sinua enemmän.", of = "227dfe" }
 
@@ -1075,6 +1079,9 @@ description = { text = "Isojen on vaikea osua: väistö +1 itseäsi suurempia ol
 
 [smite]
 description = { text = "Pyhän vihan isku yhteen suuntaan (kyky) kolmen puhtipisteen ja puolen manasi hinnalla: sitä varmempi, mitä suurempi karismasi, sitä kovempi, mitä enemmän manaa se kuluttaa, ja vielä kovempi epäpyhiä vastaan.", of = "f3102a" }
+
+[smiths_spite]
+description = { text = "Sinulla on sepän silmä ja myrkyttäjän vatsa: myrkky ei tehoa sinuun, ja jokainen pukemasi haarniskan osa suojaa sinua paremmin, mutta ihmiset karsastavat sinua ensi näkemältä." }
 
 [soft_footed]
 description = { text = "Paksut, äänettömät anturat: askeleesi ovat hiljaisempia.", of = "a77b6a" }

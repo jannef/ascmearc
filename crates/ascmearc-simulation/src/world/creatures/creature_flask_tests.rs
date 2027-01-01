@@ -264,7 +264,7 @@ fn a_bomber_of_two_kinds_throws_them_in_turn() {
             .edit("templates", "supply = \"2d3\"", more)
     };
     let two = format!("{one}\nalso = [\"flask_of_tar\"]");
-    let mut w = bomber(&two, "supply = \"1d1+1\"").world();
+    let mut w = bomber(&two, "supply = \"+2\"").world();
     let goblin = first_of(&w, "goblin+firebomber");
     let left = |w: &World| {
         ["flask_of_fire", "flask_of_tar"].map(|id| {

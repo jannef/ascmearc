@@ -124,6 +124,7 @@
 "eldest_vampire.0" = "puraisu/2"
 "ember_beetle.0" = "puraisu/2"
 "erinyes.0" = "terä/10"
+"fasolt.0" = "nyrkki/5*A"
 "fen_ghoul.0" = { word = "kynsi/28", many = true }
 "fetch.0" = "kosketus/39"
 "follower.0" = "käsi/27"
@@ -206,6 +207,7 @@
 "marsh_troll.0" = { word = "kynsi/28", many = true }
 "meenlock.0" = "kynsi/28"
 "mezzoloth.0" = { word = "kynsi/28", many = true }
+"mime.0" = "nyrkki/5*A"
 "mimic_1.0" = "vale|jalka/9*D"
 "mimic_2.0" = "vale|jalka/9*D"
 "mimic_3.0" = "vale|jalka/9*D"

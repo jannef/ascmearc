@@ -7,6 +7,9 @@ description = { text = "Laskeudu Beorggeatin kautta Ascmearciin; Cēaptūnin mar
 [ceaptun]
 description = { text = "Ascmearcin markkinakaupunki: sen kaupat, Mynsteri ja sisar Hild, Gæsthūs ja kaupungin väki.", of = "aaff63" }
 
+[fasolt]
+description = { text = "Dēaþwīcin viides kerros, jota Rakentaja Fasolt pitää maksamattomassa salissaan: alas ei pääse ennen kuin hän kuolee." }
+
 [lytelscraef]
 description = { text = "Suoraan Lytelscræfiin, pieneen luolaan: kolme lyhyttä kerrosta syöpäläisiä ja kärmäläisiä.", of = "11d9d9" }
 
@@ -39,9 +42,6 @@ description = { text = "Syvämaahisten kaupunki Dēopgangin pohjalla: jalokivika
 
 [holtwic]
 description = { text = "Kylä läntisen tien päässä paatsamametsän laidalla: mökkiläiset ja tietäjänainen Wynflæd-mummo.", of = "83e19f" }
-
-[rat_king]
-description = { text = "Dēaþwīcin viides kerros, jota Rottakuningas Gnægan pitää tunkiollaan: alas ei pääse ennen kuin hän kuolee.", of = "eaa195" }
 
 [seal_puzzle]
 description = { text = "Dēaþwīcin kolmas kerros: alas vievällä tiellä sinettiportteja, joista kunkin avaa sen merkin kivi.", of = "0ad538" }

@@ -92,6 +92,7 @@
 "creature.eldest_vampire" = "kuollut/47 liha/9"
 "creature.ember_beetle" = "kuori/26"
 "creature.erinyes" = "nahka/9*D"
+"creature.fasolt" = "nahka/9*D"
 "creature.fetch" = "aineeton/34*C hahmo/1"
 "creature.fire_drake" = { word = "suomu/1", many = true }
 "creature.fire_elemental" = "lepattava/10 liekki/5*A"

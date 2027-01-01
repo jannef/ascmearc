@@ -1,0 +1,12 @@
+# The Parting Cup: Mime's short sword, which carries the drink he once mixed for his foster son, and
+# his weapon on the tenth floor of Dēaþwīc (data/creatures/mime.toml), which alone places it. Item
+# level 20: a light blade that hardly cuts, and poisons.
+[[unique]]
+id = "mimes_cup"
+name = "the Parting Cup"
+object = "short_sword"
+affixes = ["venomous=1d4", "of_celerity=10"]
+level = 20
+parts = [{ of = "steel" }]
+power = { inflict = "poisoned", chance = 40, severity = 3, phrase = "Its cuts poison." }
+lore = "He mixed a drink for his foster son. What the boy did not swallow went on the blade."

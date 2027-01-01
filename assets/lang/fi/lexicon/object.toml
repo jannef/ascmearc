@@ -129,6 +129,7 @@ essence_of_ice = { word = "jään ydin/33*F", forms = { material = "kivinen" } }
 essence_of_lightning = { word = "salaman ydin/33*F", forms = { material = "kivinen" } }
 essence_of_water = { word = "veden ydin/33*F", forms = { material = "kivinen" } }
 eyebright = { word = "silmäruohon varsi/28", forms = { material = "kasviperäinen" } }
+fasolt_corpse = { word = "Rakentaja Fasoltin ruumis/41", forms = { material = "lihainen" } }
 felt_boots = { word = "huopa|saapas/41*B", plural_only = true, forms = { material = "villainen" } }
 fen_ghoul_corpse = { word = "suonsyöjän raato/1*F", forms = { material = "lihainen" } }
 feverfew = { word = "kuumeyrtin varsi/28", forms = { material = "kasviperäinen" } }
@@ -253,6 +254,7 @@ marsh_troll_corpse = { word = "suopeikon ruumis/41", forms = { material = "lihai
 mattock = { word = "kuokka/10*A", forms = { material = "rautainen" } }
 maul = { word = "moukari/6", forms = { material = "rautainen" } }
 meenlock_corpse = { word = "meenlokin raato/1*F", forms = { material = "lihainen" } }
+mime_corpse = { word = "Seppä Mimen ruumis/41", forms = { material = "lihainen" } }
 mimic_10_corpse = { word = "vanhan matkijan raato/1*F", forms = { material = "lihainen" } }
 mimic_11_corpse = { word = "suuren matkijan raato/1*F", forms = { material = "lihainen" } }
 mimic_12_corpse = { word = "suuren matkijan raato/1*F", forms = { material = "lihainen" } }
