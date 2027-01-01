@@ -244,7 +244,12 @@ fn every_boss_depth_makes_its_lair() {
         let seed = crate::test_support::rig_seed(&label, |r| r.chance(chance) == caves);
         let level = mapgen::generate(&CONTENT, ("ascmearc", seed), &at, None)
             .unwrap_or_else(|e| panic!("{id}: {e}"));
-        let size = if caves { (100, 40) } else { (80, 21) };
+        let plan = if caves {
+            def.caves_plan()
+        } else {
+            def.plan(boss.depth)
+        };
+        let size = plan.map(|p| (p.width, p.height)).expect("a plan");
         assert_eq!(
             (level.terrain.width(), level.terrain.height()),
             size,

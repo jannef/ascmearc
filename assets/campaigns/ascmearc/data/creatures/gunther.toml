@@ -11,6 +11,7 @@ id = "gunther"
 level = 31
 xp = 165
 xp_percent = 200
+speed = 1100
 rarity = "very_rare"
 loot = 100
 unique = true
@@ -30,9 +31,9 @@ sight = 12
 footsteps = 80
 ears = 0
 weight = 82000
-stats = { strength = 26, dexterity = 18, toughness = 28, intelligence = 14, willpower = 12, presence = 24 }
-base_hp = 150
-weapon_skills = { long_blades = 60, sword_and_board = 50, heavy_armour = 60 }
+stats = { strength = 31, dexterity = 19, toughness = 28, intelligence = 14, willpower = 12, presence = 24 }
+base_hp = 178
+weapon_skills = { long_blades = 80, sword_and_board = 50, heavy_armour = 60 }
 # A profane corpse: its signature, sure, and one draw.
 on_eat = { message = "A king's table never served worse.", gives = "borrowed_glory", profane = { rolls = 1, tiers = { lesser = 60, greater = 40 } } }
 blood = "#7a1a1a"
