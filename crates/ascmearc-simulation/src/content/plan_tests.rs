@@ -102,7 +102,8 @@ fn a_world_whose_places_do_not_fit_together_is_refused() {
         ),
     ] {
         let path = format!("campaigns/ascmearc/data/dungeons/{file}.toml");
-        let said = scene("").edit(&path, from, to).refusal();
+        let scene = scene("").with_a_hidden_stair();
+        let said = scene.edit(&path, from, to).refusal();
         assert!(said.contains(refusal), "{file}, {to}: {said}");
     }
     // A level with a special room stands as it is drawn, though it would fit turned.
